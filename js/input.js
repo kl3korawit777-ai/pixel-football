@@ -1,0 +1,24 @@
+// คีย์บอร์ด + จอสัมผัส และเสียง
+const Inp={mx:0,my:0,sprint:false,shoot:false,pass:false,thru:false,sw:false,keys:{},joy:null,touch:false,
+  poll(){const k=this.keys,on=(...a)=>a.some(c=>k[c]);let x=(on('KeyD','ArrowRight')?1:0)-(on('KeyA','ArrowLeft')?1:0),y=(on('KeyS','ArrowDown')?1:0)-(on('KeyW','ArrowUp')?1:0);if(x&&y){x*=.707;y*=.707}if(this.joy){x=this.joy.x;y=this.joy.y}this.mx=x;this.my=y;this.sprint=on('ShiftLeft','ShiftRight')||!!k.tSprint||(!!this.joy&&Math.hypot(x,y)>.97&&false);this.shoot=on('KeyK')||!!k.tShoot;return this},
+  clear(){this.pass=this.thru=this.sw=false},reset(){this.keys={};this.joy=null;this.clear();const n=document.getElementById('nub');if(n)n.style.transform=''},
+  init(onEsc){
+    const game=()=>document.body.classList.contains('playing'),map={KeyJ:'pass',KeyL:'thru',KeyQ:'sw'};
+    addEventListener('keydown',e=>{if(!game())return;if(e.code==='Escape'||e.code==='KeyP'){onEsc();e.preventDefault();return}if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;this.keys[e.code]=1;if(map[e.code])this[map[e.code]]=true});
+    addEventListener('keyup',e=>{delete this.keys[e.code]});addEventListener('blur',()=>this.reset());
+    addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!this.touch){this.touch=true;document.body.classList.add('touch')}},true);
+    if(matchMedia('(pointer:coarse)').matches){this.touch=true;document.body.classList.add('touch')}
+    const st=document.getElementById('stick'),nub=document.getElementById('nub');let id=null,o=null;
+    const mv=e=>{let x=(e.clientX-o.x)/44,y=(e.clientY-o.y)/44;const L=Math.hypot(x,y);if(L>1){x/=L;y/=L}this.joy={x,y};nub.style.transform=`translate(${x*38}px,${y*38}px)`};
+    st.addEventListener('pointerdown',e=>{id=e.pointerId;try{st.setPointerCapture(id)}catch{}const r=document.getElementById('ring').getBoundingClientRect();o={x:r.x+r.width/2,y:r.y+r.height/2};mv(e);e.preventDefault()});
+    st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});for(const t of['pointerup','pointercancel'])st.addEventListener(t,e=>{if(e.pointerId===id){id=null;this.joy=null;nub.style.transform=''}});
+    document.querySelectorAll('[data-pad]').forEach(b=>{const k=b.dataset.pad;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('on');if(k==='tShoot'||k==='tSprint')this.keys[k]=1;else this[k]=true});for(const t of['pointerup','pointercancel'])b.addEventListener(t,()=>{b.classList.remove('on');delete this.keys[k]})});
+    document.addEventListener('contextmenu',e=>{if(game())e.preventDefault()});
+  }};
+const Snd={ac:null,crowd:null,
+  start(){if(this.ac||!S.main.settings.sound)return;try{const a=this.ac=new(window.AudioContext||webkitAudioContext)();const n=a.sampleRate*3,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;this.noise=b;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=this.crowd=a.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.frequency.value=520;f.Q.value=.6;g.gain.value=0;s.connect(f).connect(g).connect(a.destination);s.start()}catch{this.ac=null}},
+  on(){return this.ac&&S.main.settings.sound},
+  level(v,t=.5){if(this.crowd)this.crowd.gain.setTargetAtTime(S.main.settings.sound?v:0,this.ac.currentTime,t)},
+  tone(f,t,type='square',v=.06,at=0,f2){if(!this.on())return;const a=this.ac,o=a.createOscillator(),g=a.createGain(),n=a.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(a.destination);o.start(n);o.stop(n+t)},
+  kick(v){this.tone(150+v*3,.09,'triangle',.16,0,55)},whistle(n=1){for(let i=0;i<n;i++){this.tone(2100,.22,'square',.03,i*.3);this.tone(2240,.22,'square',.03,i*.3)}},
+  goal(){this.level(.3,.08);setTimeout(()=>this.level(.05,1.2),2600);[523,659,784,1047].forEach((f,i)=>this.tone(f,.2,'square',.05,i*.11))},click(){this.tone(620,.05,'square',.03)},up(){[660,880].forEach((f,i)=>this.tone(f,.1,'square',.04,i*.08))}};

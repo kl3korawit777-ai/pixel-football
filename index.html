@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แข้งพิกเซล</title>
+<meta name="claude:search" content="เกมฟุตบอลพิกเซลมุมข้าง 11 ต่อ 11 เล่นบนคอมหรือมือถือ สร้างนักเตะเอง เลือกสีผิว ทรงผม หน้าตา และชุด จัดทีม เปลี่ยนชื่อทีม ปรับความยาก และเล่นโหมดเส้นทางอาชีพตั้งแต่อายุ 17 จนแขวนสตั๊ด Pixel football / soccer game with player creator, team editor and career mode, similar to retro arcade soccer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="สนามแข่ง"></canvas>
+<main id="ui"></main>
+<div id="hud" hidden>
+  <div id="score"></div>
+  <div id="me"></div>
+  <button id="pause" data-do="pause" aria-label="หยุดเกม"><i></i><i></i></button>
+  <div id="msg" role="status"></div>
+  <div id="help">WASD วิ่ง, J ส่ง, K ยิง (ค้างเพิ่มแรง), L ทะลุช่อง/สไลด์, Shift สปรินต์, Q สลับตัว, Esc หยุด</div>
+</div>
+<div id="pad">
+  <div id="stick"><div id="ring"><div id="nub"></div></div></div>
+  <div id="btns"><button data-pad="sw" id="b-sw">สลับ</button><button data-pad="thru">ทะลุ<br>สไลด์</button><button data-pad="tSprint">วิ่งเร็ว</button><button data-pad="pass">ส่ง<br>แย่ง</button><button data-pad="tShoot" id="b-sh">ยิง</button></div>
+</div>
+<div id="modal" hidden></div>
+<script src="js/data.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/match.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/career.js"></script>
+<script src="js/save.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
