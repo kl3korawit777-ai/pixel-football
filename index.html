@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="แข้งพิกเซล">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <canvas id="cv" aria-label="สนามแข่ง"></canvas>
@@ -23,6 +23,8 @@
   <div id="score"></div>
   <div id="me"></div>
   <button id="pause" data-do="pause" aria-label="หยุดเกม"><i></i><i></i></button>
+  <button id="bring" data-pad="ball" hidden>เอาบอลมา<kbd>R</kbd></button>
+  <div id="tut" hidden><p id="tutx" role="status"></p><button id="tskip" data-pad="skip" class="sm">ข้าม</button></div>
   <div id="msg" role="status"></div>
   <div id="help">WASD วิ่ง, มีบอล: J ส่ง, L ทะลุช่อง, K ยิง (กดค้างเพื่อเล็งและเพิ่มแรง) ไม่มีบอล: J แย่ง, L สไลด์, K ขอบอลหรือโหม่ง, Shift สปรินต์, Q สลับตัว, Esc หยุด</div>
 </div>
@@ -32,17 +34,19 @@
 </div>
 <div id="padbar" class="box" hidden></div>
 <div id="modal" hidden></div>
-<script src="js/data.js?v=5"></script>
-<script src="js/sprites.js?v=5"></script>
-<script src="js/match.js?v=5"></script>
-<script src="js/ai.js?v=5"></script>
-<script src="js/career.js?v=5"></script>
-<script src="js/save.js?v=5"></script>
-<script src="js/draw.js?v=5"></script>
-<script src="js/input.js?v=5"></script>
-<script src="js/screen.js?v=5"></script>
-<script src="js/pad.js?v=5"></script>
-<script src="js/ui.js?v=5"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/data.js?v=6"></script>
+<script src="js/sprites.js?v=6"></script>
+<script src="js/match.js?v=6"></script>
+<script src="js/ai.js?v=6"></script>
+<script src="js/career.js?v=6"></script>
+<script src="js/train.js?v=6"></script>
+<script src="js/save.js?v=6"></script>
+<script src="js/draw.js?v=6"></script>
+<script src="js/input.js?v=6"></script>
+<script src="js/screen.js?v=6"></script>
+<script src="js/pad.js?v=6"></script>
+<script src="js/ui.js?v=6"></script>
+<script src="js/trainui.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

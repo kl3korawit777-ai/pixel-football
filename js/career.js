@@ -55,10 +55,21 @@ const Car={
   xp(C,k,v){const p=Car.me(C),m=C.m,ups=[];m.xp[k]=(m.xp[k]||0)+v;while(m.xp[k]>=Car.need(p.st[k],k)){if(p.st[k]>=99||ovr(p)>=(p.pot||92)){m.xp[k]=0;break}m.xp[k]-=Car.need(p.st[k],k);const lv=skillLv(p,k);p.st[k]++;ups.push(k);const n=skillLv(p,k);if(n>lv){const x='ปลดล็อกทักษะ '+SKILLS[k][0]+' สี'+TIER[n]+'!';Car.fresh.push(x);Car.say(C,x)}}return ups.length},
   fx(C,e){const m=C.m;for(const k of['energy','morale','trust','fame'])if(e[k])m[k]=clamp(m[k]+e[k],0,100);if(e.moneyX)m.money=Math.max(0,m.money+e.moneyX*m.wage);if(e.injury&&Math.random()<e.injury)Car.injure(C,randi(1,3))},
   injure(C,w){C.m.inj=w;Car.say(C,'บาดเจ็บ ต้องพัก '+w+' สัปดาห์')},
+  // ส่วนที่การซ้อมทุกแบบใช้ร่วมกัน: ข้อห้าม ตัวคูณ XP และค่าใช้จ่าย
+  trainErr:C=>C.m.inj>0?'ยังบาดเจ็บ ซ้อมหนักไม่ได้':C.m.energy<10?'เหนื่อยเกินไป ต้องพักก่อน':null,
+  trainMul(C){const m=C.m,p=Car.me(C),age=p.age<=21?1.15:p.age<=27?1:p.age<=31?.7:.4;return age*(m.energy<25?.5:m.energy<50?.8:1)*(.8+m.morale/300)*(m.items.trainer?1.25:1)},
+  trainXp:(C,s)=>9*Car.trainMul(C)*(C.m.items.boots&&(s==='sho'||s==='dri')?1.2:1),
+  trainMsg:(C,s,u,g)=>STATS.find(x=>x[0]===s)[1]+(u?' +'+u+' เป็น '+Car.me(C).st[s]:' คืบหน้า +'+g.toFixed(0)+' XP'),
+  trainHurt(C){const m=C.m;if(Math.random()<(m.energy<25?.12:.015)*(m.items.physio?.5:1)){Car.injure(C,randi(1,3));return' แต่ได้รับบาดเจ็บ!'}return''},
+  // เล่นด่านแทนการกดซ้อม: จ่ายทุกอย่างและได้ XP 60% ตั้งแต่เริ่ม ที่เหลือได้ตอนจบตามดาว (0/1/2/3 ดาว = รวม 60/100/125/150%)
+  drillStart(C,k){
+    if(C.acts<=0||C.stage!=='week')return{err:'ไม่มีกิจกรรมเหลือให้ซ้อมแล้ว'};if(k==='gk'&&Car.me(C).pos!=='GK')return{err:'ด่านนี้สำหรับผู้รักษาประตู'};const err=Car.trainErr(C);if(err)return{err};
+    const g=Car.trainXp(C,k),u=Car.xp(C,k,g*.6);Car.fx(C,{energy:-15,trust:1.5});let msg=Car.trainMsg(C,k,u,g*.6);msg+=Car.trainHurt(C);C.acts--;const f=Car.takeFresh();if(f.length)msg+=' '+f.join(' ');return{tok:{k,g,u,f},msg}},
+  drillEnd(C,tok,stars){
+    if(!tok||tok.end)return'';tok.end=1;const q=[.6,1,1.25,1.5][clamp(Math.floor(stars)||0,0,3)],u=(tok.u||0)+(q>.6?Car.xp(C,tok.k,tok.g*(q-.6)):0),f=(tok.f||[]).concat(Car.takeFresh());return Car.trainMsg(C,tok.k,u,tok.g*q)+(f.length?' '+f.join(' '):'')},
   act(C,k){
-    const m=C.m,p=Car.me(C);if(C.acts<=0||C.stage!=='week')return null;let msg='';
-    const age=p.age<=21?1.15:p.age<=27?1:p.age<=31?.7:.4,mul=age*(m.energy<25?.5:m.energy<50?.8:1)*(.8+m.morale/300)*(m.items.trainer?1.25:1);
-    if(k.startsWith('t_')){const s=k.slice(2);if(m.inj>0)return'ยังบาดเจ็บ ซ้อมหนักไม่ได้';if(m.energy<10)return'เหนื่อยเกินไป ต้องพักก่อน';const g=9*mul*(m.items.boots&&(s==='sho'||s==='dri')?1.2:1),u=Car.xp(C,s,g);Car.fx(C,{energy:-15,trust:1.5});msg=STATS.find(x=>x[0]===s)[1]+(u?' +'+u+' เป็น '+p.st[s]:' คืบหน้า +'+g.toFixed(0)+' XP');if(Math.random()<(m.energy<25?.12:.015)*(m.items.physio?.5:1)){Car.injure(C,randi(1,3));msg+=' แต่ได้รับบาดเจ็บ!'}}
+    const m=C.m;if(C.acts<=0||C.stage!=='week')return null;let msg='';const mul=Car.trainMul(C);
+    if(k.startsWith('t_')){const s=k.slice(2),e=Car.trainErr(C);if(e)return e;const g=Car.trainXp(C,s),u=Car.xp(C,s,g);Car.fx(C,{energy:-15,trust:1.5});msg=Car.trainMsg(C,s,u,g);msg+=Car.trainHurt(C)}
     else if(k==='rest'){Car.fx(C,{energy:34});if(m.inj>0&&Math.random()<.4)m.inj--;msg='ร่างกายสดชื่นขึ้น'}
     else if(k==='gym'){if(m.inj>0)return'ยังบาดเจ็บ เข้าฟิตเนสไม่ได้';if(m.energy<10)return'เหนื่อยเกินไป ต้องพักก่อน';const u=Car.xp(C,'phy',5.5*mul)+Car.xp(C,'pac',4*mul);Car.fx(C,{energy:-12});msg=u?'ค่าพลังเพิ่มขึ้น '+u+' แต้ม':'แข็งแรงขึ้นอีกนิด'}
     else if(k==='coach'){Car.fx(C,{trust:7});msg='โค้ชเข้าใจคุณมากขึ้น'}

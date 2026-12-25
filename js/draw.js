@@ -32,26 +32,28 @@ const Draw={
   render(g,m,dt){
     const key=m.teams[0].name+m.teams[1].name+m.kits[0].c1+m.kits[1].c1;if(this.key!==key){this.key=key;this.build(m)}
     const W=this.W,H=this.H,b=m.b,C=this.cam;let fx=b.x+clamp(b.vx*.35,-7,7);if(m.lock&&m.ctrl)fx=fx*.72+m.ctrl.x*.28;
-    const tc=m.human>=0&&document.body.classList.contains('touch')&&W>H,tr=tc?0:this.trim,push=tc?clamp((b.x-60)/26,0,1)*95-clamp((45-b.x)/26,0,1)*45:0,tx=clamp(this.sx(fx)+push-W/2,tr,this.ww-W-tr),ty=H>=this.wh?-(H-this.wh)/2:clamp(this.sy(b.y)-H*.6,0,this.wh-H),k=Math.min(1,dt*4);
+    const tc=m.human>=0&&document.body.classList.contains('touch')&&W>H,tr=tc?0:this.trim,near=m.marks&&H>W&&b.x>70?Math.min(this.sx(b.x)-34,this.sx(PW)+30-W):0, // ฝึกซ้อมจอแนวตั้ง: เลื่อนให้เห็นประตูตอนจะยิง
+      push=tc?clamp((b.x-60)/26,0,1)*95-clamp((45-b.x)/26,0,1)*45:0,tx=clamp(Math.max(near,this.sx(fx)+push-W/2),tr,this.ww-W-tr),ty=H>=this.wh?-(H-this.wh)/2:clamp(this.sy(b.y)-H*.6,0,this.wh-H),k=Math.min(1,dt*4);
     C.x+=(tx-C.x)*k;C.y+=(ty-C.y)*k;if(Math.abs(tx-C.x)>300){C.x=tx;C.y=ty}
     let ox=Math.round(C.x),oy=Math.round(C.y);if(m.shake>0){ox+=randi(-2,2);oy+=randi(-1,1)}
     g.imageSmoothingEnabled=false;g.fillStyle='#2b7f40';g.fillRect(0,0,W,H);if(-oy>0){g.fillStyle='#2a1f45';g.fillRect(0,0,W,-oy+4)}
-    g.drawImage(this.bg,-ox,-oy);const hype=m.shake>0||(m.phase==='dead'&&m.r.type==='kick');g.drawImage(this.crowd[Math.floor(m.t*(hype?7:1.6))%2],-ox,-oy);
+    g.drawImage(this.bg,-ox,-oy);const hype=m.shake>0||(m.phase==='dead'&&m.r&&m.r.type==='kick');g.drawImage(this.crowd[Math.floor(m.t*(hype?7:1.6))%2],-ox,-oy);
     const X=x=>Math.round(this.sx(x)-ox),Y=y=>Math.round(this.sy(y)-oy);
     this.goal(g,X,Y,0);
-        const L=m.pl.map(p=>({y:p.y,p}));L.push({y:b.owner&&b.owner.fy<-.42?b.owner.y-.3:b.y+.05,b});L.sort((a,c)=>a.y-c.y);
+        const L=m.pl.map(p=>({y:p.y,p}));L.push({y:b.owner&&b.owner.fy<-.42?b.owner.y-.3:b.y+.05,b});const M=m.marks;if(M)this.markSort(L,M);L.sort((a,c)=>a.y-c.y);if(M)this.marksGround(g,X,Y,m,M);
     const aim=m.human>=0?m.preview():null;if(aim)this.aimLine(g,X,Y,m,aim);
     for(const o of L){if(o.p){const p=o.p,x=X(p.x),y=Y(p.y);if(x<-20||x>W+20)continue;
         g.fillStyle='rgba(12,40,24,.35)';g.fillRect(x-6,y-1,12,3);g.fillRect(x-4,y-2,8,5);
         this.face(g,x,y,p,p===m.ctrl?null:m.kits[p.t].c1);
         if(p.burst>0&&Math.hypot(p.vx,p.vy)>4){g.fillStyle=skillLv(p.ref,'pac')>1?'#ffd23c':'#ffffff';for(let i=0;i<4;i++){const q=(m.t*9+i*.37)%1,l=5+i%2*4;g.fillRect(Math.round(x-p.fx*(11+q*9)-l/2),Math.round(y-6-i*6-p.fy*(6+q*6)),l,1)}}
         const s=this.frame(p,this.kitOf(m,p)),flat=s.width>s.height,flip=p.fx<0;g.save();g.translate(x,y-(AIR[p.act]?Math.round(({header:9,volley:3,bicycle:14})[p.act]*Math.cos(Math.PI/2*(1-clamp(p.actT/AIR[p.act],0,1)))):0));if(flip)g.scale(-1,1);if(p.act==='dive')g.drawImage(s,-17,-27);else if(flat)g.drawImage(s,-17,-17);else g.drawImage(s,-12,-31);g.restore()}
-      else this.ball(g,X(b.x),Y(b.y),b)}
+      else if(o.k)this.markUp(g,X,Y,m,o,aim);else if(b.z<50)this.ball(g,X(b.x),Y(b.y),b)}
     this.goal(g,X,Y,1);if(aim&&aim.shot)this.aimGoal(g,X,Y,aim);
     const c=m.ctrl;if(c){const x=X(c.x),y=Y(c.y)-38+Math.round(Math.sin(m.t*6));if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-1,9,4);g.fillRect(x-2,y+3,5,2);g.fillStyle='#ff4b3e';g.fillRect(x-3,y,7,2);g.fillRect(x-2,y+2,5,1);g.fillRect(x-1,y+3,3,1);
         if(aim){const v=aim.bar,w=36;g.fillStyle='#1c1428';g.fillRect(x-w/2-1,y-11,w+2,7);g.fillStyle='#5a4f70';g.fillRect(x-w/2,y-10,w,5);g.fillStyle=this.powCol(aim);g.fillRect(x-w/2,y-10,Math.max(1,Math.round(w*v)),5);if(aim.best!=null){g.fillStyle='#ffffff';g.fillRect(x-w/2+Math.round((w-2)*aim.best),y-12,2,9)}}}
       else{const e=x<=4?6:W-7,yy=clamp(Y(c.y)-14,40,H-20);g.fillStyle='#ff4b3e';for(let i=0;i<5;i++)g.fillRect(x<=4?e-4+i:e+4-i,yy-i,1,i*2+1)}
       if(m.callT>0&&m.lock){g.fillStyle='#ffffff';g.fillRect(x+6,y-6,2,5);g.fillRect(x+6,y,2,2)}}
+    if(M)this.markEdge(g,X,Y,m,M);
     if(m.human>=0)this.radar(g,m);if(m.fade>0){g.fillStyle='rgba(28,20,40,'+Math.min(1,m.fade*3)+')';g.fillRect(0,0,W,H)}
   },
   powCol(a){const v=a.bar;if(a.best!=null){const q=v-a.best;return Math.abs(q)<.12?'#9be15d':q>.3?'#ff4b3e':'#ffd23c'}return v>.85?'#ff4b3e':v>.5?'#ffd23c':'#9be15d'},
@@ -78,5 +80,37 @@ const Draw={
   goal(g,X,Y,front){const z=Math.round(GZ*ZS);for(const s of[0,1]){const x=X(s?PW:0),d=s?1:-1,y1=Y(GY1),y2=Y(GY2),D=17*d;
       if(!front){g.fillStyle='rgba(255,255,255,.4)';const l=Math.min(x,x+D);for(let i=0;i<=17;i+=4){g.fillRect(x+i*d,y1-z+Math.round(i*.35),1,z-Math.round(i*.35));}for(let j=0;j<z;j+=4)g.fillRect(l,y1-j,17,1);for(let j=0;j<=y2-y1;j+=4)g.fillRect(x+D,y1-z+6+j,1,z-6);for(let j=0;j<z-6;j+=4)for(let i=0;i<=y2-y1;i++)if(i%2)g.fillRect(x+D,y1-j+i,1,1);g.fillStyle='#ffffff';g.fillRect(x-1,y1-z,3,z+1)}
       else{g.fillStyle='rgba(255,255,255,.22)';const l=Math.min(x,x+D);for(let j=0;j<z;j+=4)g.fillRect(l,y2-j,17,1);for(let i=0;i<=17;i+=4)g.fillRect(x+i*d,y2-z+Math.round(i*.35),1,z-Math.round(i*.35));g.fillStyle='#ffffff';for(let j=0;j<=y2-y1;j++)g.fillRect(x-1,y1-z+j,3,1);g.fillStyle='#d5d2e6';g.fillRect(x+1,y1-z,1,y2-y1);g.fillStyle='#ffffff';g.fillRect(x-1,y2-z,3,z+1);g.fillStyle='#b9b5d0';g.fillRect(x+1,y2-z,1,z+1)}}},
+  // ---------- ของในโหมดฝึกซ้อม: กรวย ประตูกรวย เขต เป้า และไฟเพื่อน ----------
+  // ของที่ตั้งบนพื้นต้องเรียงความลึกรวมกับนักเตะ
+  markSort(L,M){for(const q of M){if(q.k==='cone')L.push({k:'cone',y:q.y,x:q.x});else if(q.k==='gate')for(const s of[-1,1])L.push({k:'cone',y:q.y+s*q.w/2,x:q.x,on:q.on});else if(q.k==='target')L.push({k:'target',y:q.y,q})}},
+  oval(g,x,y,rx,ry,c){g.fillStyle=c;for(let q=0,n=Math.ceil(rx*6);q<n;q++){const a=q/n*6.2832;g.fillRect(Math.round(x+Math.cos(a)*rx),Math.round(y+Math.sin(a)*ry),2,1)}},
+  // ตัวเลขพิกเซล 3x5
+  digits(g,x,y,v,c){const B=[[7,5,5,5,7],[2,6,2,2,7],[7,1,7,4,7],[7,1,7,1,7],[5,5,7,1,1],[7,4,7,1,7],[7,4,7,5,7],[7,1,1,1,1],[7,5,7,5,7],[7,5,7,1,7]],s=String(v),w=s.length*4-1;x=Math.round(x-w/2);y=Math.round(y);g.fillStyle='#1c1428';g.fillRect(x-2,y-2,w+4,9);g.fillStyle=c;for(const ch of s){const r=B[+ch];if(r)r.forEach((n,j)=>{for(let i=0;i<3;i++)if(n>>(2-i)&1)g.fillRect(x+i,y+j,1,1)});x+=4}},
+  marksGround(g,X,Y,m,M){
+    const pul=Math.floor(m.t*3)%2;
+    for(const q of M){
+      if(q.k==='zone'){const x=X(q.x-q.w/2),y=Y(q.y-q.h/2),w=X(q.x+q.w/2)-x,h=Y(q.y+q.h/2)-y,c=q.on?'#ffd23c':'#ffffff',o=Math.floor(m.t*6)%8;g.globalAlpha=q.on?.3:.14;g.fillStyle=c;g.fillRect(x,y,w,h);g.globalAlpha=q.on?1:.6;
+        for(let i=-o;i<w;i+=8){const a=Math.max(0,i),n=Math.min(w,i+5)-a;if(n>0){g.fillRect(x+a,y,n,2);g.fillRect(x+a,y+h-2,n,2)}}for(let i=-o;i<h;i+=8){const a=Math.max(0,i),n=Math.min(h,i+5)-a;if(n>0){g.fillRect(x,y+a,2,n);g.fillRect(x+w-2,y+a,2,n)}}g.globalAlpha=1}
+      else if(q.k==='gate'){const x=X(q.x),y0=Y(q.y-q.w/2),y1=Y(q.y+q.w/2);g.fillStyle=q.on?'#ffd23c':'#ffffff';if(q.on){g.globalAlpha=.28;g.fillRect(x-5,y0,11,y1-y0)}g.globalAlpha=q.on?.9:.35;for(let y=y0+2;y<y1-1;y+=4)g.fillRect(x-1,y,q.on?3:2,2);g.globalAlpha=1}
+      else if(q.k==='mate'&&q.p){const x=X(q.p.x),y=Y(q.p.y)+1,c=q.on?'#ffd23c':'#ffffff';g.globalAlpha=q.on?.45:.2;g.fillStyle=c;for(let j=-6;j<=6;j++){const w=Math.round(Math.sqrt(1-j*j/49)*14);g.fillRect(x-w,y+j,w*2+1,1)}g.globalAlpha=1;if(q.on){this.oval(g,x,y+1,14+pul*2,7+pul,'#1c1428');this.oval(g,x,y,14+pul*2,7+pul,c)}}}},
+  // กรวยและเป้า วาดตามลำดับความลึก
+  markUp(g,X,Y,m,o,aim){
+    if(o.k==='cone'){const x=X(o.x),y=Y(o.y);g.fillStyle='rgba(12,40,24,.35)';g.fillRect(x-5,y,11,3);g.fillStyle='#1c1428';g.fillRect(x-5,y-2,11,3);g.fillRect(x-3,y-6,7,4);g.fillRect(x-2,y-10,5,4);g.fillStyle=o.on?'#ffd23c':'#ff7b1c';g.fillRect(x-4,y-2,9,2);g.fillRect(x-2,y-6,5,4);g.fillRect(x-1,y-9,3,3);g.fillStyle='#ffffff';g.fillRect(x-2,y-5,5,2);return}
+    const q=o.q,x=X(q.x)+this.tx(q),y0=Y(q.y),y=y0-Math.round(q.z*ZS),r=this.tr(q),on=q.on!==false,c=on?q.pts>3?'#e08a00':'#ff4b3e':'#c9c3d8',hot=aim&&aim.shot&&Math.hypot(aim.y-q.y,aim.z-q.z)<q.r+.12;
+    g.globalAlpha=on?.8:.4;g.fillStyle='#1c1428';for(let j=y+r;j<y0;j+=3)g.fillRect(x,j,1,2);g.fillRect(x-3,y0,7,1);
+    g.globalAlpha=on?1:.55;const disc=(k,c)=>{g.fillStyle=c;for(let j=-k;j<=k;j++){const w=Math.round(Math.sqrt(1-j*j/((k+.4)*(k+.4)))*k*.7);g.fillRect(x-w,y+j,w*2+1,1)}};
+    if(hot)disc(r+3+Math.floor(m.t*6)%2,'#9be15d');disc(r+1,'#1c1428');disc(r,c);disc(Math.round(r*.66),'#ffffff');disc(Math.max(1,Math.round(r*.33)),c);g.globalAlpha=1},
+  tr:q=>clamp(Math.round(q.r*ZS),5,8), // รัศมีเป้าเป็นพิกเซล
+  // มุมกล้องข้างทำให้เป้าฝั่งใกล้กับไกลซ้อนกัน จึงเลื่อนฝั่งใกล้มาหน้าประตู ฝั่งไกลไปทางตาข่าย
+  tx:q=>(q.x>PW/2?1:-1)*(q.y>CYM?-7:8),
+  // ป้ายเหนือหัว และลูกศรขอบจอเมื่อจุดหมายอยู่นอกภาพ
+  markEdge(g,X,Y,m,M){
+    const W=this.W,H=this.H,bob=Math.round(Math.sin(m.t*6)*1.5);
+    for(const q of M){const p=q.k==='mate'?q.p:q;if(!p||q.k==='cone')continue;const x=X(p.x),y=Y(p.y)-(q.k==='target'?Math.round(q.z*ZS):0);
+      if(x>8&&x<W-8){
+        if(q.k==='target'&&q.pts!=null&&q.on!==false)this.digits(g,x+this.tx(q)+Math.sign(this.tx(q))*(this.tr(q)+4),y-2,q.pts,'#ffd23c');
+        else if(q.k==='gate'&&q.n!=null)this.digits(g,x,Y(q.y-q.w/2)-21+(q.on?bob:0),q.n,q.on?'#ffd23c':'#d5d2e6');
+        else if(q.k==='mate'&&q.on){const t=y-41+bob;g.fillStyle='#1c1428';g.fillRect(x-5,t-1,11,4);g.fillRect(x-3,t+3,7,3);g.fillStyle='#ffd23c';g.fillRect(x-4,t,9,2);g.fillRect(x-2,t+2,5,2);g.fillRect(x-1,t+4,3,1)}}
+      else if(q.on){const l=x<=8,e=l?8:W-9,d=l?-1:1,yy=clamp(y,46,H-24);for(let i=0;i<8;i++){g.fillStyle='#1c1428';g.fillRect(e+d*(3-i),yy-i-1,1,i*2+3)}for(let i=0;i<6;i++){g.fillStyle='#ffd23c';g.fillRect(e+d*(2-i),yy-i,1,i*2+1)}}}},
   radar(g,m){const w=62,h=36,x=Math.round(this.W/2-w/2),y=this.H-h-5;g.fillStyle='rgba(28,20,40,.55)';g.fillRect(x-2,y-2,w+4,h+4);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x+w/2,y,1,h);for(const p of m.pl){g.fillStyle=p===m.ctrl?'#ff4b3e':p.t?m.kits[1].c1:m.kits[0].c1;const s=p===m.ctrl?3:2;if(p!==m.ctrl&&colorDist(g.fillStyle,'#1c1428')<90)g.fillStyle='#9a93b8';g.fillRect(x+Math.round(p.x/PW*(w-2)),y+Math.round(p.y/PH*(h-2)),s,s)}g.fillStyle='#ffffff';g.fillRect(x+Math.round(m.b.x/PW*(w-2)),y+Math.round(m.b.y/PH*(h-2)),2,2)}
 };

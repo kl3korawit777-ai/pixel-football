@@ -1,9 +1,9 @@
 // คีย์บอร์ด + จอสัมผัส และเสียง
-const Inp={mx:0,my:0,sprint:false,shoot:false,pass:false,thru:false,sw:false,passH:false,thruH:false,keys:{},joy:null,touch:false,
+const Inp={mx:0,my:0,sprint:false,shoot:false,pass:false,thru:false,sw:false,ball:false,skip:false,passH:false,thruH:false,keys:{},joy:null,touch:false,
   poll(){const k=this.keys,on=(...a)=>a.some(c=>k[c]);let x=(on('KeyD','ArrowRight')?1:0)-(on('KeyA','ArrowLeft')?1:0),y=(on('KeyS','ArrowDown')?1:0)-(on('KeyW','ArrowUp')?1:0);if(x&&y){x*=.707;y*=.707}if(this.joy){x=this.joy.x;y=this.joy.y}this.mx=x;this.my=y;this.sprint=on('ShiftLeft','ShiftRight')||!!k.tSprint||(!!this.joy&&Math.hypot(x,y)>.97&&false);this.shoot=on('KeyK')||!!k.tShoot;this.passH=on('KeyJ','pass');this.thruH=on('KeyL','thru');return this},
-  clear(){this.pass=this.thru=this.sw=false},reset(){this.keys={};this.joy=null;this.clear();const n=document.getElementById('nub');if(n)n.style.transform=''},
+  clear(){this.pass=this.thru=this.sw=this.ball=this.skip=false},reset(){this.keys={};this.joy=null;this.clear();const n=document.getElementById('nub');if(n)n.style.transform=''},
   init(onEsc){
-    const game=()=>document.body.classList.contains('playing'),map={KeyJ:'pass',KeyL:'thru',KeyQ:'sw'};
+    const game=()=>document.body.classList.contains('playing'),map={KeyJ:'pass',KeyL:'thru',KeyQ:'sw',KeyR:'ball'};
     addEventListener('keydown',e=>{if(!game())return;if(e.code==='Escape'||e.code==='KeyP'){onEsc();e.preventDefault();return}if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;this.keys[e.code]=1;if(map[e.code])this[map[e.code]]=true});
     addEventListener('keyup',e=>{delete this.keys[e.code]});addEventListener('blur',()=>this.reset());
     addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!this.touch){this.touch=true;document.body.classList.add('touch')}},true);
@@ -12,7 +12,7 @@ const Inp={mx:0,my:0,sprint:false,shoot:false,pass:false,thru:false,sw:false,pas
     const mv=e=>{let x=(e.clientX-o.x)/(R*.78),y=(e.clientY-o.y)/(R*.78);const L=Math.hypot(x,y);if(L>1){x/=L;y/=L}this.joy={x,y};nub.style.transform=`translate(${x*R*.68}px,${y*R*.68}px)`};
     st.addEventListener('pointerdown',e=>{id=e.pointerId;try{st.setPointerCapture(id)}catch{}const r=document.getElementById('ring').getBoundingClientRect();o={x:r.x+r.width/2,y:r.y+r.height/2};R=r.width/2;mv(e);e.preventDefault()});
     st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});for(const t of['pointerup','pointercancel'])st.addEventListener(t,e=>{if(e.pointerId===id){id=null;this.joy=null;nub.style.transform=''}});
-    document.querySelectorAll('[data-pad]').forEach(b=>{const k=b.dataset.pad;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('on');this.keys[k]=1;if(k in this)this[k]=true});for(const t of['pointerup','pointercancel'])b.addEventListener(t,()=>{b.classList.remove('on');delete this.keys[k]})});
+    document.querySelectorAll('[data-pad]').forEach(b=>{const k=b.dataset.pad;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('on');this.keys[k]=1;if(k in this)this[k]=true});for(const t of['pointerup','pointercancel'])b.addEventListener(t,()=>{b.classList.remove('on');delete this.keys[k]});if(k==='ball'||k==='skip')b.addEventListener('click',e=>{if(!e.detail)this[k]=true})});
     document.addEventListener('contextmenu',e=>{if(game())e.preventDefault()});
   }};
 const Snd={ac:null,crowd:null,
