@@ -26,7 +26,7 @@ let hudT=0;function hud(force){
   const p=m.ctrl,id=p?p.ref.id:'';if($('me').dataset.id!==id){$('me').dataset.id=id;$('me').innerHTML=p?`<img src="${portraitURL(p.ref,Draw.kitOf(m,p))}" alt=""><div><span>${esc(p.ref.name)}</span><i><b></b></i><small></small></div>`:''}
   $('me').hidden=!p;if(p){$('me').querySelector('i b').style.width=p.sta*100+'%';$('me').querySelector('small').textContent=m.lock?'ฟอร์ม '+p.s.rate.toFixed(1):p.slot[0]+' '+ovrAt(p.ref,p.slot[0])}}
 function pauseMenu(){if(!G||G.kind==='demo'||G.m.over)return;paused=true;Snd.level(0,.1);const car=G.kind!=='quick';
-  modal(`<h2>หยุดเกม</h2><span>ระดับความยาก มีผลทันที</span>${diffSeg()}<div class="row">${btn('เล่นต่อ','resume','go')}${car?btn('จำลองจนจบนัด','fastend'):btn('เปลี่ยนตัว','subs')+btn('ออกจากการแข่ง','quitm')}${btn('เสียง: '+(cfg().sound?'เปิด':'ปิด'),'tog:sound')}</div>`)}
+  modal(`<h2>หยุดเกม</h2><span>ระดับความยาก มีผลทันที</span>${diffSeg()}<div class="row">${btn('เล่นต่อ','resume','go')}${car?btn('จำลองจนจบนัด','fastend'):btn('เปลี่ยนตัว','subs')+btn('ออกจากการแข่ง','quitm')}${btn('เสียง: '+(cfg().sound?'เปิด':'ปิด'),'tog:sound')}${fsBtn()}</div>`)}
 function subMenu(){const m=G.m,t=m.human,o=UI.sub;modal(`<h2>เปลี่ยนตัว เหลือ ${5-m.subs[t]} ครั้ง</h2><div class="cols"><div><h3>ออก</h3>${m.pl.filter(p=>p.t===t).map(p=>plRow(p.ref,m.kits[t],`<span class="mut">${Math.round(p.sta*100)}%</span>`,'subout:'+p.ref.id,o===p.ref.id?'on':'')).join('')}</div><div><h3>เข้า</h3>${m.bench[t].map(p=>plRow(p,m.kits[t],'','subin:'+p.id)).join('')}</div></div>${btn('กลับ','pause')}`,true)}
 function endMatch(){
   const g=G,m=g.m,s=g.side;if(!g||g.done)return;g.done=1;const st=m.stat,ps=m.poss[0]/(m.poss[0]+m.poss[1])*100,best=m.all.slice().sort((a,b)=>b.s.rate-a.s.rate)[0];let mine='';
@@ -48,6 +48,7 @@ function openCreator(a){a.back=a.back||{s:UI.scr,a:UI.a};go('creator',a)}
 const rr=()=>render(),chg=f=>{f();saveMain();render()};
 const editP=(p,o)=>({draft:{...clone(p),look:clone(lookOf(p)),st:clone(p.st)},...o});
 const DO={
+ fs:()=>Scr.toggle().then(ok=>{if(!ok)modal(Scr.help()+(G&&G.kind!=='demo'?btn('กลับ','pause','go'):btn('ตกลง','close','go')))}),
  go:s=>go(s),home:()=>go('home'),close:closeModal,yes:()=>{const f=askFn;closeModal();f&&f()},
  diff:i=>{cfg().diff=+i;saveMain();if(!$('modal').hidden&&G&&G.kind!=='demo')pauseMenu();else render()},mins:n=>chg(()=>cfg().mins=+n),
  tog:k=>{cfg()[k]=!cfg()[k];saveMain();if(k==='sound'&&cfg().sound)Snd.start();if(paused)pauseMenu();else render()},
@@ -113,6 +114,7 @@ function frame(now){
   if(!paused&&!(still&&!live&&m.t>4)){accu=Math.min(accu+dt,.1);const inp=live?Inp.poll():null;while(accu>=1/60){m.step(1/60,inp);if(live)Inp.clear();accu-=1/60;if(m.over)break}
     if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent='';if(m.over){if(live){paused=true;endMatch()}else demo()}}
   if(!G)return;Draw.render(gx,G.m,dt);if(live)hud()}
+for(const t of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(t,()=>{const live=G&&G.kind!=='demo';if(live&&!G.m.over&&(!Scr.el()||document.querySelector('#modal [data-do=fs]')))pauseMenu();else if(!live&&UI.scr==='home')render()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.kind!=='demo'&&!paused)pauseMenu()});
 Save.load();Inp.init(()=>{if(paused&&G&&!G.m.over)DO.resume();else pauseMenu()});render();requestAnimationFrame(frame);
 Save.connect(ch=>{if(UI.scr==='settings'||(ch&&(UI.scr==='home'||UI.scr==='slots')))render()});

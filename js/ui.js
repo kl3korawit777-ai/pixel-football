@@ -27,8 +27,9 @@ const stepper=(label,key,val)=>`<div class="pick"><span>${label}</span>${btn('�
 const swatches=(list,cur,d)=>`<div class="sw">${list.map((c,i)=>`<button style="background:${esc(c)}" data-do="${d}:${i}" aria-label="สี ${i+1}" aria-pressed="${typeof cur==='number'?cur===i:cur===c}"></button>`).join('')}</div>`;
 const meters=m=>`<div class="gauge">${[['energy','พลังงาน','#3aa655'],['morale','กำลังใจ','#ffb52e'],['trust','โค้ชเชื่อใจ','#1f5fd0'],['fame','ชื่อเสียง','#ff4b3e']].map(([k,n,c])=>`<div><span>${n}</span><i><b style="width:${+m[k]}%;background:${c}"></b></i><span>${Math.round(m[k])}</span></div>`).join('')}</div>`;
 const C_=()=>S['c'+UI.slot];
+const fsBtn=(c='')=>Scr.app()?'':btn(Scr.label(),'fs',c);
 const SCR={
-home(){const L=S.main.custom[0]?lookOf(S.main.custom[0]):randLook(seeded(5));return`<div class="hero"><div><div class="logo"><img src="${bodyURL(L,teamsAll()[8].kit,'f','cheer')}" alt=""><h1>แข้งพิกเซล</h1></div>
+home(){const L=S.main.custom[0]?lookOf(S.main.custom[0]):randLook(seeded(5));return`<div class="hero">${fsBtn('fs')}<div><div class="logo"><img src="${bodyURL(L,teamsAll()[8].kit,'f','cheer')}" alt=""><h1>แข้งพิกเซล</h1></div>
   <div class="menu">${btn('เส้นทางอาชีพ','go:slots','go')}${btn('แข่งด่วน','quick')}${btn('จัดทีม','go:teams')}${btn('สร้างนักเตะ','go:roster')}${btn('ตั้งค่า','go:settings')}</div>${diffSeg()}</div></div>`},
 settings(){return`<div class="wrap">${top_('ตั้งค่า')}<div class="cols"><div class="box"><h2>การแข่ง</h2><span>ระดับความยาก</span>${diffSeg()}<span>เวลาแข่งจริงต่อนัด</span><div class="seg">${[3,6,10,14].map(n=>btn(n+' นาที','mins:'+n,'',`aria-pressed="${cfg().mins===n}"`)).join('')}</div>
   <div class="row">${btn('ล้ำหน้า: '+(cfg().offside?'เปิด':'ปิด'),'tog:offside')}${btn('เสียง: '+(cfg().sound?'เปิด':'ปิด'),'tog:sound')}</div></div>
