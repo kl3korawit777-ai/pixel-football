@@ -67,6 +67,9 @@ Object.assign(Match.prototype,{
       p.da=ba}
     const a=p.da??(d>0?0:Math.PI);p.tx=clamp(p.x+Math.cos(a)*8,1,PW-1);p.ty=clamp(p.y+Math.sin(a)*8,1.2,PH-1.2);p.sprint=this.near(p)>2.5||this.atk(p.t,p.x)>65;
   },
+  // ขอบอลได้เฉพาะตอนเพื่อนร่วมทีมครองบอล
+  canCall(p){const o=this.b.owner;return !!(p&&o&&o!==p&&o.t===p.t&&this.phase==='play')},
+  hasBall(p){return !!p&&(this.b.owner===p||(this.phase==='set'&&this.taker===p))},
   // ---------- ผู้เล่นจริง ---------- คืน true เมื่อให้ปุ่มทิศทางคุมการเคลื่อนที่
   control(p,dt,inp){
     const b=this.b,L=Math.hypot(inp.mx,inp.my),own=b.owner===p;this.callT-=dt;
@@ -74,16 +77,17 @@ Object.assign(Match.prototype,{
     if(this.phase!=='play'){this.charge=0;return L>.2}
     if(own){
       if(L>.2&&Math.hypot(p.vx,p.vy)<1){p.fx=inp.mx/L;p.fy=inp.my/L}
-      if(inp.shoot){this.charge=Math.min(1,this.charge+dt*1.25)}
+      if(inp.shoot&&!this.shBlock){this.charge=Math.min(1,this.charge+dt*1.25)}
       else if(this.charge>0){const c=this.charge;this.charge=0;this.humanShot(p,c,inp);return true}
+      if(this.t-p.got<.15&&p.got>=0)return true; // เพิ่งแย่งได้ กันนิ้วที่กดแย่งกลายเป็นส่ง
       if(inp.pass){this.humanPass(p,inp,false);return true}
       if(inp.thru){this.humanPass(p,inp,true);return true}
       if(p.gk&&p.hands&&p.idle>5){this.carry(p,9);return true}
       return true}
-    if(!inp.shoot)this.charge=0;
+    this.charge=0;if(inp.shoot)this.shBlock=true; // กดค้างก่อนได้บอล ต้องปล่อยแล้วกดใหม่จึงยิง
     const foe=b.owner&&b.owner.t!==p.t;
-    if(foe){if(inp.thru)this.tackle(p,true);else if(inp.pass||(inp.shoot&&p.tk<=0))this.tackle(p,false)}
-    else if(b.owner&&inp.pass){this.callT=2.2;this.on('call',{p})}
+    if(foe){if(inp.thru)this.tackle(p,true);else if(inp.pass)this.tackle(p,false)}
+    else if((inp.pass||this.shNew)&&this.canCall(p)){this.callT=2.2;this.on('call',{p})}
     if(p.gk&&L<=.2){this.keeper(p,dt);return false}
     // ตัวช่วย: ผู้รับบอลวิ่งเข้าหาจุดรับเอง และดึงทิศเข้าหาบอล/คนครองบอลเมื่อกดไปทางนั้น
     if(!b.owner&&b.to===p&&!(b.off&&b.off.includes(p))){this.brain(p,dt);return false}

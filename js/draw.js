@@ -42,6 +42,7 @@ const Draw={
     for(const o of L){if(o.p){const p=o.p,x=X(p.x),y=Y(p.y);if(x<-20||x>W+20)continue;
         g.fillStyle='rgba(12,40,24,.35)';g.fillRect(x-6,y-1,12,3);g.fillRect(x-4,y-2,8,5);
         if(p===m.ctrl){g.fillStyle='#ffffff';g.fillRect(x-9,y,3,1);g.fillRect(x+6,y,3,1);g.fillRect(x-7,y+3,14,1);g.fillStyle='#ff4b3e';g.fillRect(x-8,y+1,2,2);g.fillRect(x+6,y+1,2,2)}
+        if(p.burst>0&&Math.hypot(p.vx,p.vy)>4){g.fillStyle=skillLv(p.ref,'pac')>1?'#ffd23c':'#ffffff';for(let i=0;i<4;i++){const q=(m.t*9+i*.37)%1,l=5+i%2*4;g.fillRect(Math.round(x-p.fx*(11+q*9)-l/2),Math.round(y-6-i*6-p.fy*(6+q*6)),l,1)}}
         const s=this.frame(p,this.kitOf(m,p)),flat=s.width>s.height,flip=p.fx<0;g.save();g.translate(x,y);if(flip)g.scale(-1,1);if(p.act==='dive')g.drawImage(s,-17,-27);else if(flat)g.drawImage(s,-17,-17);else g.drawImage(s,-12,-31);g.restore()}
       else this.ball(g,X(b.x),Y(b.y),b)}
     this.goal(g,X,Y,1);

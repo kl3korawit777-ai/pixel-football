@@ -17,8 +17,9 @@ class Match{
     this.ctrl=this.lock?this.pl.find(p=>p.ref.id===this.lock)||null:null;
     this.restart('kick',this.half===1?0:1,52.5,34,.1);
   }
-  mk(ref,t,s,i){const st=ref.st,p={ref,t,slot:s,i,gk:s[0]==='GK',st,x:52,y:34,vx:0,vy:0,fx:1,fy:0,sta:1,cd:0,tk:0,act:'',actT:0,think:rand(.3),tx:52,ty:34,spr:0,yel:0,red:false,roll:-1,hold:0,run:0,seed:rand(9),anim:0,s:{g:0,a:0,sh:0,on:0,pa:0,pc:0,tk:0,sv:0,in:this.clock,out:null,rate:6},img:{}};this.all.push(p);return p}
+  mk(ref,t,s,i){const st=ref.st,p={ref,t,slot:s,i,gk:s[0]==='GK',st,x:52,y:34,vx:0,vy:0,fx:1,fy:0,sta:1,cd:0,tk:0,act:'',actT:0,think:rand(.3),tx:52,ty:34,spr:0,yel:0,red:false,roll:-1,hold:0,run:0,seed:rand(9),anim:0,burst:0,bcd:0,spPrev:false,got:-1,s:{g:0,a:0,sh:0,on:0,pa:0,pc:0,tk:0,sv:0,in:this.clock,out:null,rate:6},img:{}};this.all.push(p);return p}
   ai(p){return this.human<0||p.t===this.human?TEAMAI:DIFF[this.diff()]}
+  sk(p,k,v){return v[skillLv(p.ref,k)]}   // เลือกค่าตามระดับทักษะ [ไม่มี, เงิน, ทอง]
   mates(p){return this.pl.filter(q=>q.t===p.t&&q!==p)}
   opps(p){return this.pl.filter(q=>q.t!==p.t)}
   gkOf(t){return this.pl.find(p=>p.t===t&&p.gk)}
@@ -54,6 +55,7 @@ class Match{
   }
   step(dt,inp){
     this.t+=dt;if(this.over)return;
+    if(inp){this.shNew=inp.shoot&&!this.shPrev;this.shPrev=inp.shoot;if(!inp.shoot)this.shBlock=false}
     if(this.fade>0)this.fade-=dt;if(this.shake>0)this.shake-=dt;
     if((this.predT-=dt)<=0){this.predT=.1;this.predict()}
     if(this.phase==='play'){
@@ -98,9 +100,9 @@ class Match{
     if(inp.sw){this.ctrl=near[0]===this.ctrl?near[1]:near[0];this.swT=1.5;return}
     if(this.swT<=0&&dist(this.ctrl,b)>13&&near.indexOf(this.ctrl)>1){this.ctrl=near[0];this.swT=1}
   }
-  maxV(p,sprint){const s=(5.3+p.st.pac*.034)*(.84+.16*p.sta)*this.ai(p).spd*(this.b.owner===p&&!p.gk?.87+p.st.dri*.0008:1);return sprint?s:s*.72}
+  maxV(p,sprint){const s=(5.3+p.st.pac*.034)*(.84+.16*p.sta)*this.ai(p).spd*(this.b.owner===p&&!p.gk?.87+p.st.dri*.0008+this.sk(p,'dri',[0,.02,.035]):1);return sprint?s*(p.burst>0?this.sk(p,'pac',[1,1.12,1.18]):1):s*.72}
   move(p,dt,inp){
-    p.cd-=dt;p.tk-=dt;p.hold-=dt;p.run-=dt;if(p.actT>0){p.actT-=dt;if(p.actT<=0)p.act=''}
+    p.cd-=dt;p.tk-=dt;p.hold-=dt;p.run-=dt;p.burst-=dt;p.bcd-=dt;if(p.actT>0){p.actT-=dt;if(p.actT<=0)p.act=''}
     if(this.phase==='set'&&p===this.taker)return;
     let dx=0,dy=0,v=0;const hum=p===this.ctrl&&inp&&this.phase!=='break';
     if(p.act==='slide'||p.act==='dive'||p.act==='down'){p.vx*=1-2.2*dt;p.vy*=1-2.2*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return}
@@ -111,13 +113,15 @@ class Match{
       const ex=p.tx-p.x,ey=p.ty-p.y,L=Math.hypot(ex,ey);if(L>.25){dx=ex/L;dy=ey/L;v=Math.min(this.maxV(p,p.sprint),L*4)}
     }
     if(!this.pl.includes(p))return;
+    // สปีดระเบิด: ทำงานตอนเริ่มสปรินต์ แล้วพัก 12 วินาที
+    const spr=p.sprint&&v>0;if(spr&&!p.spPrev&&p.bcd<=0&&this.phase==='play'&&skillLv(p.ref,'pac')){p.burst=this.sk(p,'pac',[0,3,5]);p.bcd=p.burst+12;if(p===this.ctrl)this.on('burst',{p})}p.spPrev=spr;
     const acc=(p.sprint?13:17)*dt,tvx=dx*v-p.vx,tvy=dy*v-p.vy,tl=Math.hypot(tvx,tvy)||1,m=Math.min(tl,acc);p.vx+=tvx/tl*m;p.vy+=tvy/tl*m;
     p.x=clamp(p.x+p.vx*dt,-2.5,PW+2.5);p.y=clamp(p.y+p.vy*dt,-2,PH+2);
     const sp=Math.hypot(p.vx,p.vy);if(sp>.6){p.fx=p.vx/sp;p.fy=p.vy/sp}else if(!hum&&this.b.owner!==p){const q=this.b,L=dist(p,q)||1;p.fx=(q.x-p.x)/L;p.fy=(q.y-p.y)/L}
     p.anim+=sp*dt*1.5;
-    const k=dt*90/(this.mins*60)/90;p.sta=clamp(p.sta-(p.sprint&&sp>4?k*(1.15-p.st.phy*.006)+dt*.012:k*.25)+(sp<4?dt*.009:0),0,1-this.clock/90*(.45-p.st.phy*.003));
+    const k=dt*90/(this.mins*60)/90;p.sta=clamp(p.sta-(p.sprint&&sp>4?k*(1.15-p.st.phy*.006)+dt*.012:k*.25)*this.sk(p,'phy',[1,.8,.65])+(sp<4?dt*.009:0),0,1-this.clock/90*(.45-p.st.phy*.003));
   }
-  separate(){const a=this.pl;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j],dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>.9||Math.abs(dy)>.9)continue;const d=Math.hypot(dx,dy)||.01;if(d<.9){const k=(.9-d)/2/d,w=clamp(.5+(p.st.phy-q.st.phy)*.006,.1,.9);p.x-=dx*k*2*(1-w);p.y-=dy*k*2*(1-w);q.x+=dx*k*2*w;q.y+=dy*k*2*w}}}
+  separate(){const a=this.pl;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j],dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>.9||Math.abs(dy)>.9)continue;const d=Math.hypot(dx,dy)||.01;if(d<.9){const k=(.9-d)/2/d,w=clamp(.5+(p.st.phy-q.st.phy)*.006+this.sk(p,'phy',[0,0,.1])-this.sk(q,'phy',[0,0,.1]),.1,.9);p.x-=dx*k*2*(1-w);p.y-=dy*k*2*(1-w);q.x+=dx*k*2*w;q.y+=dy*k*2*w}}}
 
   // ---------- บอล ----------
   phys(b,dt){
@@ -153,14 +157,14 @@ class Match{
   near(p){let d=99;for(const q of this.pl)if(q.t!==p.t){const e=dist(p,q);if(e<d)d=e}return d}
   pass(p,m,loft,lead=.55){
     let d=dist(p,m),T=loft?.7+d*.028:d/15;const tx=clamp(m.x+m.vx*T*lead,1.5,PW-1.5),ty=clamp(m.y+m.vy*T*lead,1.5,PH-1.5);
-    const dx=tx-p.x,dy=ty-p.y;d=Math.hypot(dx,dy)||1;const a=Math.atan2(dy,dx)+this.err(p,(1.12-p.st.pas/100)*(loft?.17:.14));
+    const dx=tx-p.x,dy=ty-p.y;d=Math.hypot(dx,dy)||1;const a=Math.atan2(dy,dx)+this.err(p,(1.12-p.st.pas/100)*(loft?.17:.14)*this.sk(p,'pas',[1,.8,.6]));
     p.s.pa++;
     if(loft){T=.7+d*.028;const k=1+this.err(p,.1),v=d/T*k;this.kick(p,Math.cos(a)*v,Math.sin(a)*v,4.9*T,'pass',m)}
     else{const v=Math.min(26,6.5+d*.64);this.kick(p,Math.cos(a)*v,Math.sin(a)*v,0,'pass',m)}
   }
-  through(p,m){const d=this.dir[p.t],ahead=clamp(6+m.st.pac*.07,6,13);const g={x:clamp(m.x+d*ahead,4,PW-4),y:clamp(m.y+(34-m.y)*.12,2,PH-2),vx:0,vy:0};const D=dist(p,g),a=Math.atan2(g.y-p.y,g.x-p.x)+this.err(p,(1.12-p.st.pas/100)*.14),v=Math.min(26,5+D*.62);p.s.pa++;m.run=2;this.kick(p,Math.cos(a)*v,Math.sin(a)*v,D>26?4:0,'pass',m)}
+  through(p,m){const d=this.dir[p.t],ahead=clamp(6+m.st.pac*.07,6,13);const g={x:clamp(m.x+d*ahead,4,PW-4),y:clamp(m.y+(34-m.y)*.12,2,PH-2),vx:0,vy:0};const D=dist(p,g),a=Math.atan2(g.y-p.y,g.x-p.x)+this.err(p,(1.12-p.st.pas/100)*.14*this.sk(p,'pas',[1,.8,.6])),v=Math.min(26,5+D*.62);p.s.pa++;m.run=2;this.kick(p,Math.cos(a)*v,Math.sin(a)*v,D>26?4:0,'pass',m)}
   shoot(p,pow,ay){
-    const g=this.goalX(p.t),d=Math.hypot(g-p.x,34-p.y),v=16.5+pow*9+p.st.sho*.07,T=d/v,e=(1.14-p.st.sho/100)*(2.1+d*.32)*(p===this.ctrl?.6:1);
+    const g=this.goalX(p.t),d=Math.hypot(g-p.x,34-p.y),v=(16.5+pow*9+p.st.sho*.07)*this.sk(p,'sho',[1,1.05,1.1]),T=d/v,e=(1.14-p.st.sho/100)*(2.1+d*.32)*(p===this.ctrl?.6:1)*this.sk(p,'sho',[1,.85,.7]);
     const ty=34+ay*3.2+this.err(p,e),over=pow>.85?(pow-.85)*8:0,tz=Math.max(.1,.25+pow*1.5+over+this.err(p,e*.5));
     const dx=g-p.x,dy=ty-p.y,L=Math.hypot(dx,dy)||1;this.kick(p,dx/L*v,dy/L*v,Math.min(11,(tz-this.b.z+4.9*T*T)/T),'shot');
     this.b.shot={p,t:p.t,on:ty>GY1&&ty<GY2&&tz<GZ};p.s.sh++;this.stat[p.t].sh++;if(this.b.shot.on){p.s.on++;this.stat[p.t].on++;this.rate(p,.12)}
@@ -170,6 +174,7 @@ class Match{
   gain(p,hands){
     const b=this.b,f=b.from;if(b.off&&b.off.includes(p)){this.on('msg','ล้ำหน้า');b.off=null;this.on('whistle',{});return this.restart('fk',1-p.t,clamp(p.x,1,104),clamp(p.y,1,67))}
     if(f&&f!==p&&b.kind==='pass'){if(f.t===p.t){f.s.pc++;this.rate(f,.025);b.assist={f,to:p}}else{this.rate(f,-.03);this.rate(p,.08);b.assist=null}}else if(f&&f.t!==p.t)b.assist=null;
+    p.got=(b.owner||b.last||p).t!==p.t?this.t:-1;
     b.owner=p;b.last=p;b.lastT=p.t;b.to=null;b.shot=null;b.off=null;b.from=null;p.hands=!!hands;p.hold=.22;p.think=hands?1.1:this.ai(p).react*rand(.5,1.1);this.poss_t=p.t;b.kid++;this.predT=0;
   }
   contact(){
@@ -178,7 +183,7 @@ class Match{
     for(const g of this.pl){if(!g.gk||g.act==='down')continue;const s=b.shot;if(!s||s.t===g.t||g.roll===b.kid)continue;const own=PW-this.goalX(g.t);
       if((own-b.x)*b.vx<=0)continue;const tt=(g.x-b.x)/b.vx;if(tt>.045||tt<-.05)continue;g.roll=b.kid;
       const D=Math.hypot(b.y-g.y,Math.max(0,b.z-1.3)),R=1.35+g.st.gk*.019;if(D>R||b.z>3)continue;
-      const pr=clamp(.83-(D/R)**2*.5-(sp-20)*.022+(g.st.gk-70)*.006+this.ai(g).gk,.05,.97);g.act='dive';g.actT=.7;g.vx=0;g.vy=Math.sign(b.y-g.y)*Math.min(5,D*3);
+      const pr=clamp(.83-(D/R)**2*.5-(sp-20)*.022+(g.st.gk-70)*.006+this.ai(g).gk+this.sk(g,'gk',[0,.04,.08]),.05,.97);g.act='dive';g.actT=.7;g.vx=0;g.vy=Math.sign(b.y-g.y)*Math.min(5,D*3);
       if(Math.random()<pr){if(s.on){g.s.sv++;this.rate(g,.35)}this.on('save',{p:g});if(sp<23&&D<1.5){g.act='';return this.gain(g,true)}if(Math.random()<.5){const sd=b.y<g.y?-1:1,dir=Math.sign(b.vx),v=rand(5,8),T=Math.abs(own-b.x)/v+.02;b.vx=dir*v;b.vy=(34+sd*rand(4.6,7)-b.y)/T;b.vz=rand(1,3)}else{b.vx*=-rand(.15,.4);b.vy=(b.y<34?-1:1)*rand(4,10);b.vz=rand(1,4)}b.shot=null;b.last=g;b.lastT=g.t;b.to=null;b.from=null;b.kid++;b.off=null;g.cd=.6;this.predT=0;return}
       this.rate(g,-.05)}
     let best=null,bd=9;
@@ -202,11 +207,11 @@ class Match{
   tackle(p,slide){
     const o=this.b.owner;if(p.tk>0||p.act)return;const A=this.ai(p);p.tk=slide?1.5:.75;
     if(slide){p.act='slide';p.actT=.75;const v=Math.max(6.5,Math.hypot(p.vx,p.vy)+1.5);p.vx=p.fx*v;p.vy=p.fy*v}
-    if(!o||o.t===p.t||o.hands||o.hold>0)return;const D=dist(p,this.b);if(D>(slide?2.7:1.6))return;
+    if(!o||o.t===p.t||o.hands||o.hold>0)return;const D=dist(p,this.b);if(D>(slide?2.7:1.6)+this.sk(p,'def',[0,0,.25]))return;
     const behind=(p.x-o.x)*o.fx+(p.y-o.y)*o.fy<-.3;
-    const win=clamp((slide?.52:.4)+(p.st.def-o.st.dri)/130+(p.st.phy-o.st.phy)/420-(behind?.12:0)+(A.press-.9)*.07-(o===this.ctrl?.08:0)+(p===this.ctrl?.1:0),.08,.88);
+    const win=clamp((slide?.52:.4)+(p.st.def-o.st.dri)/130+(p.st.phy-o.st.phy)/420-(behind?.12:0)+(A.press-.9)*.07-(o===this.ctrl?.08:0)+(p===this.ctrl?.1:0)+this.sk(p,'def',[0,.06,.12])-this.sk(o,'dri',[0,.06,.12]),.08,.88);
     if(Math.random()<win){p.s.tk++;this.rate(p,.13);this.rate(o,-.05);this.on('tackle');if(slide||Math.random()<.45){this.kick(p,p.fx*rand(4,9)+rand(-3,3),p.fy*rand(4,9)+rand(-3,3),0,'loose');this.b.from=null;o.cd=.5}else{this.gain(p);o.cd=.5}return}
-    if(Math.random()<(slide?.28:.05)+(behind?.13:0))this.foul(p,o,slide,behind);
+    if(Math.random()<((slide?.28:.05)+(behind?.13:0))*this.sk(p,'def',[1,.75,.6]))this.foul(p,o,slide,behind);
   }
   foul(p,o,slide,behind){
     this.stat[p.t].fo++;this.rate(p,-.2);o.act='down';o.actT=1.1;this.b.owner=null;this.b.vx=this.b.vy=0;this.on('whistle',{});

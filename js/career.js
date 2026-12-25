@@ -23,6 +23,8 @@ const poisson=l=>{let k=0,p=Math.exp(-l),s=p,u=Math.random();while(u>s&&k<9){k++
 const simScore=(a,b,f=1)=>[poisson(1.4*f*Math.exp((a-b)/18)),poisson(1.25*f*Math.exp((b-a)/18))];
 const wageOf=(o,f=0)=>Math.round(8000*Math.pow(1.115,o-55)*(1+f/250)/100)*100;
 const Car={
+  fresh:[], // ทักษะที่เพิ่งปลดล็อก รอแสดงให้ผู้เล่นเห็น
+  takeFresh(){const f=Car.fresh;Car.fresh=[];return f},
   team:(C,id=C.club)=>C.teams.find(t=>t.id===id),
   me:C=>byId(Car.team(C),C.meId),
   mates:(C,d)=>C.teams.filter(t=>t.div===d),
@@ -50,7 +52,7 @@ const Car={
   role(C){const m=C.m,p=Car.me(C),t=Car.team(C);if(m.inj>0)return'out';const riv=t.players.filter(q=>q.id!==p.id).map(q=>ovrAt(q,p.pos)+(q.pos===p.pos?2:-3)).sort((a,b)=>b-a);const need=p.pos==='CB'||p.pos==='CM'||p.pos==='ST'?riv[1]:riv[0];
     const v=ovr(p)+(m.trust-45)*.28-(m.energy<30?7:0);return v>=need-1?'start':'sub'},
   need:(v,k)=>(8+Math.pow(Math.max(0,v-45),1.35)*.2)*(k==='gk'?3.2:1),
-  xp(C,k,v){const p=Car.me(C),m=C.m,ups=[];m.xp[k]=(m.xp[k]||0)+v;while(m.xp[k]>=Car.need(p.st[k],k)){if(p.st[k]>=99||ovr(p)>=(p.pot||92)){m.xp[k]=0;break}m.xp[k]-=Car.need(p.st[k],k);p.st[k]++;ups.push(k)}return ups.length},
+  xp(C,k,v){const p=Car.me(C),m=C.m,ups=[];m.xp[k]=(m.xp[k]||0)+v;while(m.xp[k]>=Car.need(p.st[k],k)){if(p.st[k]>=99||ovr(p)>=(p.pot||92)){m.xp[k]=0;break}m.xp[k]-=Car.need(p.st[k],k);const lv=skillLv(p,k);p.st[k]++;ups.push(k);const n=skillLv(p,k);if(n>lv){const x='ปลดล็อกทักษะ '+SKILLS[k][0]+' สี'+TIER[n]+'!';Car.fresh.push(x);Car.say(C,x)}}return ups.length},
   fx(C,e){const m=C.m;for(const k of['energy','morale','trust','fame'])if(e[k])m[k]=clamp(m[k]+e[k],0,100);if(e.moneyX)m.money=Math.max(0,m.money+e.moneyX*m.wage);if(e.injury&&Math.random()<e.injury)Car.injure(C,randi(1,3))},
   injure(C,w){C.m.inj=w;Car.say(C,'บาดเจ็บ ต้องพัก '+w+' สัปดาห์')},
   act(C,k){
@@ -63,7 +65,7 @@ const Car={
     else if(k==='friends'){Car.fx(C,{morale:16,energy:-6});msg='ได้หัวเราะเต็มที่'}
     else if(k==='media'){const c=Math.round(m.wage*(.4+m.fame/80));m.money+=c;Car.fx(C,{fame:4,energy:-8});msg='ได้รายได้ '+baht(c)}
     else if(k==='family'){Car.fx(C,{morale:10,energy:12});msg='ได้กำลังใจจากที่บ้าน'}
-    C.acts--;return msg},
+    C.acts--;const f=Car.takeFresh();if(f.length)msg+=' '+f.join(' ');return msg},
   buy(C,k){const s=SHOP.find(x=>x[0]===k),m=C.m;if(m.items[k]||m.money<s[2])return false;m.money-=s[2];m.items[k]=1;if(k==='car')Car.fx(C,{fame:8,morale:15});return true},
   // ทีมที่ใช้แข่ง โดยใส่ตัวเราตามสถานะ
   lineup(C,t,withMe){const c=clone(t);if(t.id===C.club){const p=byId(c,C.meId);p.inj=!withMe;autoXI(c,withMe?C.meId:null,withMe?[]:[C.meId])}return c},
