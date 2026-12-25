@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="แข้งพิกเซล">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <canvas id="cv" aria-label="สนามแข่ง"></canvas>
@@ -24,23 +24,25 @@
   <div id="me"></div>
   <button id="pause" data-do="pause" aria-label="หยุดเกม"><i></i><i></i></button>
   <div id="msg" role="status"></div>
-  <div id="help">WASD วิ่ง, มีบอล: J ส่ง, K ยิง (ค้างเพิ่มแรง), L ทะลุช่อง ไม่มีบอล: J แย่ง, K ขอบอล, L สไลด์, Shift สปรินต์, Q สลับตัว, Esc หยุด</div>
+  <div id="help">WASD วิ่ง, มีบอล: J ส่ง, L ทะลุช่อง, K ยิง (กดค้างเพื่อเล็งและเพิ่มแรง) ไม่มีบอล: J แย่ง, L สไลด์, K ขอบอลหรือโหม่ง, Shift สปรินต์, Q สลับตัว, Esc หยุด</div>
 </div>
 <div id="pad">
   <div id="stick"><div id="ring"><div id="nub"></div></div></div>
   <div id="btns"><button data-pad="sw" id="b-sw">สลับตัว</button><button data-pad="thru" id="b-th">ทะลุ</button><button data-pad="tShoot" id="b-sh">ยิง</button><button data-pad="pass" id="b-ps">ส่ง</button><button data-pad="tSprint" id="b-sp">วิ่งเร็ว</button></div>
 </div>
+<div id="padbar" class="box" hidden></div>
 <div id="modal" hidden></div>
-<script src="js/data.js?v=3"></script>
-<script src="js/sprites.js?v=3"></script>
-<script src="js/match.js?v=3"></script>
-<script src="js/ai.js?v=3"></script>
-<script src="js/career.js?v=3"></script>
-<script src="js/save.js?v=3"></script>
-<script src="js/draw.js?v=3"></script>
-<script src="js/input.js?v=3"></script>
-<script src="js/screen.js?v=3"></script>
-<script src="js/ui.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/sprites.js?v=4"></script>
+<script src="js/match.js?v=4"></script>
+<script src="js/ai.js?v=4"></script>
+<script src="js/career.js?v=4"></script>
+<script src="js/save.js?v=4"></script>
+<script src="js/draw.js?v=4"></script>
+<script src="js/input.js?v=4"></script>
+<script src="js/screen.js?v=4"></script>
+<script src="js/pad.js?v=4"></script>
+<script src="js/ui.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>

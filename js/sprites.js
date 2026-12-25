@@ -77,11 +77,11 @@ const SW=24,SH=34;
 function bodySprite(L,K,view,pose,gk){
   const B=new Buf(SW,SH),s=SKIN[L.skin],sd=dark(s,.2),run=pose.startsWith('run')?+pose[3]:-1,bob=run===1||run===3?-1:0,oy=3+bob,cx=7;
   let a=[0,0],b=[0,0];// ขยับขา (dx,ยก)
-  if(view==='s'){if(run===0){a=[3,0];b=[-3,1]}if(run===1){a=[1,0];b=[-1,2]}if(run===2){a=[-3,1];b=[3,0]}if(run===3){a=[-1,2];b=[1,0]}if(pose==='kick'){a=[5,3];b=[-1,0]}}
+  if(view==='s'){if(run===0){a=[3,0];b=[-3,1]}if(run===1){a=[1,0];b=[-1,2]}if(run===2){a=[-3,1];b=[3,0]}if(run===3){a=[-1,2];b=[1,0]}if(pose==='kick'){a=[5,3];b=[-1,0]}if(pose==='volley'){a=[7,7];b=[-2,0]}if(pose==='header'){a=[-2,2];b=[-3,1]}if(pose==='bicycle'){a=[8,6];b=[2,1]}}
   else{if(run===0)a=[0,2];if(run===2)b=[0,2];if(pose==='kick')a=[0,3]}
   const leg=(x,m,shade)=>{const y=oy+22-m[1];B.r(x+Math.round(m[0]/2),y,3,3,shade?sd:s);const sy=L.sock?y+4:y+2;B.r(x+m[0],y+2,3,3,shade?sd:s);B.r(x+m[0],sy,3,L.sock?1:3,shade?dark(K.sock,.2):K.sock);B.r(x+m[0],y+5,view==='s'?4:3,2,shade?dark(L.boot,.25):L.boot)};
   leg(cx+5,b,1);leg(cx+1,a,0);
-  B.r(cx+1,oy+19,8,3,K.short);B.r(cx+1,oy+21,8,1,dark(K.short,.18));if(pose==='kick'&&view==='s')B.r(cx+6,oy+20,4,3,K.short);
+  B.r(cx+1,oy+19,8,3,K.short);B.r(cx+1,oy+21,8,1,dark(K.short,.18));if((pose==='kick'||pose==='volley'||pose==='bicycle')&&view==='s')B.r(cx+6,oy+20,4,3,K.short);
   const up=pose==='cheer'||pose==='throw',arm=(x,side)=>{const c=shirtPix(K,0,0,8,8,1),g=gk||L.acc===5;const sw=run<0?0:(run<2?1:-1)*side;
     if(up){B.r(x,oy+7,2,6,L.sleeve?c:s);B.r(x,oy+11,2,2,c);B.r(x,oy+5,2,2,g?'#f2f2f2':s);return}
     B.r(x+(view==='s'?sw:0),oy+12,2,3,c);B.r(x+(view==='s'?sw*2:0),oy+15,2,3,L.sleeve?c:s);B.r(x+(view==='s'?sw*2:0),oy+18,2,1,g?'#f2f2f2':s);
@@ -93,7 +93,7 @@ function bodySprite(L,K,view,pose,gk){
   if(view==='b')B.r(cx+4,oy+14,2,4,colorDist(K.c1,'#ffffff')<150?'#1c1428':'#ffffff');
   drawHead(B,L,cx,oy+1,10,10,view,false);
   B.outline();
-  return(pose==='slide'||pose==='dive'?B.rot():B).canvas();
+  return(pose==='slide'||pose==='dive'||pose==='bicycle'?B.rot():B).canvas();
 }
 function portrait(L,K){
   const B=new Buf(40,40),s=SKIN[L.skin];
