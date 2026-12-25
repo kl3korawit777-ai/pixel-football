@@ -81,7 +81,7 @@ class Match{
     if(hum){if(inp.mx||inp.my){const L=Math.hypot(inp.mx,inp.my);k.fx=inp.mx/L;k.fy=inp.my/L}
       if(inp.shoot&&!this.aim)this.addCharge(dt);
       const sh=!inp.shoot&&this.charge>0;if(this.timer>.5&&sh&&r.type!=='throw'){go();const c=this.charge;this.charge=0;return this.humanShot(k,c,inp)}if(sh)this.charge=0;
-      if(this.timer>.5&&r.type!=='pen'){const a=this.holdPass(dt,inp);if(a){go();return this.humanPass(k,inp,a.thru,a.pow)}}
+      if(this.timer>.5&&r.type!=='pen'){const a=this.holdPass(dt,inp);if(a){go();return this.humanPass(k,inp,a.thru,a.pow,a.m)}}
       if(this.timer<8)return;this.aim=null;this.charge=0}
     else if(this.timer<(r.type==='pen'||r.type==='corner'||r.type==='fk'?1.6:r.type==='kick'?.9:1.1))return;
     go();

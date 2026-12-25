@@ -80,7 +80,7 @@ Object.assign(Match.prototype,{
       if(inp.shoot&&!this.shBlock&&!this.aim){this.addCharge(dt)}
       else if(this.charge>0){const c=this.charge;this.charge=0;this.humanShot(p,c,inp);return true}
       if(this.t-p.got<.15&&p.got>=0)return true; // เพิ่งแย่งได้ กันนิ้วที่กดแย่งกลายเป็นส่ง
-      const a=this.holdPass(dt,inp);if(a){this.humanPass(p,inp,a.thru,a.pow);return true}
+      const a=this.holdPass(dt,inp);if(a){this.humanPass(p,inp,a.thru,a.pow,a.m);return true}
       if(p.gk&&p.hands&&p.idle>5){this.carry(p,9);return true}
       return true}
     this.charge=0;this.aim=null;if(inp.shoot)this.shBlock=true; // กดค้างก่อนได้บอล ต้องปล่อยแล้วกดใหม่จึงยิง
@@ -101,15 +101,15 @@ Object.assign(Match.prototype,{
   // กดค้างส่ง/ทะลุ: คืนค่าเมื่อปล่อย แตะสั้นได้ pow=null (แรงอัตโนมัติ)
   holdPass(dt,inp){
     if(!this.aim){if(this.charge>0||!(inp.pass||inp.thru))return null;this.aim={thru:!!inp.thru,t:0,pow:null}}
-    const a=this.aim;if(a.thru?inp.thruH:inp.passH){a.t+=dt;if(a.t>=.18)a.pow=clamp((a.t-.18)/.95,0,1);return null}
+    const a=this.aim;if(a.thru?inp.thruH:inp.passH){a.t+=dt;if(a.t>=.18)a.pow=clamp((a.t-.18)/.95,0,1);a.m=this.aimPass(this.ctrl,inp,a.thru,a.pow,a.m).m;return null}
     this.aim=null;return a},
-  aimPass(p,inp,thru,pow=null){
+  aimPass(p,inp,thru,pow=null,keep){ // keep = เป้าที่เล็งอยู่ ให้แต้มเพิ่มเพื่อไม่ให้เส้นกระโดดไปมา
     const [ax,ay]=this.aimDir(p,inp);let b=null,bs=-9;
-    for(const m of this.mates(p)){const d=dist(p,m);if(d<2||d>50)continue;const c=((m.x-p.x)*ax+(m.y-p.y)*ay)/d;if(c<.6)continue;const s=c*3.2-d*.03-(m.gk?.8:0)+(thru&&m.slot[1]>.5?.3:0);if(s>bs){bs=s;b=m}}
+    for(const m of this.mates(p)){const d=dist(p,m);if(d<2||d>50)continue;const c=((m.x-p.x)*ax+(m.y-p.y)*ay)/d;if(c<.6)continue;const s=c*3.2-d*.03-(m.gk?.8:0)+(thru&&m.slot[1]>.5?.3:0)+(m===keep?.3:0);if(s>bs){bs=s;b=m}}
     if(!b){const v=pow===null?15:6+pow*20;return{m:null,a:Math.atan2(ay,ax),v,vz:0,D:Math.max(3,(v-6.5)/.64),best:null,sd:0}}
     if(thru&&!b.gk)return this.thruPlan(p,b,pow);
     const s=this.passScore(p,b,true);return this.passPlan(p,b,this.r&&this.r.type==='corner'&&this.taker===p&&this.b.owner!==p?true:!!(s&&s.loft),undefined,pow)},
-  humanPass(p,inp,thru,pow){this.doPass(p,this.aimPass(p,inp,thru,pow))},
+  humanPass(p,inp,thru,pow,keep){this.doPass(p,this.aimPass(p,inp,thru,pow,keep))},
   aimShot(p,inp,c){
     const d=Math.abs(this.goalX(p.t)-p.x),[ax,ay]=this.aimDir(p,inp);
     if(d<42&&(ax*this.dir[p.t]>-.35)){const L=Math.hypot(inp.mx,inp.my),pow=clamp(.32+c*.68,0,1),y=L>.2?clamp(ay*1.1,-.8,.8):this.side;return{...this.shotPlan(p,pow,y),pow,ay:y}}
@@ -119,6 +119,6 @@ Object.assign(Match.prototype,{
   preview(){
     const p=this.ctrl,I=this.inp;if(!I||!this.hasBall(p)||(this.phase!=='play'&&this.phase!=='set'))return null;let r=null,pow=0;
     if(this.charge>0){if(this.phase==='set'&&this.r.type==='throw')return null;pow=this.charge;r=this.aimShot(p,I,pow)}
-    else if(this.aim&&this.aim.pow!==null){pow=this.aim.pow;r=this.aimPass(p,I,this.aim.thru,pow)}
+    else if(this.aim&&this.aim.pow!==null){pow=this.aim.pow;r=this.aimPass(p,I,this.aim.thru,pow,this.aim.m)}
     if(!r)return null;r.bar=pow;r.wide=this.ai(p).acc*(this.near(p)<2?1.3:1);return r}
 });
