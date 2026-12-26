@@ -64,7 +64,7 @@ class Match{
   }
   step(dt,inp){
     this.t+=dt;if(this.over)return;
-    if(inp){this.shNew=inp.shoot&&!this.shPrev;this.shPrev=inp.shoot;if(!inp.shoot)this.shBlock=false;this.inp=inp;if(this.airT>0)this.airT-=dt;if(this.shNew&&this.phase==='play'&&!this.b.owner){this.airT=.45;this.airAt=this.t}}
+    if(inp){this.shNew=inp.shoot&&!this.shPrev;this.shPrev=inp.shoot;if(!inp.shoot)this.shBlock=false;this.inp=inp;if(this.airT>0)this.airT-=dt;if(this.shNew&&this.phase==='play'&&!this.b.owner){this.airT=.45;this.airAt=this.t;this.airU=Math.random()}}
     if(this.fade>0)this.fade-=dt;if(this.shake>0)this.shake-=dt;
     if((this.predT-=dt)<=0){this.predT=.1;this.predict()}
     if(this.phase==='play'){
@@ -203,14 +203,20 @@ class Match{
   // ---------- ลูกกลางอากาศ ----------
   bikeP(p){const v=(p.st.sho+p.st.dri)/2;return clamp(.03+(v-60)*.0073,.01,.32)*(p.fx*this.dir[p.t]<-.2?1.6:1)}
   // สุ่มท่าตามค่าพลังจากท่าที่ทำได้จริงที่ความสูง z
-  airStyle(p,z){
-    if(z>=.9&&z<=2.3&&Math.random()<this.bikeP(p))return'bicycle';
+  // u: ค่าสุ่มที่ทอยไว้ตั้งแต่กดปุ่ม ให้ภาพง้างตัวตรงกับท่าที่จะออก
+  airStyle(p,z,u=Math.random()){
+    if(z>=.9&&z<=2.3&&u<this.bikeP(p))return'bicycle';
     if(z>1.45)return'header';if(z<1.2)return'volley';return Math.random()*(p.st.phy+p.st.sho)<p.st.phy?'header':'volley'}
   // บอลลอยจะเข้าระยะเล่นกลางอากาศของ p ภายในครู่เดียวหรือไม่
   airReady(p){const b=this.b;return !!p&&this.phase==='play'&&!b.owner&&!(p.gk&&this.inBox(p.t,p))&&!(b.shot&&b.shot.t===p.t)&&p.cd<=0&&this.pred.some(q=>q.t<=.8&&q.z>.45&&q.z<2.9&&Math.hypot(q.x-p.x,q.y-p.y)<1.6+q.t*4)}
+  // ภาพง้างตัวก่อนเล่นลูกกลางอากาศ (ใช้วาดอย่างเดียว ไม่เปลี่ยนการเล่น)
+  airWind(p){
+    const b=this.b;if(b.owner||this.phase!=='play'||p.gk||p.cd>0||(p.act&&p.act!=='kick')||b.z<.4||b.z>3.4)return null;const me=p===this.ctrl&&this.human>=0;if(me?!(this.airT>0):b.to!==p||Math.hypot(this.goalX(p.t)-p.x,34-p.y)>15||b.z<1.1)return null;
+    const rx=b.x-p.x,ry=b.y-p.y,vx=b.vx-p.vx,vy=b.vy-p.vy,V=vx*vx+vy*vy;if(V<4)return null;const t=-(rx*vx+ry*vy)/V;if(t<0||t>.3||Math.hypot(rx+vx*t,ry+vy*t)>1.7)return null;
+    const z=b.z+b.vz*t-4.9*t*t,near=Math.hypot(this.goalX(p.t)-p.x,34-p.y)<25;return windFx(me&&near&&z>=.9&&z<=2.3&&this.airU<this.bikeP(p)?'bicycle':z<1.2?'volley':'header',t)}
   touchFrom(p){const b=this.b,mate=b.from&&b.from.t===p.t&&b.from!==p;if(mate&&b.kind==='pass'){b.from.s.pc++;b.assist={f:b.from,to:p}}else if(!mate)b.assist=null}
   aerial(p,o={}){
-    const b=this.b,g=this.goalX(p.t),dg=Math.hypot(g-p.x,34-p.y),d=this.dir[p.t],I=o.inp,L=I?Math.hypot(I.mx,I.my):0,near=dg<25&&!(L>.2&&I.mx*d/L<-.35);let s=this.airStyle(p,b.z);if(!near&&s==='bicycle')s=b.z>1.3?'header':'volley';
+    const b=this.b,g=this.goalX(p.t),dg=Math.hypot(g-p.x,34-p.y),d=this.dir[p.t],I=o.inp,L=I?Math.hypot(I.mx,I.my):0,near=dg<25&&!(L>.2&&I.mx*d/L<-.35);let s=this.airStyle(p,b.z,o.u);if(!near&&s==='bicycle')s=b.z>1.3?'header':'volley';
     this.touchFrom(p);const S=p.st;
     if(near){
       const hs=S.phy*.6+S.sho*.4,far=.55+dg/28,q=(o.q||1)*(s==='header'?1:this.sk(p,'sho',[1,.85,.7]));
@@ -243,7 +249,7 @@ class Match{
       if(D<1.7&&D>=.7&&N<D)wait=c; // รอให้บอลเข้าใกล้กว่านี้ ยังไม่พักบอล
       else if(D<1.7){if(b.off&&b.off.includes(c))return this.gain(c);
         const q=Math.min(.45,this.t-this.airAt)/.45;this.airT=0;let win=true;for(const f of this.pl)if(f.t!==c.t&&!f.act&&Math.hypot(f.x-b.x,f.y-b.y)<1.4&&Math.random()<clamp(.25+(f.st.phy-c.st.phy)*.006+(f.gk?.2:0),.05,.6))win=false;
-        if(win){this.aerial(c,{inp:this.inp,q:.7+.5*q});return}}}
+        if(win){this.aerial(c,{inp:this.inp,u:this.airU,q:.7+.5*q});return}}}
     let best=null,bd=9;
     for(const p of this.pl){if(p===wait||p.cd>0||p.act==='bicycle'||p.act==='slide'||p.act==='down'||p.act==='dive')continue;const d=Math.hypot(p.x-b.x,p.y-b.y);if(b.help&&b.vz>0&&b.z>.5&&b.from&&b.from.t!==p.t)continue;const hands=p.gk&&this.inBox(p.t,p);const R=hands?1.5:1.05,Z=hands?2.6:2.35;if(d>R||b.z>Z||(p.roll===b.kid&&sp>3))continue;const e=d-p.st.phy*.004-rand(.3)-(b.help&&p===b.to?.9:0);if(e<bd){bd=e;best=p}}
     if(!best)return;const p=best,hands=p.gk&&this.inBox(p.t,p)&&!(b.lastT===p.t&&b.from&&b.kind==='pass');p.roll=b.kid;
@@ -297,7 +303,7 @@ class Match{
   drop(){const o=this.b.owner;if(o){this.b.vx=o.vx;this.b.vy=o.vy;this.b.owner=null;o.hands=false;o.cd=.5}}
   goal(t){
     const b=this.b;this.drop();const sh=b.shot;let p=sh&&sh.t===t?sh.p:b.last,own=p.t!==t;this.score[t]++;this.shake=.5;
-    let a=null;if(!own){p.s.g++;this.rate(p,1.05);if(b.assist&&b.assist.to===p&&b.assist.f.t===t&&b.assist.f!==p){a=b.assist.f;a.s.a++;this.rate(a,.65)}}else this.rate(p,-.9);
+    let a=null;if(!own){p.s.g++;if(sh&&AIR[sh.style])p.s.ag=(p.s.ag||0)+1;this.rate(p,1.05);if(b.assist&&b.assist.to===p&&b.assist.f.t===t&&b.assist.f!==p){a=b.assist.f;a.s.a++;this.rate(a,.65)}}else this.rate(p,-.9);
     this.pl.filter(q=>q.t!==t&&q.slot[1]<.3).forEach(q=>this.rate(q,-.13));
     this.log.push({m:Math.min(90,Math.floor(this.clock)+1),t,k:own?'own':'goal',n:p.ref.name,a:a&&a.ref.name,h:!own&&sh&&sh.t===t?sh.style:undefined});
     if(!own){this.cheer(p,2.75);this.hero=p;this.mates(p).filter(q=>!q.gk).sort((x,y)=>dist(p,x)-dist(p,y)).slice(0,5).forEach((q,i)=>q.fest={p,a:[.3,2.84,-.6,3.74,4.71][i]})}

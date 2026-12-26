@@ -172,3 +172,14 @@ aside .stage img.h,.ros .stage img.h{width:96px;height:96px}aside .stage img.f,.
 .opts small{display:block;font-size:13px;font-weight:500;opacity:.8}
 .lands>nav button{white-space:nowrap}.short .lands>nav button{font-size:14px;padding:2px 6px;flex:none}
 .sh>nav small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* เควส ข่าว ต่อรอง และคัตซีนย้ายทีม */
+.bdg{width:44px;height:44px;image-rendering:pixelated;flex:none}.short .bdg{width:34px;height:34px}
+.qc{display:grid;gap:8px;border:3px solid var(--ink);background:#fff;padding:10px}.short .qc{padding:7px 8px;gap:6px}
+.qs{display:grid;gap:8px}.qs>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;line-height:1.3;font-size:15px}.qs>div>b{grid-column:1/-1}.qs i{height:12px;background:var(--line);align-self:center;display:block}.qs i b{display:block;height:100%;background:#1f5fd0}.qs .ok i b{background:#3aa655}.qs span{font-size:14px;white-space:nowrap}
+.days button{padding:4px 2px}.paper{border:3px solid var(--ink);background:#fff;padding:10px 14px;display:grid;gap:8px}.paper p{margin:0;line-height:1.45}.paper p+p{border-top:2px solid var(--line);padding-top:8px}
+.tag{font-style:normal;font-weight:700;font-size:13px;background:var(--ink);color:#fff;padding:1px 7px;white-space:nowrap}
+.card .g1{flex:1;min-width:0}.card .kv b{font-size:22px}.trip .vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:8px;text-align:center}.trip .vs img:first-child{width:56px;height:56px;image-rendering:pixelated;display:block;margin:0 auto 4px}.trip .vs img.flag{width:33px;height:22px;display:inline-block;margin:0;vertical-align:-4px}
+.road{height:60px;border-bottom:4px dashed var(--ink);position:relative;overflow:hidden}.ride{position:absolute;bottom:2px;left:0;width:84px;height:42px;animation:ride 2.6s linear both}@keyframes ride{from{left:-84px}to{left:100%}}@media(prefers-reduced-motion:reduce){.ride{animation:none;left:calc(50% - 42px)}}
+.ng{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.ngs{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0}
+.sh .ng .pick,.sh.on .ng .pick{grid-template-columns:64px 40px minmax(0,1fr) 40px}.short .sh.on .ng .pick:not(.p3){grid-template-columns:40px minmax(0,1fr) 40px;gap:2px 6px}.ng output{align-content:center;justify-items:center}.ng output small{font-size:12px;line-height:1}.ng{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.kvw .kv{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.kvw .kv b{font-size:24px}

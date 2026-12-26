@@ -23,6 +23,8 @@ const Draw={
       for(let row=0;row<6;row++){k.fillStyle=row%2?'#46346d':'#3f2f63';k.fillRect(0,row*8,w,8);for(let x=2+row%2*3;x<w;x+=7){const a=R(),b=R(),d=R();if(a<.1)continue;const y=row*8+(f&&d<.4?-1:0)+1,home=x<w/2?0:2;k.fillStyle=SKIN[Math.floor(b*8)];k.fillRect(x,y,3,3);k.fillStyle=a<.72?cols[home+(b<.6?0:1)]:cols[4+(b<.5?1:0)];k.fillRect(x-1,y+3,5,4);if(f&&d<.25){k.fillRect(x-2,y,1,3);k.fillRect(x+4,y,1,3)}}}return q});
   },
   sx:x=>MX+x*XS,sy:y=>MT+y*YS,
+  // ท่ากลางอากาศ หมุนรอบกลางลำตัว
+  air(g,s,f,x,y,flip){g.save();g.translate(x,y-f.y-15);if(flip)g.scale(-1,1);if(f.r)g.rotate(f.r);g.drawImage(s,-12,-16);g.restore()},
   frame(p,kit){
     const sp=Math.hypot(p.vx,p.vy);let v=Math.abs(p.fx)>.42?'s':p.fy<0?'b':'f',pose='idle';
     if(p.act==='down')pose='slide';else if(p.act)pose=p.act;else if(sp>.7)pose='run'+(Math.floor(p.anim)%4);
@@ -50,7 +52,8 @@ const Draw={
         if(!sc)this.face(g,x,y,p,p===m.ctrl?null:m.kits[p.t].c1);
         if(p.act==='cheer'){const c=cheerFx(p.cel||0,m.t-(p.celT||0));drawCheer(g,this.sprite(p,this.kitOf(m,p),c.v,c.pose),c,x,y,p.fx<0?-1:1);continue}
         if(p.burst>0&&Math.hypot(p.vx,p.vy)>4){g.fillStyle=skillLv(p.ref,'pac')>1?'#ffd23c':'#ffffff';for(let i=0;i<4;i++){const q=(m.t*9+i*.37)%1,l=5+i%2*4;g.fillRect(Math.round(x-p.fx*(11+q*9)-l/2),Math.round(y-6-i*6-p.fy*(6+q*6)),l,1)}}
-        const s=this.frame(p,this.kitOf(m,p)),flat=s.width>s.height,flip=p.fx<0;g.save();g.translate(x,y-(AIR[p.act]?Math.round(({header:9,volley:3,bicycle:14})[p.act]*Math.cos(Math.PI/2*(1-clamp(p.actT/AIR[p.act],0,1)))):0));if(flip)g.scale(-1,1);if(p.act==='dive')g.drawImage(s,-17,-27);else if(flat)g.drawImage(s,-17,-17);else g.drawImage(s,-12,-31);g.restore()}
+        const af=AIR[p.act]?airFx(p.act,1-clamp(p.actT/AIR[p.act],0,1)):sc?null:m.airWind(p);if(af){this.air(g,this.sprite(p,this.kitOf(m,p),'s',af.pose),af,x,y,p.fx<0);continue}
+        const s=this.frame(p,this.kitOf(m,p)),flat=s.width>s.height,flip=p.fx<0;g.save();g.translate(x,y);if(flip)g.scale(-1,1);if(p.act==='dive')g.drawImage(s,-17,-27);else if(flat)g.drawImage(s,-17,-17);else g.drawImage(s,-12,-31);g.restore()}
       else if(o.k)this.markUp(g,X,Y,m,o,aim);else if(b.z<50)this.ball(g,X(b.x),Y(b.y),b)}
     this.goal(g,X,Y,1);if(aim&&aim.shot)this.aimGoal(g,X,Y,aim);
     const c=sc?null:m.ctrl;if(c){const x=X(c.x),y=Y(c.y)-38+Math.round(Math.sin(m.t*6));if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-1,9,4);g.fillRect(x-2,y+3,5,2);g.fillStyle='#ff4b3e';g.fillRect(x-3,y,7,2);g.fillRect(x-2,y+2,5,1);g.fillRect(x-1,y+3,3,1);

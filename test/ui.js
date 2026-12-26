@@ -6,8 +6,9 @@ const els={};const mk=id=>({id,style:{setProperty(){}},dataset:{},classList:cls(
 const doc={getElementById:i=>els[i]??=mk(i),createElement:()=>mk(''),documentElement:mk('html'),body:mk('body'),querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},contains:()=>true};doc.activeElement=doc.body;
 const store={},ctx=vm.createContext({console,Math,Date,JSON,setTimeout:()=>0,clearTimeout(){},document:doc,innerWidth:740,innerHeight:360,addEventListener(){},dispatchEvent(){},getComputedStyle:()=>any(),matchMedia:()=>({matches:false,addEventListener(){}}),requestAnimationFrame(){},performance:{now:()=>0},navigator:{userAgent:'',maxTouchPoints:0},localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v},CSS:{escape:x=>x},screen:{},URL,Blob});ctx.window=ctx;
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),files=[...html.matchAll(/src="(js\/[\w]+\.js)/g)].map(m=>m[1]);
-vm.runInContext(files.map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n')+'\n;globalThis.X={UI,S,DO,IN,SCR,Car,TrainUI,go,render,View,EVENTS,World,LANDS,teamsAll,clone,newDraft,uid,STATS,setG:g=>G=g,getG:()=>G,startMatch,pauseMenu,endMatch,cfg}',ctx);
+vm.runInContext(files.map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n')+'\n;globalThis.X={UI,S,DO,IN,SCR,Car,TrainUI,go,render,View,EVENTS,World,LANDS,teamsAll,clone,newDraft,uid,STATS,setG:g=>G=g,getG:()=>G,startMatch,pauseMenu,endMatch,cfg,endScene,Quest,News,Nego}',ctx);
 const X=ctx.X,{UI,S,DO,IN,SCR,Car}=X,ui=doc.getElementById('ui'),mod=doc.getElementById('modal');let views=0;const seen=new Set();
+const SceneHTML=(s,G)=>vm.runInContext('(s,G)=>SceneUI.html(s,G)',ctx)(s,G)+' '.repeat(40);
 function check(h,w){views++;A(h.length>40,w+' ว่าง');A(!/undefined|NaN|\[object|@@/.test(h.replace(/data:[^"]*/g,'')),w+': '+(h.match(/.{60}(undefined|NaN|\[object|@@).{30}/)||[])[0]);
   for(const m of h.matchAll(/data-do="([^"]*)"/g)){const f=m[1].split(':')[0];A(typeof DO[f]==='function',w+' ไม่มีคำสั่ง '+f);seen.add(f)}
   for(const m of h.matchAll(/data-in="([^"]*)"/g))A(typeof IN[m[1]]==='function',w+' ไม่มีช่อง '+m[1]);
@@ -33,14 +34,22 @@ UI.slot=1;UI.newP={...X.clone(d)};X.go('club',{});walk('สโมสร');A.equa
 for(const[tab,k]of[['SA','SA'],['own','DE']]){DO.sec(tab);if(tab!=='own')DO.sub('cdiv','2');run(dos(ui.innerHTML,'cclub')[0]);if(tab==='own'){check(ui.innerHTML,'เลือกลีกให้ทีมฉัน');A.equal(dos(ui.innerHTML,'cland').length,10);run('cland:'+k)}A(/เซ็นสัญญา/.test(mod.innerHTML));DO.yes();A.equal(UI.scr,'career');A.equal(Car.land(S.c1),k);both('อาชีพ '+k);UI.newP={...X.clone(d)};X.go('club',{})}
 X.go('club',{pick:1});DO.sec('BR');run(dos(ui.innerHTML,'cclub')[1]);check(ui.innerHTML,'นักเตะบราซิล');run(dos(ui.innerHTML,'cstart')[0]);A.equal(Car.land(S.c1),'BR');S.c1=Car.create(X.teamsAll(),X.teamsAll()[14].id,UI.newP);Car.checkCap(S.c1);
 X.go('career');both('อาชีพ สัปดาห์');DO.sec('squad');run(dos(ui.innerHTML,'peek')[2]);check(ui.innerHTML,'ดูเพื่อนร่วมทีม');
-let C=S.c1;C.m.trust=90;C.ask=0;DO.sec('coach');DO.cask();check(ui.innerHTML,'เสนอสไตล์');A(dos(ui.innerHTML,'caskd').length);run(dos(ui.innerHTML,'caskd')[1]);check(ui.innerHTML,'หลังเสนอ');
+let C=S.c1;
+// เควส ข่าว และจุดแดง
+DO.sec('quest');DO.sub('quest','find');A.equal(dos(ui.innerHTML,'qnat').length,10);DO.qnat('EN');check(ui.innerHTML,'เควส ทีมอังกฤษ');run(dos(ui.innerHTML,'qclub')[2]);check(ui.innerHTML,'เควส สโมสร');run(dos(ui.innerHTML,'qfol')[0]);A.equal(C.fol.length,1);DO.sub('quest','fol');check(ui.innerHTML,'ติดตาม');for(const i of['fr1','it2'])DO.qfol(i);DO.qfol('de3');A.equal(C.fol.length,3);A(/3 สโมสร/.test(mod.innerHTML));DO.close();
+DO.sec('news');for(let i=0;i<7;i++){DO.nday(i);check(ui.innerHTML,'ข่าววัน '+i)}DO.nweek(1);check(ui.innerHTML,'ข่าวย้อนหลัง');A(!X.News.fresh(C));
+// ต่อรองข้อเสนอ
+for(let i=0;i<30;i++){C.stage='offers';C.offers=[Car.offer(C,C.teams[2]),Car.offer(C,C.teams[4])];DO.sec('week');run(dos(ui.innerHTML,'nego')[0]);check(ui.innerHTML,'ต่อรอง');for(let j=0;j<i%12+1;j++)DO.nset('w',1);DO.nset('st',1);check(ui.innerHTML,'ต่อรอง ปรับแล้ว');for(let j=0;j<3&&/npush/.test(ui.innerHTML);j++){DO.nset('w',1);DO.npush();if(UI.a.neg!=null)check(ui.innerHTML,'ต่อรอง หลังยื่น')}if(!mod.hidden)DO.close();DO.nback()}C.stage='week';C.offers=[];
+C.m.trust=90;C.ask=0;DO.sec('coach');DO.cask();check(ui.innerHTML,'เสนอสไตล์');A(dos(ui.innerHTML,'caskd').length);run(dos(ui.innerHTML,'caskd')[1]);check(ui.innerHTML,'หลังเสนอ');
 C.stage='event';for(let i=0;i<X.EVENTS.length;i++){C.ev=i;DO.sec('week');check(ui.innerHTML,'เหตุการณ์ '+i);A(dos(ui.innerHTML,'ev').length===2)}
 // ข้อเสนอต่างประเทศ และประเทศเป้าหมาย
 DO.sec('life');DO.sub('life','move');DO.cwant('EN');check(ui.innerHTML,'ย้ายลีก');A.equal(C.want,'EN');DO.cwant('any');A.equal(C.want,null);
-C.stage='offers';C.offers=[Car.offer(C,Car.league(C,'JP')[4],'JP'),Car.offer(C,C.teams[2])];DO.sec('week');check(ui.innerHTML,'ข้อเสนอต่างประเทศ');A(/ญี่ปุ่น/.test(ui.innerHTML));DO.offer(0);A(/ในลีกญี่ปุ่น/.test(mod.innerHTML));DO.yes();A.equal(Car.land(C),'JP');A.equal(C.club,'jp4');both('อาชีพ ญี่ปุ่น');X.go('slots');walk('ช่องเซฟ ญี่ปุ่น');X.go('career');
+C.stage='offers';C.offers=[Car.offer(C,Car.league(C,'JP')[4],'JP'),Car.offer(C,C.teams[2])];DO.sec('week');check(ui.innerHTML,'ข้อเสนอต่างประเทศ');A(/ญี่ปุ่น/.test(ui.innerHTML));DO.offer(0);A(/ในลีกญี่ปุ่น/.test(mod.innerHTML));DO.yes();A.equal(Car.land(C),'JP');A.equal(C.club,'jp4');
+{const G=X.getG(),s=G.scene;A(s&&s.kind==='move');const c=new Set();for(let i=0;i<60*20&&!s.done;i++){c.add(s.step);check(SceneHTML(s,G),'คัตซีนย้ายทีม '+s.step);s.tick(1/60)}A.equal(c.size,4);X.endScene();A(!X.getG())}
+both('อาชีพ ญี่ปุ่น');X.go('slots');walk('ช่องเซฟ ญี่ปุ่น');X.go('career');
 C.stage='nat';C.nat=['ทีมทดสอบ',75];both('อาชีพ ทีมชาติ');C.stage='week';
 // เล่นจำลองจนจบสองฤดูกาล ผ่านทุกช่วง
-const st=new Set();for(let i=0,s=0;i<400&&s<2;i++){st.add(C.stage);if(C.stage==='season'){both('จบฤดูกาล');if(Car.mustSign(C)){if(C.renew)DO.renew();else{DO.offer(0);DO.yes()}}DO.nexts();s++;continue}
+const st=new Set();for(let i=0,s=0;i<400&&s<2;i++){st.add(C.stage);if(C.stage==='season'){both('จบฤดูกาล');if(Car.mustSign(C)){if(C.renew){DO.sec('deal');DO.nego('r');check(ui.innerHTML,'ต่อรองสัญญาใหม่');DO.nback();DO.renew()}else{DO.offer(0);DO.yes();X.endScene()}}DO.nexts();s++;continue}
   if(C.stage==='offers'){walk('ข้อเสนอ');DO.stay();continue}if(C.stage==='event'){DO.ev(0);continue}if(C.stage==='nat'){DO.natskip();continue}
   const T=Car.team(C),r={gf:1,ga:0};if(Car.simWeek)Car.simWeek(C);else{DO.csim();const g=X.getG();if(g){g.fast=1;if(!g.m.over)g.m.runOut();X.endMatch()}X.setG(null);DO.closeModal&&DO.closeModal()}}
 A(st.has('season')||C.hist.length,'ไปไม่ถึงจบฤดูกาล '+[...st]);X.go('career');both('อาชีพ หลังสองฤดูกาล');

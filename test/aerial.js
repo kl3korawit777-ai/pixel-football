@@ -14,4 +14,6 @@ assert(a.header>200);assert(b.volley>200&&!b.header);assert(c.bicycle/250<.09);a
 for(let i=0;i<150;i++){const r=run(1+i%10*.15,false,hi);assert(!r.s&&!r.sh,'no press no shot')}
 assert(run(1.8,true,hi).rdy);
 // อัตราประตูต่อท่า
+// แอนิเมชัน: ทุกท่ามีหลายเฟรม ต่อเนื่อง และจบที่พื้น
+{const F=require('./load')(['data.js','sprites.js','match.js','ai.js'],'airFx,windFx,AIRP');for(const k of['header','volley','bicycle']){const s=new Set();let y=null;for(let u=0;u<1;u+=.01){const f=F.airFx(k,u);if(!F.AIRP[f.pose]||!isFinite(f.r))throw Error(k);if(y!==null&&Math.abs(f.y-y)>8)throw Error('กระโดดเกิน '+k);y=f.y;s.add(f.pose+f.y)}if(s.size<4||y>1)throw Error('เฟรม '+k);for(const l of[.3,.12,.03])if(!F.AIRP[F.windFx(k,l).pose])throw Error('ง้าง '+k)}}
 console.log('aerial ok');

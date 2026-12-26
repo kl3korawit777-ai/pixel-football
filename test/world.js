@@ -25,7 +25,7 @@ function career(land,o,{want,agent,force,club}={}){
     else if(C.stage==='event')Car.answer(C,g%2);
     else if(C.stage==='nat'){const a=Car.natTeam(C);A.equal(new Set(a.players.map(p=>p.id)).size,a.players.length);A(a.players.some(p=>p.id===C.meId));Car.finishNat(C,Car.sim(C,a,Car.natOpp(C.nat),'start'));check(C,'ทีมชาติ')}
     else if(C.stage==='offers'||C.stage==='season'){const S=C.stage==='season';if(S){R.se++;games(C,18,'จบฤดูกาล')}if(want)C.want=want;R.off+=C.offers.length;const far=C.offers.filter(x=>x.land&&x.land!==Car.land(C));R.far+=far.length;
-      for(const x of C.offers){const t=Car.offTeam(C,x);A(t&&t.id===x.id&&x.wage>0);if(!Car.mustSign(C))A(Car.fit(C,t))}
+      for(const x of C.offers){const t=Car.offTeam(C,x);A(t&&t.id===x.id&&x.wage>0);if(!Car.mustSign(C)&&!x.q)A(Car.fit(C,t))}
       let x=force?(C.offers=[Car.offer(C,(l=>l[R.mv*7%20])(Car.league(C,force[R.mv%force.length]).filter(t=>t.id!==C.club)),force[R.mv%force.length])])[0]:far[0]||(X.teamOvr(Car.offTeam(C,C.offers[0]||{id:C.club}))>X.teamOvr(Car.team(C))+2?C.offers[0]:null);
       if(x&&x.land===Car.land(C)&&force)x=C.offers[0];
       if(x){const old=Car.land(C),wk=C.week;Car.move(C,x);R.mv++;R.lands.add(Car.land(C));A.equal(C.club,x.id);A.equal(Car.land(C),x.land);if(x.land!==old){A(C.world[old].k&&C.world[old].teams.length===20);A(!C.world[old].teams.some(t=>t.players.some(p=>p.id===C.meId)));if(!S){A.equal(C.week,wk);games(C,wk-1,'ย้ายกลางฤดูกาล');A(!C.scorers[C.meId])}}check(C,'หลังย้าย')}

@@ -4,7 +4,8 @@ const rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const randi=(a,b)=>Math.floor(rand(a,b+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clone=o=>JSON.parse(JSON.stringify(o));
-const uid=()=>'p'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+let uidN=0; // ตัวนับกันรหัสซ้ำเมื่อสร้างนักเตะจำนวนมากในมิลลิวินาทีเดียว
+const uid=()=>'p'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36)+'_'+(uidN++).toString(36);
 function seeded(seed){let s=seed>>>0||1;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hash(str){let h=2166136261;for(const c of String(str))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 

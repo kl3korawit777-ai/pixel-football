@@ -1,10 +1,11 @@
 // คัตซีน: เดินตัวละครบนสนามจริงโดยไม่แตะเวลา สกอร์ หรือผลการแข่ง ไม่ยุ่งกับหน้าจอ
-// ชนิด: in = เปิดสนาม, sub = ลงเป็นตัวสำรอง, half = พักครึ่ง, end = จบนัด
+// ชนิด: in = เปิดสนาม, sub = ลงเป็นตัวสำรอง, move = เปิดตัวกับทีมใหม่, half = พักครึ่ง, end = จบนัด
 const SCENES={
  in:[['out',4.4],['team0',2.4,1],['team1',2.4,1],['ready',1.5]],
  sub:[['enter',3]],
  half:[['leave',2.4],['half',3.6,1],['back',1.6]],
- end:[['fest',4.6],['best',3.8,1]]};
+ end:[['fest',4.6],['best',3.8,1]],
+ move:[['bye',2.8,1],['trip',2.8,1],['show',4],['sign',3.4,1]]};
 class Scene{
   // o.still = เครื่องที่ขอลดการเคลื่อนไหว เห็นเฉพาะช่วงที่มีแผ่นข้อมูล
   constructor(m,kind,o={}){
@@ -39,6 +40,12 @@ class Scene{
   e_leave(){const m=this.m,d=m.score[0]-m.score[1];for(const p of m.pl){p.sad=d?(p.t===0)===(d<0):false;const s=p.t?1:-1,D=Math.hypot(p.x-52.5,p.y+1.8);if(D>20){const k=20/D;p.x=52.5+(p.x-52.5)*k;p.y=-1.8+(p.y+1.8)*k}this.to(p,52.5+s*1.2,-1.8,8.5,(p.i%4)*.12,q=>q.hide=true)}this.fade()}
   e_half(){for(const p of this.m.pl){p.go=null;p.hide=true;p.sad=false}}
   e_back(){this.fade();this.cy=26;for(const t of[0,1])this.team(t).forEach((p,k)=>{const s=this.m.dir[t]>0?-1:1;p.x=52.5+s*1.2;p.y=-1.8;p.hide=true;this.m.place(p);this.to(p,p.tx,p.ty,11,k*.06)})}
+  // ---------- ย้ายทีม: เพื่อนใหม่ยืนสองแถว ตัวเราเดินออกจากอุโมงค์แล้วโบกมือ ----------
+  hideAll(){this.m.b.z=99;for(const p of this.m.pl){p.go=null;p.hide=true}}
+  e_bye(){this.cy=20;this.hideAll()}
+  e_trip(){this.cy=20;this.hideAll()}
+  e_show(){this.fade();this.cy=19;const m=this.m,me=m.star;for(const p of m.pl)p.hide=true;this.team(0).filter(p=>p!==me).forEach((p,k)=>{const s=k%2?1:-1;p.hide=false;p.x=52.5+s*4.2;p.y=6+(k>>1)*4.6;p.fx=-s;p.fy=0;p.go=null});if(me){me.x=52.5;me.y=-1.8;if(this.o.still){me.y=17;me.hide=false;me.fx=0;me.fy=1}else this.to(me,52.5,17,7.5,.35,q=>m.cheer(q,99))}}
+  e_sign(){this.cy=30;if(this.m.star&&this.m.star.hide)this.e_show()}
   // ---------- จบนัด ----------
   e_best(){this.cy=46}
   e_fest(){

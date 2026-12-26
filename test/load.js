@@ -1,3 +1,3 @@
 // โหลดไฟล์เกมแบบไม่มีเบราว์เซอร์
 const fs=require('fs'),vm=require('vm'),path=require('path');
-module.exports=(files,exp)=>{const ctx=vm.createContext({console,Math,Date,JSON,setTimeout,document:{}});vm.runInContext(files.flatMap(f=>f==='data.js'?[f,'world.js']:[f]).map(f=>fs.readFileSync(path.join(__dirname,'../js',f),'utf8')).join('\n')+`\n;globalThis.X={${exp}}`,ctx);return ctx.X};
+module.exports=(files,exp)=>{const ctx=vm.createContext({console,Math,Date,JSON,setTimeout,document:{}});vm.runInContext(files.flatMap(f=>f==='data.js'?[f,'world.js']:f==='career.js'?[f,'quest.js','news.js']:[f]).map(f=>fs.readFileSync(path.join(__dirname,'../js',f),'utf8')).join('\n')+`\n;globalThis.X={${exp}}`,ctx);return ctx.X};

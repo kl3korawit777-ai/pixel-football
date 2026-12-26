@@ -72,17 +72,33 @@ function drawHead(B,L,x,y,w,h,view,big){
   if(L.acc===3&&view!=='b')B.r(view==='s'?x+Math.round(w*.18):x-k,y+Math.round(h*.68),k,k,'#ffe26a');
 }
 function shirtPix(K,i,j,w,h,arm){const p=K.pat;if(p==='sleeves')return arm?K.c2:K.c1;if(arm)return K.c1;if(p==='stripes')return Math.floor(i/(w/8))%4<2?K.c1:K.c2;if(p==='hoops')return Math.floor(j/(h/8))%4<2?K.c1:K.c2;if(p==='half')return i<w/2?K.c1:K.c2;if(p==='sash')return Math.abs(i/w-j/h)<.17?K.c2:K.c1;return K.c1}
+// ---------- แอนิเมชันลูกกลางอากาศ ----------
+// ท่า: [เท้าหน้า [x,y] จากสะโพก, เท้าหลัง [x,y], แขน, ย่อตัวกี่พิกเซล] ยืนตรง = [0,7] ภาพด้านข้าง
+const AIRP={
+a_crouch:[[3,4],[-3,4],'jump',3],a_arch:[[-5,5],[-7,3],'up',0],a_nod:[[5,5],[2,7],'jump',0],a_land:[[2,5],[-4,5],'jump',2],
+v_wind:[[-8,3],[0,7],'jump',0],v_hit:[[10,1],[-2,7],'jump',0],v_follow:[[9,-3],[-2,7],'jump',0],v_back:[[4,6],[-1,7],'',0],
+b_spring:[[-4,6],[4,4],'up',0],b_tuck:[[4,3],[9,1],'jump',0],b_kick:[[10,-1],[-2,7],'jump',0],b_scissor:[[1,7],[9,2],'jump',0],b_fall:[[4,6],[-3,6],'jump',0]};
+// ภาพ ณ สัดส่วนเวลา u (0 = จังหวะบอลออก, 1 = จบท่า): ท่า, ยกตัว y, หมุน r (ลบ = เอนหลัง)
+function airFx(act,u){
+  const k=(L)=>{for(const[t,pose,y,r]of L)if(u<t)return{pose,y,r};const q=L[L.length-1];return{pose:q[1],y:q[2],r:q[3]}};
+  if(act==='header')return k([[.14,'a_nod',11,.12],[.36,'a_nod',12,.42],[.56,'a_nod',8,.3],[.76,'a_land',3,.12],[1,'a_crouch',0,0]]);
+  if(act==='volley')return k([[.3,'v_hit',3,-.3],[.62,'v_follow',4,-.42],[.84,'v_back',1,-.14],[1,'v_back',0,0]]);
+  return k([[.2,'b_kick',19,-2.15],[.38,'b_scissor',18,-2.35],[.58,'b_scissor',14,-2],[.8,'b_fall',7,-1.75],[1,'b_fall',1,-1.57]])}
+// ท่าง้างก่อนโดนบอล left = วินาทีที่เหลือโดยประมาณ
+const windFx=(kind,left)=>kind==='bicycle'?left>.16?{pose:'a_crouch',y:0,r:-.1}:left>.07?{pose:'b_spring',y:7,r:-.55}:{pose:'b_tuck',y:14,r:-1.35}:kind==='volley'?{pose:'v_wind',y:0,r:left>.1?.08:.18}:left>.14?{pose:'a_crouch',y:0,r:.05}:{pose:'a_arch',y:left>.06?6:10,r:-.24};
 const SW=24,SH=34;
 // ภาพเต็มตัว: view s=ข้าง f=หน้า b=หลัง ; pose idle run0-3 kick cheer throw slide dive
 function bodySprite(L,K,view,pose,gk,cap){
-  const am=pose.startsWith('c_')?pose.slice(2):'',knee=am==='knee',B=new Buf(SW,SH),s=SKIN[L.skin],sd=dark(s,.2),run=pose.startsWith('run')?+pose[3]:-1,bob=run===1||run===3?-1:0,oy=3+bob+(knee?5:0)+(am==='sad'?1:0),cx=7;
+  const air=AIRP[pose],am=pose.startsWith('c_')?pose.slice(2):air?air[2]:'',knee=am==='knee',B=new Buf(SW,SH),s=SKIN[L.skin],sd=dark(s,.2),run=pose.startsWith('run')?+pose[3]:-1,bob=run===1||run===3?-1:0,oy=3+bob+(knee?5:0)+(am==='sad'?1:0)+(air?air[3]:0),cx=7;
   let a=[0,0],b=[0,0];// ขยับขา (dx,ยก)
-  if(view==='s'){if(run===0){a=[3,0];b=[-3,1]}if(run===1){a=[1,0];b=[-1,2]}if(run===2){a=[-3,1];b=[3,0]}if(run===3){a=[-1,2];b=[1,0]}if(pose==='kick'){a=[5,3];b=[-1,0]}if(pose==='volley'){a=[7,7];b=[-2,0]}if(pose==='header'){a=[-2,2];b=[-3,1]}if(pose==='bicycle'){a=[8,6];b=[2,1]}}
+  if(view==='s'){if(run===0){a=[3,0];b=[-3,1]}if(run===1){a=[1,0];b=[-1,2]}if(run===2){a=[-3,1];b=[3,0]}if(run===3){a=[-1,2];b=[1,0]}if(pose==='kick'){a=[5,3];b=[-1,0]}}
   else{if(run===0)a=[0,2];if(run===2)b=[0,2];if(pose==='kick')a=[0,3]}
   const leg=(x,m,shade)=>{const y=oy+22-m[1];B.r(x+Math.round(m[0]/2),y,3,3,shade?sd:s);const sy=L.sock?y+4:y+2;B.r(x+m[0],y+2,3,3,shade?sd:s);B.r(x+m[0],sy,3,L.sock?1:3,shade?dark(K.sock,.2):K.sock);B.r(x+m[0],y+5,view==='s'?4:3,2,shade?dark(L.boot,.25):L.boot)};
+  // ขาเหยียดเป็นเส้นจากสะโพกถึงเท้า ใช้กับท่ากลางอากาศ
+  const limb=(x,f,shade)=>{const y=oy+20,D=c=>shade?dark(c,.22):c,n=8;for(let i=0;i<=n;i++){const u=i/n;B.r(x+f[0]*u-1,y+f[1]*u,3,3,D(u<.25?K.short:u<(L.sock?.75:.55)?s:K.sock))}B.r(x+f[0]-1+(f[0]>5?1:0),y+f[1]+(f[0]>5?0:1),3,3,D(L.boot))};
   if(am==='danceA')a=[0,2];if(am==='danceB')b=[0,2];if(am==='jump'||am==='punch'){a=[0,2];b=[0,1]}
-  if(knee){for(const x of[cx+1,cx+6]){B.r(x,oy+22,3,2,s);B.r(x-(view==='s'?4:0),oy+23,view==='s'?5:3,1,K.sock)}}else{leg(cx+5,b,1);leg(cx+1,a,0)}
-  B.r(cx+1,oy+19,8,3,K.short);B.r(cx+1,oy+21,8,1,dark(K.short,.18));if((pose==='kick'||pose==='volley'||pose==='bicycle')&&view==='s')B.r(cx+6,oy+20,4,3,K.short);
+  if(knee){for(const x of[cx+1,cx+6]){B.r(x,oy+22,3,2,s);B.r(x-(view==='s'?4:0),oy+23,view==='s'?5:3,1,K.sock)}}else if(air){limb(cx+4,air[1],1);limb(cx+5,air[0],0)}else{leg(cx+5,b,1);leg(cx+1,a,0)}
+  B.r(cx+1,oy+19,8,3,K.short);B.r(cx+1,oy+21,8,1,dark(K.short,.18));if(pose==='kick'&&view==='s')B.r(cx+6,oy+20,4,3,K.short);
   const up=pose==='cheer'||pose==='throw',arm=(x,side)=>{const c=shirtPix(K,0,0,8,8,1),g=gk||L.acc===5;const sw=run<0?0:(run<2?1:-1)*side;
     const hi=up||am==='up'||am==='heart'||(am==='punch'&&side<0)||(am==='danceA'&&side<0)||(am==='danceB'&&side>0),wd=am==='wide'||knee||am==='jump';
     if(wd){const l=side>0;B.r(l?x-1:x,oy+12,3,2,c);B.r(l?x-5:x+3,oy+12,4,2,L.sleeve?c:s);B.r(l?x-6:x+7,oy+12,1,2,g?'#f2f2f2':s);return}
@@ -102,7 +118,7 @@ function bodySprite(L,K,view,pose,gk,cap){
   if(am==='cross'){B.r(cx,oy+14,10,1,sd);B.r(cx,oy+15,10,2,L.sleeve?dark(K.c1,.2):s);B.r(cx+2,oy+14,2,1,s);B.r(cx+7,oy+14,2,1,s)}
   if(am==='shake')B.r(cx+7,oy+14,6,2,L.sleeve?K.c1:s);
   B.outline();
-  return(pose==='slide'||pose==='dive'||pose==='bicycle'?B.rot():B).canvas();
+  return(pose==='slide'||pose==='dive'?B.rot():B).canvas();
 }
 function portrait(L,K){
   const B=new Buf(40,40),s=SKIN[L.skin];
