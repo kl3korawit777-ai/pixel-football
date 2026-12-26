@@ -183,3 +183,4 @@ aside .stage img.h,.ros .stage img.h{width:96px;height:96px}aside .stage img.f,.
 .ng{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.ngs{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0}
 .sh .ng .pick,.sh.on .ng .pick{grid-template-columns:64px 40px minmax(0,1fr) 40px}.short .sh.on .ng .pick:not(.p3){grid-template-columns:40px minmax(0,1fr) 40px;gap:2px 6px}.ng output{align-content:center;justify-items:center}.ng output small{font-size:12px;line-height:1}.ng{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
 .kvw .kv{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.kvw .kv b{font-size:24px}
+.injt{display:inline-block;font-style:normal;font-weight:700;font-size:12px;line-height:16px;padding:0 5px;background:#ffd23c;color:var(--ink);border:2px solid var(--ink);margin-left:5px}.injt.hv{background:#ff4b3e;color:#fff}#sks .injt{display:none}.narrow .touch #sks .injt{display:inline-block;margin:0 4px 0 0}

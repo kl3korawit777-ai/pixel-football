@@ -55,6 +55,7 @@ const Draw={
         const af=AIR[p.act]?airFx(p.act,1-clamp(p.actT/AIR[p.act],0,1)):sc?null:m.airWind(p);if(af){this.air(g,this.sprite(p,this.kitOf(m,p),'s',af.pose),af,x,y,p.fx<0);continue}
         const s=this.frame(p,this.kitOf(m,p)),flat=s.width>s.height,flip=p.fx<0;g.save();g.translate(x,y);if(flip)g.scale(-1,1);if(p.act==='dive')g.drawImage(s,-17,-27);else if(flat)g.drawImage(s,-17,-17);else g.drawImage(s,-12,-31);g.restore()}
       else if(o.k)this.markUp(g,X,Y,m,o,aim);else if(b.z<50)this.ball(g,X(b.x),Y(b.y),b)}
+    if(!sc)for(const p of m.pl)if(p.inj){const x=X(p.x),y=Y(p.y)-(p.act==='down'?22:p===m.ctrl?46:38);if(x<-8||x>W+8)continue;g.fillStyle='#1c1428';g.fillRect(x-4,y-2,9,5);g.fillRect(x-2,y-4,5,9);g.fillStyle=p.inj>1?'#ff4b3e':'#ffd23c';g.fillRect(x-3,y-1,7,3);g.fillRect(x-1,y-3,3,7)}
     this.goal(g,X,Y,1);if(aim&&aim.shot)this.aimGoal(g,X,Y,aim);
     const c=sc?null:m.ctrl;if(c){const x=X(c.x),y=Y(c.y)-38+Math.round(Math.sin(m.t*6));if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-1,9,4);g.fillRect(x-2,y+3,5,2);g.fillStyle='#ff4b3e';g.fillRect(x-3,y,7,2);g.fillRect(x-2,y+2,5,1);g.fillRect(x-1,y+3,3,1);
         if(aim){const v=aim.bar,w=36;g.fillStyle='#1c1428';g.fillRect(x-w/2-1,y-11,w+2,7);g.fillStyle='#5a4f70';g.fillRect(x-w/2,y-10,w,5);g.fillStyle=this.powCol(aim);g.fillRect(x-w/2,y-10,Math.max(1,Math.round(w*v)),5);if(aim.best!=null){g.fillStyle='#ffffff';g.fillRect(x-w/2+Math.round((w-2)*aim.best),y-12,2,9)}}}

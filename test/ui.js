@@ -57,7 +57,7 @@ Car.retire(C);X.go('career');both('บทสรุป');UI.slot=1;X.go('slots');
 // หน้าต่างระหว่างเกม
 DO.quick();DO.qland();check(ui.innerHTML,'แข่งด่วน ประเทศ');A.equal(dos(ui.innerHTML,'qland').length,11);DO.qland('own');check(ui.innerHTML,'ทีมฉัน');DO.qland('IT');run(dos(ui.innerHTML,'qpick')[0]);A.equal(UI.a.tab,'op');DO.qland('FR');run(dos(ui.innerHTML,'qpick')[1]);A.deepEqual([...UI.a.t].map(i=>i.slice(0,2)),['it','fr']);walk('แข่งด่วน ข้ามประเทศ');DO.qplay();const g=X.getG();A(g);g.scene=null;UI.m='game';X.pauseMenu();
 for(const s of dos(mod.innerHTML,'msec')){run(s);check(mod.innerHTML,'หยุดเกม '+s)}DO.msec('subs');run(dos(mod.innerHTML,'subout')[4]);check(mod.innerHTML,'คนเข้า');const left=g.m.subs[0];run(dos(mod.innerHTML,'subin')[0]);A(g.m.subs[0]===left+1,'เปลี่ยนตัว');DO.msec('style');run(dos(mod.innerHTML,'mst')[2]);check(mod.innerHTML,'สไตล์');
-g.fast=1;DO.resume();g.m.runOut();X.endMatch();for(const s of dos(mod.innerHTML,'msec')){run(s);check(mod.innerHTML,'สรุปผล '+s)}DO.done();A.equal(UI.scr,'quick');
+{const p=g.m.pl.find(p=>p.t===0&&!p.gk);g.m.o.hurt=true;for(let i=0;i<999&&!p.inj;i++)g.m.hurt(p,'foul',9);A(p.inj);DO.pause();DO.msec('subs');A(/injt/.test(mod.innerHTML),'ป้ายเจ็บในหน้าเปลี่ยนตัว')}g.fast=1;DO.resume();g.m.runOut();X.endMatch();for(const s of dos(mod.innerHTML,'msec')){run(s);check(mod.innerHTML,'สรุปผล '+s)}DO.msec('ev');A(/บาดเจ็บ/.test(mod.innerHTML),'บาดเจ็บในเหตุการณ์');DO.done();A.equal(UI.scr,'quick');
 // ไม่มีคำสั่งเก่าค้าง
 const src=files.map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n');
 for(const m of src.matchAll(/btn\([^;]{0,160}?,'([a-z]+)(?::|')/g))if(/^[a-z]{2,8}$/.test(m[1]))seen.add(m[1]);

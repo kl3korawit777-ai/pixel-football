@@ -36,7 +36,7 @@ const News={
     // พฤหัสบดี: เป้าหมายในสัญญา ร่างกาย โค้ช
     if(Quest.active(C)){const q=Quest.state(C,C.club),n=q.filter(x=>x.ok).length,x=q.find(x=>!x.ok);put(3,'quest',n===3?p.name+' ทำเป้าหมายในสัญญาครบแล้ว':'เป้าหมายที่ '+t.name+' ตั้งให้ '+p.name+': '+x.txt+(started?' ตอนนี้ '+x.now:''))}
     else put(3,'quest','เป้าหมายในสัญญากับ '+t.name+' จะเริ่มนับฤดูกาลหน้า');
-    if(m.inj>0)put(3,'body',p.name+' บาดเจ็บ ต้องพักอีก '+m.inj+' สัปดาห์');else if(m.energy<35)put(3,'body','ทีมแพทย์เตือนว่า '+p.name+' เหนื่อยล้า ควรพัก');
+    if(m.inj>0)put(3,'body',p.name+' '+Car.injName(C)+' ต้องพักอีก '+injLong(m.inj));else if(m.energy<35)put(3,'body','ทีมแพทย์เตือนว่า '+p.name+' เหนื่อยล้า ควรพัก');
     // ศุกร์: สโมสรที่ติดตาม หรือลีกต่างประเทศ
     for(const id of C.fol||[]){const f=Quest.team(C,id);if(!f||id===C.club)continue;const n=Quest.done(C,id);put(4,'move',f.name+(n===3?' พร้อมยื่นข้อเสนอให้ '+p.name:n?' จับตา '+p.name+' ที่ทำเควสได้ '+n+'/3 ข้อ':' กำลังดูฟอร์มของ '+p.name))}
     if(!D[4].length){const k=LANDS.filter(k=>k!==Car.land(C))[(C.season*7+C.week)%(LANDS.length-1)],l=C.world&&C.world[k]?C.world[k].teams:Quest.base(k),b=l.filter(x=>x.div===1).sort((a,c)=>teamOvr(c)-teamOvr(a))[0],s=b.players.slice().sort((a,c)=>ovr(c)-ovr(a))[0];put(4,'world','จับตาลีก'+landName(k)+': '+b.name+' มี '+s.name+' OVR '+ovr(s)+' เป็นตัวชูโรง')}

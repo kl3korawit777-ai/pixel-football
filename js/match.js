@@ -21,13 +21,13 @@ class Match{
   }
   // กัปตัน = OVR สูงสุดในสนามของแต่ละทีม เลือกใหม่เมื่อคนเดิมออก
   captains(){this.cap=[0,1].map(t=>{const L=this.pl.filter(p=>p.t===t),old=this.cap&&this.cap[t];return old&&L.includes(old)?old:L.slice().sort((a,b)=>capCmp(a.ref,b.ref))[0]||null});for(const p of this.all)p.cap=this.cap.includes(p)}
-  mk(ref,t,s,i){const st=ref.st,p={ref,t,slot:s,i,gk:s[0]==='GK',st,x:52,y:34,vx:0,vy:0,fx:1,fy:0,sta:1,cd:0,tk:0,act:'',actT:0,think:rand(.3),tx:52,ty:34,spr:0,yel:0,red:false,roll:-1,hold:0,run:0,seed:rand(9),anim:0,burst:0,bcd:0,spPrev:false,got:-1,s:{g:0,a:0,sh:0,on:0,pa:0,pc:0,tk:0,sv:0,in:this.clock,out:null,rate:6},img:{}};this.all.push(p);return p}
+  mk(ref,t,s,i){const st=ref.st,p={ref,t,slot:s,i,gk:s[0]==='GK',st,x:52,y:34,vx:0,vy:0,fx:1,fy:0,sta:1,cd:0,tk:0,act:'',actT:0,think:rand(.3),tx:52,ty:34,spr:0,yel:0,red:false,roll:-1,hold:0,run:0,seed:rand(9),anim:0,burst:0,bcd:0,spPrev:false,got:-1,inj:0,hurt:null,fall:0,s:{g:0,a:0,sh:0,on:0,pa:0,pc:0,tk:0,sv:0,in:this.clock,out:null,rate:6},img:{}};this.all.push(p);return p}
   // สไตล์ของแต่ละทีม และตัวคูณเวลาคิด/ความคลาดเมื่อโค้ชได้ใช้สไตล์ที่ถนัด
   useStyle(){this.sty=this.style.map(k=>STYLES[k]||STYLES.bal);this.cb=this.teams.map((T,t)=>1-coachFit(T,this.style[t])*.02)}
   setStyle(t,k){if(!STYLES[k]||this.style[t]===k)return false;this.style[t]=k;this.useStyle();return true}
   ai(p){return this.human<0||p.t===this.human?TEAMAI:DIFF[this.diff()]}
   sk(p,k,v){return v[skillLv(p.ref,k)]}   // เลือกค่าตามระดับทักษะ [ไม่มี, เงิน, ทอง]
-  mates(p){return this.pl.filter(q=>q.t===p.t&&q!==p)}
+  mates(p){return this.pl.filter(q=>q.t===p.t&&q!==p&&q.inj!==2)}
   opps(p){return this.pl.filter(q=>q.t!==p.t)}
   gkOf(t){return this.pl.find(p=>p.t===t&&p.gk)}
   goalX(t){return this.dir[t]>0?PW:0}      // ประตูที่ทีม t บุก
@@ -75,7 +75,7 @@ class Match{
     else if(this.phase==='break'){if((this.timer-=dt)<=0){
       if(this.half===1){this.half=2;this.clock=45;this.limit=90+rand(1,4);this.dir=[-1,1];for(const p of this.pl)p.sta=Math.min(1,p.sta+.15);this.restart('kick',1,52.5,34,.1);this.on('half')}
       else{this.over=true;this.finish();this.on('full')}return}}
-    if(this.coachReview&&this.phase!=='break')this.coachReview();this.autoSub();this.pickCtrl(dt,inp);this.second(inp);
+    if(this.coachReview&&this.phase!=='break')this.coachReview();this.treat();this.autoSub();this.pickCtrl(dt,inp);this.second(inp);
     for(const p of this.pl)this.move(p,dt,inp);
     this.separate();this.ball(dt);
     if(this.phase==='play'){this.contact();this.rules()}
@@ -101,7 +101,7 @@ class Match{
   pickCtrl(dt,inp){
     if(this.human<0||this.lock||!inp){if(!this.lock)this.ctrl=null;return}
     this.swT-=dt;const b=this.b;if(this.phase==='set'&&this.r.t===this.human)return;
-    const mine=this.pl.filter(p=>p.t===this.human);
+    const mine=this.pl.filter(p=>p.t===this.human&&p.inj!==2);
     if(b.owner&&b.owner.t===this.human){this.ctrl=b.owner;return}
     if(b.to&&b.to.t===this.human&&!b.owner&&this.pl.includes(b.to)){this.ctrl=b.to;return}
     const near=mine.filter(p=>!p.gk).sort((a,c)=>dist(a,b)-dist(c,b));
@@ -109,9 +109,11 @@ class Match{
     if(inp.sw){this.ctrl=near[0]===this.ctrl?near[1]:near[0];this.swT=1.5;return}
     if(this.swT<=0&&dist(this.ctrl,b)>13&&near.indexOf(this.ctrl)>1){this.ctrl=near[0];this.swT=1}
   }
-  maxV(p,sprint){const s=(5.3+p.st.pac*.034)*(.84+.16*p.sta)*this.ai(p).spd*(this.b.owner===p&&!p.gk?.87+p.st.dri*.0008+this.sk(p,'dri',[0,.02,.035]):1);return sprint?s*(p===this.sec?1.15:1)*(p.burst>0?this.sk(p,'pac',[1,1.12,1.18]):1):s*.72}
+  maxV(p,sprint){const s=(5.3+p.st.pac*.034)*(p.inj?.88:1)*(.84+.16*p.sta)*this.ai(p).spd*(this.b.owner===p&&!p.gk?.87+p.st.dri*.0008+this.sk(p,'dri',[0,.02,.035]):1);return sprint?s*(p===this.sec?1.15:1)*(p.burst>0?this.sk(p,'pac',[1,1.12,1.18]):1):s*.72}
   move(p,dt,inp){
     p.cd-=dt;p.tk-=dt;p.hold-=dt;p.run-=dt;p.burst-=dt;p.bcd-=dt;if(p.actT>0){p.actT-=dt;if(p.actT<=0){if(p.act==='bicycle'){p.act='down';p.actT=.5}else p.act=''}}
+    if(p.fall>0&&(p.fall-=dt)<=0&&(p.inj===2||(this.phase==='play'&&this.b.owner!==p&&p.act!=='cheer'))){if(this.b.owner===p)this.drop();p.act='down';p.actT=1.2}
+    if(p.inj===2&&!(p.fall>0)&&this.phase!=='set'){p.act='down';p.actT=1}
     if(this.phase==='set'&&p===this.taker)return;
     let dx=0,dy=0,v=0;const hum=p===this.ctrl&&inp&&this.phase!=='break';let by=false;
     if(p.act==='slide'||p.act==='dive'||p.act==='down'||p.act==='bicycle'){p.vx*=1-2.2*dt;p.vy*=1-2.2*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return}
@@ -128,7 +130,7 @@ class Match{
     p.x=clamp(p.x+p.vx*dt,-2.5,PW+2.5);p.y=clamp(p.y+p.vy*dt,-2,PH+2);
     const sp=Math.hypot(p.vx,p.vy);if(sp>.6){p.fx=p.vx/sp;p.fy=p.vy/sp}else if(!hum&&this.b.owner!==p){const q=this.b,L=dist(p,q)||1;p.fx=(q.x-p.x)/L;p.fy=(q.y-p.y)/L}
     p.anim+=sp*dt*1.5;
-    const k=dt*90/(this.mins*60)/90;p.sta=clamp(p.sta-(p.sprint&&sp>4?k*(1.15-p.st.phy*.006)+dt*.012:k*.25)*this.sk(p,'phy',[1,.8,.65])+(sp<4?dt*.009:0),0,1-this.clock/90*(.45-p.st.phy*.003));
+    const k=dt*90/(this.mins*60)/90;p.sta=clamp(p.sta-(p.sprint&&sp>4?k*(1.15-p.st.phy*.006)+dt*.012:k*.25)*(p.inj?1.35:1)*this.sk(p,'phy',[1,.8,.65])+(sp<4?dt*.009:0),0,1-this.clock/90*(.45-p.st.phy*.003));
   }
   separate(){const a=this.pl;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j],dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>.9||Math.abs(dy)>.9)continue;const d=Math.hypot(dx,dy)||.01;if(d<.9){const k=(.9-d)/2/d,w=clamp(.5+(p.st.phy-q.st.phy)*.006+this.sk(p,'phy',[0,0,.1])-this.sk(q,'phy',[0,0,.1]),.1,.9);p.x-=dx*k*2*(1-w);p.y-=dy*k*2*(1-w);q.x+=dx*k*2*w;q.y+=dy*k*2*w}}}
 
@@ -199,7 +201,8 @@ class Match{
   // ยิงไปยังจุด (ty,tz) บนเส้นประตู
   strike(p,ty,tz,v,style){
     const g=this.goalX(p.t),dx=g-p.x,dy=ty-p.y,L=Math.hypot(dx,dy)||1,T=L/v;this.kick(p,dx/L*v,dy/L*v,Math.min(11,(tz-this.b.z+4.9*T*T)/T),'shot');
-    this.b.shot={p,t:p.t,style,on:ty>GY1&&ty<GY2&&tz<GZ};p.s.sh++;this.stat[p.t].sh++;if(this.b.shot.on){p.s.on++;this.stat[p.t].on++;this.rate(p,.12)}}
+    this.b.shot={p,t:p.t,style,on:ty>GY1&&ty<GY2&&tz<GZ};p.s.sh++;this.stat[p.t].sh++;if(this.b.shot.on){p.s.on++;this.stat[p.t].on++;this.rate(p,.12)}
+    this.hurt(p,'shot',(1+(1-p.sta)*1.2)*(style==='bicycle'?2.2:v>27?1.4:1))}
   // ---------- ลูกกลางอากาศ ----------
   bikeP(p){const v=(p.st.sho+p.st.dri)/2;return clamp(.03+(v-60)*.0073,.01,.32)*(p.fx*this.dir[p.t]<-.2?1.6:1)}
   // สุ่มท่าตามค่าพลังจากท่าที่ทำได้จริงที่ความสูง z
@@ -283,12 +286,31 @@ class Match{
     const pen=this.inBox(p.t,o),last=this.atk(o.t,o.x)>70&&!this.pl.some(q=>q.t===p.t&&q!==p&&!q.gk&&this.atk(o.t,q.x)>this.atk(o.t,o.x)-1);
     let msg=pen?'จุดโทษ!':'ฟาวล์';const r=Math.random();
     if(slide&&(last&&r<.5||r<.025)){this.red(p);msg+=' ใบแดง!'}else if(r<(slide?.34:.1)+(behind?.12:0)){p.yel++;this.log.push({m:Math.floor(this.clock),t:p.t,k:p.yel>1?'red':'yel',n:p.ref.name});if(p.yel>1){this.red(p,true);msg+=' เหลืองที่สอง ไล่ออก!'}else{this.rate(p,-.3);msg+=' ใบเหลือง'}}
-    this.on('msg',msg);
+    if(!this.hurt(o,'foul',(slide?1.35:.8)*(behind?1.3:1),msg))this.on('msg',msg);
     if(pen){const g=this.goalX(o.t);this.restart('pen',o.t,g-this.dir[o.t]*11,34,1.7)}else this.restart('fk',o.t,clamp(o.x,1,104),clamp(o.y,1,67),1.4);
   }
-  red(p,two){p.red=true;p.s.out=this.clock;this.rate(p,-1.5);if(!two)this.log.push({m:Math.floor(this.clock),t:p.t,k:'red',n:p.ref.name});this.pl=this.pl.filter(q=>q!==p);this.captains();
-    if(p.gk){const n=this.pl.filter(q=>q.t===p.t).sort((a,c)=>c.st.gk-a.st.gk)[0];if(n){n.gk=true;n.slot=['GK',0,.5];n.img={}}}
+  // ---------- บาดเจ็บ ----------
+  // c = foul (คนถูกทำฟาวล์) หรือ shot (คนยิง), k = ตัวคูณของจังหวะนั้น คืนค่าอาการถ้าเจ็บ
+  hurt(p,c,k=1,msg){
+    if(this.o.hurt===false||p.inj===2||!this.pl.includes(p))return null;
+    if(Math.random()>=INJ[c].p*k*frail(p.ref)*(p.inj?1.8:1)*(this.o.lock&&p.ref.id===this.o.lock?this.o.hurtK||1:1))return null;
+    const h=p.hurt=injRoll(c,!!p.inj||Math.random()<INJ[c].hv);p.inj=h.h?2:1;this.log.push({m:Math.floor(this.clock),t:p.t,k:'inj',n:p.ref.name,i:h.n,h2:h.h});
+    if(c==='foul'){p.act='down';p.actT=1.6}else p.fall=.8; // คนยิงล้มหลังจบท่ายิง
+    if(h.h){if(this.b.to===p)this.b.to=null;this.predT=0}
+    this.on('hurt',{p,h,msg});
+    if(h.h&&this.lock&&this.ctrl===p){this.ctrl=null;this.charge=0;this.aim=null;this.on('sentoff',{hurt:1})}
+    return h}
+  // บอลตายแล้วเปลี่ยนคนเจ็บหนักออก ถ้าเปลี่ยนไม่ได้ทีมเล่นต่อเท่าที่เหลือ
+  treat(){
+    if(this.phase!=='dead'&&this.phase!=='break'||this.timer>.5)return;
+    for(const p of this.pl.filter(q=>q.inj===2)){
+      const v=r=>p.gk?r.st.gk:ovrAt(r,p.slot[0])+(r.pos===p.slot[0]?3:0),r=this.bench[p.t].filter(r=>r.id!==this.lock&&(p.gk||r.pos!=='GK')).sort((a,c)=>v(c)-v(a))[0];
+      if(r&&this.sub(p.t,p,r))this.on('sub',{t:p.t,n:r.name,o:p.ref.name});
+      else{p.s.out=this.clock;this.leave(p);if(this.ctrl===p)this.ctrl=null}}}
+  red(p,two){p.red=true;p.s.out=this.clock;this.rate(p,-1.5);if(!two)this.log.push({m:Math.floor(this.clock),t:p.t,k:'red',n:p.ref.name});this.leave(p);
     if(this.ctrl===p){this.ctrl=null;if(this.lock)this.on('sentoff')}}
+  leave(p){this.pl=this.pl.filter(q=>q!==p);this.captains();
+    if(p.gk){const n=this.pl.filter(q=>q.t===p.t).sort((a,c)=>c.st.gk-a.st.gk)[0];if(n){n.gk=true;n.slot=['GK',0,.5];n.img={}}}}
   rules(){
     const b=this.b,t=b.lastT;if(this.phase!=='play')return;
     if(b.x<0||b.x>PW){
@@ -311,6 +333,6 @@ class Match{
   }
   sub(t,outP,ref){const i=this.pl.indexOf(outP);if(i<0||this.subs[t]>=5)return false;outP.s.out=this.clock;const n=this.mk(ref,t,outP.slot,outP.i);n.x=outP.x;n.y=outP.y;n.gk=outP.gk;this.pl[i]=n;if(this.b.owner===outP)this.b.owner=n;if(this.taker===outP)this.taker=n;if(this.ctrl===outP)this.ctrl=n;if(this.b.to===outP)this.b.to=null;this.subs[t]++;this.bench[t]=this.bench[t].filter(p=>p!==ref);this.log.push({m:Math.floor(this.clock),t,k:'sub',n:ref.name,a:outP.ref.name});this.predT=0;this.captains();return true}
   autoSub(){if(this.phase!=='dead'||this.clock<58)return;for(const t of[0,1]){if(t===this.human&&!this.lock)continue;if(this.subs[t]>=Math.min(3,Math.floor((this.clock-50)/9)))continue;
-    const out=this.pl.filter(p=>p.t===t&&!p.gk&&p.ref.id!==this.lock&&p.s.in===(this.o.startMin||0)).sort((a,c)=>a.sta-c.sta)[0];if(!out)continue;
+    const out=this.pl.filter(p=>p.t===t&&!p.gk&&p.ref.id!==this.lock&&p.s.in===(this.o.startMin||0)).sort((a,c)=>c.inj-a.inj||a.sta-c.sta)[0];if(!out)continue;
     const r=this.bench[t].filter(p=>p.pos!=='GK'&&p.id!==this.lock).sort((a,c)=>ovrAt(c,out.slot[0])-ovrAt(a,out.slot[0]))[0];if(r&&this.sub(t,out,r))this.on('sub',{t,n:r.name,o:out.ref.name})}}
 }

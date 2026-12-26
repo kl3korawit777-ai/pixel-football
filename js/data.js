@@ -135,6 +135,13 @@ const coachFit=(t,style=styleOf(t))=>{const c=coachOf(t);return c.style===style?
 const byId=(t,id)=>t.players.find(p=>p.id===id);
 // กัปตันทีม = OVR สูงสุดในตัวจริง ถ้าเท่ากันคนอายุมากกว่าได้ก่อน
 const capCmp=(a,b)=>ovr(b)-ovr(a)||(b.age||0)-(a.age||0)||(a.id<b.id?-1:1);
+// ---------- บาดเจ็บ ----------
+// l = เจ็บเบา, h = เจ็บหนัก [ชื่อ, พักน้อยสุด, มากสุด (สัปดาห์), น้ำหนักการสุ่ม]
+const INJ={foul:{p:.14,hv:.45,l:['ฟกช้ำที่หน้าแข้ง','ข้อเท้าเคล็ด'],h:[['ข้อเท้าพลิก',2,3,45],['เอ็นเข่าอักเสบ',3,6,30],['กระดูกเท้าร้าว',6,9,17],['เอ็นไขว้หน้าเข่าฉีก',12,16,8]]},
+  shot:{p:.011,hv:.15,l:['ตะคริว','กล้ามเนื้อต้นขาตึง'],h:[['กล้ามเนื้อต้นขาฉีก',2,4,50],['กล้ามเนื้อขาหนีบฉีก',3,5,32],['เอ็นร้อยหวายอักเสบ',4,7,12],['เอ็นร้อยหวายฉีก',10,14,6]]}};
+const frail=r=>clamp(1.6-(r.st.phy||60)/120,.7,1.4)*(1+Math.max(0,(r.age||25)-31)*.1); // ร่างกายอ่อนหรืออายุเกิน 31 เจ็บง่ายขึ้น
+function injRoll(c,heavy){const I=INJ[c];if(!heavy)return{n:pick(I.l),h:false,w:0};let r=Math.random()*I.h.reduce((a,x)=>a+x[3],0);const k=I.h.find(x=>(r-=x[3])<0)||I.h[0];return{n:k[0],h:true,w:randi(k[1],k[2])}}
+const injLong=w=>w+' สัปดาห์'+(w>=4?' (ราว '+Math.round(w/4.3)+' เดือน)':'');
 const captainOf=t=>t.xi.map(i=>byId(t,i)).filter(Boolean).sort(capCmp)[0];
 const teamPower=t=>teamOvr(t)+coachFit(t)*.4; // ใช้ตอนจำลองผล โค้ชที่ได้ใช้สไตล์ถนัดช่วยได้ไม่เกิน +2
 const teamOvr=t=>Math.round(t.xi.reduce((s,id,i)=>s+ovrAt(byId(t,id),FORMS[t.form][i][0]),0)/11);

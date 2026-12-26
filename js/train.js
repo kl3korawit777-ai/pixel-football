@@ -57,6 +57,7 @@ class Train extends Match{
     this['s_'+this.kind]();this.predT=0;this.first1=false}
   restart(...a){if(!this.ready)return super.restart(...a);if(this.live)this.done(.8);this.kill()}
   autoSub(){}
+  hurt(){return null} // สนามซ้อมไม่มีบาดเจ็บในสนาม
   runOut(){this.over=true}
   red(){}
   giveBall(){

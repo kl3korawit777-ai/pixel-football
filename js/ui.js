@@ -18,6 +18,7 @@ const coachLv=c=>`<span class="stars" role="img" aria-label="ระดับ ${+
 const coachRow=(c,kit,x='')=>`<div class="pl"><img src="${portraitURL({id:c.id},kit)}" alt=""><span class="g"><b>โค้ช${esc(c.name)}</b>${coachLv(c)} <span class="mut" style="display:inline">${COACH_LV[clamp(+c.lv||1,1,5)]}, ถนัด${STYLES[c.style].n}</span></span>${x}</div>`;
 const styleGrid=(cur,d,fit,x='')=>`<div class="acts">${STYLE_KEYS.map(k=>btn(`${STYLES[k].n}${fit===k?' ★':''}<small>${STYLES[k].d}</small>`,d+':'+k,'',`aria-pressed="${cur===k}" ${x}`)).join('')}</div>`;
 const fitText=t=>coachFit(t)?'โค้ชได้ใช้สไตล์ที่ถนัด ทีมคิดเร็วและแม่นขึ้น':'ไม่ใช่สไตล์ที่โค้ชถนัด จึงไม่ได้โบนัส';
+const injTag=p=>p.inj?`<em class="injt${p.inj>1?' hv':''}">เจ็บ</em>`:'';
 const plRow=(p,kit,x='',d='',on='',cap=false)=>`<${d?'button':'div'} class="pl ${on}" ${d?`data-do="${d}"`:''}><img src="${portraitURL(p,kit)}" alt="">${ovrTag(ovr(p))}<span class="g"><b>${esc(p.name)}${capTag(cap)}</b><span class="mut">${flag(p)} ${POS[p.pos]}, อายุ ${+p.age}</span>${skillsOf(p).length?`<br>${skillsOf(p).map(([k,l])=>skTag(k,l,SKILLS[k][1])).join('')}`:''}</span>${x}</${d?'button':'div'}>`;
 const teamBtn=(t,d,on)=>btn(`<img src="${badgeURL(t)}" alt=""><span class="g">${esc(t.name)}<br><span class="mut">${t.div?'ดิวิชัน '+ +t.div:'ทีมของฉัน'}</span></span>${ovrTag(teamOvr(t))}`,d,'team',on===undefined?'':`aria-pressed="${on}"`);
 function modal(h,wide){const m=$('modal'),K={};m.querySelectorAll('[data-keep]').forEach(e=>K[e.dataset.keep]=e.scrollTop);m.className=wide==='dl'?'dl':wide?'wide':'';m.innerHTML=`<div class="box" role="dialog" aria-modal="true">${h}</div>`;m.hidden=false;m.querySelectorAll('[data-keep]').forEach(e=>e.scrollTop=K[e.dataset.keep]||0);const b=m.querySelector('footer .go')||m.querySelector('button');if(b)b.focus()}
@@ -137,7 +138,7 @@ career(){
   const C=C_(),p=Car.me(C),t=Car.team(C),m=C.m;if(C.stage==='retired')return SCR.retired();if(C.stage==='season')return SCR.season();if(UI.a.tab==='news'&&News.fresh(C)){News.read(C);saveC()}if(UI.a.tab==='quest'&&questNew(C)){C.qr={s:C.season,n:questSum(C)};saveC()}
   const I=[['week','นัดต่อไป',C.stage!=='week'],['coach','โค้ชและภารกิจ'],['quest','เควส',questNew(C)],['act','กิจกรรม'],['news','ข่าว',News.fresh(C)],['table','ลีก'],['squad','เพื่อนร่วมทีม'],['life','เงิน'],['hist','ประวัติ'],['set','ตั้งค่า']],tab=secOf(I),role=Car.role(C),n=Car.next(C);let foot='';
   const V={
-   week:()=>{const R={start:'ตัวจริง',sub:'สำรอง ลงนาทีที่ 60',out:'พักรักษาตัวอีก '+m.inj+' สัปดาห์'};
+   week:()=>{const R={start:'ตัวจริง',sub:'สำรอง ลงนาทีที่ 60',out:Car.injName(C)+' พักอีก '+injLong(m.inj)};
     if(C.stage==='nat'){foot=`<span class="g"></span>${btn('ขอถอนตัว','natskip')}${btn('จำลองผล','natsim')}${btn('ลงเล่นเอง','natplay','go')}`;return`<h2>เรียกติด${Car.natName(C)}</h2><p>เกมอุ่นเครื่องกับ${C.nat[0]} (OVR ${+C.nat[1]})</p>`}
     if(C.stage==='offers'){if(UI.a.neg){const v=SCR.nego(C);if(v){foot=v.foot;return v.body}}foot=`<span class="g"></span>${btn('อยู่กับทีมเดิม','stay')}`;return SCR.offers(C,'ตลาดซื้อขายกลางฤดูกาล')}
     if(C.stage==='event'){const e=EVENTS[C.ev];foot=`${btn(e[1][0],'ev:0','g')}${btn(e[2][0],'ev:1','g')}`;return`${note()}<h2>${e[0]}</h2><p class="mut">เลือกหนึ่งอย่างเพื่อไปต่อ</p>`}
