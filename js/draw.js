@@ -53,6 +53,7 @@ const Draw={
         if(aim){const v=aim.bar,w=36;g.fillStyle='#1c1428';g.fillRect(x-w/2-1,y-11,w+2,7);g.fillStyle='#5a4f70';g.fillRect(x-w/2,y-10,w,5);g.fillStyle=this.powCol(aim);g.fillRect(x-w/2,y-10,Math.max(1,Math.round(w*v)),5);if(aim.best!=null){g.fillStyle='#ffffff';g.fillRect(x-w/2+Math.round((w-2)*aim.best),y-12,2,9)}}}
       else{const e=x<=4?6:W-7,yy=clamp(Y(c.y)-14,40,H-20);g.fillStyle='#ff4b3e';for(let i=0;i<5;i++)g.fillRect(x<=4?e-4+i:e+4-i,yy-i,1,i*2+1)}
       if(m.callT>0&&m.lock){g.fillStyle='#ffffff';g.fillRect(x+6,y-6,2,5);g.fillRect(x+6,y,2,2)}}
+    if(m.sec){const x=X(m.sec.x),y=Y(m.sec.y)-38;if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-5,9,9);g.fillStyle='#ffd23c';g.fillRect(x-1,y-4,3,4);g.fillRect(x-1,y+1,3,2)}} // เพื่อนที่เข้าบีบ
     if(M)this.markEdge(g,X,Y,m,M);
     if(m.human>=0)this.radar(g,m);if(m.fade>0){g.fillStyle='rgba(28,20,40,'+Math.min(1,m.fade*3)+')';g.fillRect(0,0,W,H)}
   },

@@ -14,6 +14,7 @@ Object.assign(Match.prototype,{
     const b=this.b,o=b.owner,d=this.dir[p.t],A=this.ai(p);p.sprint=false;
     if(o===p)return this.carry(p,dt);
     if(p.gk)return this.keeper(p,dt);
+    if(p===this.sec)return this.press2(p,dt);
     if(!o){
       if(this.first&&this.first[p.t]===p&&!(b.off&&b.off.includes(p))){const q=p.it||b;p.tx=clamp(q.x,.5,PW-.5);p.ty=clamp(q.y,.5,PH-.5);p.sprint=true;return}
       this.home(p);p.sprint=dist(p,{x:p.tx,y:p.ty})>9;return}
@@ -25,7 +26,7 @@ Object.assign(Match.prototype,{
       p.sprint=p.sprint||dist(p,{x:p.tx,y:p.ty})>10;return}
     // รับ: คนใกล้สุดเข้ากดดัน คนถัดไปซ้อน ที่เหลือประกบ
     if(o.hands){p.sprint=false;return}
-    if((p.think-=dt)<=0){p.think=.2;const L=this.pl.filter(q=>q.t===p.t&&!q.gk&&q!==this.ctrl).sort((a,c)=>this.pressD(a,o)-this.pressD(c,o));p.rank=L.indexOf(p)}
+    if((p.think-=dt)<=0){p.think=.2;const L=this.pl.filter(q=>q.t===p.t&&!q.gk&&q!==this.ctrl&&q!==this.sec).sort((a,c)=>this.pressD(a,o)-this.pressD(c,o));p.rank=L.indexOf(p)}
     const gx=PW-this.goalX(p.t),D=dist(p,b),deep=this.atk(p.t,b.x)<38;
     if(p.rank===0||(p.rank===1&&deep&&D<9)){
       const back=p.rank===0?.6:3.2,L=Math.hypot(gx-o.x,34-o.y)||1;p.tx=o.x+o.vx*.25+(gx-o.x)/L*back;p.ty=o.y+o.vy*.25+(34-o.y)/L*back;p.sprint=D>1.4&&(deep||A.press>.7||D<14);
@@ -67,6 +68,18 @@ Object.assign(Match.prototype,{
       p.da=ba}
     const a=p.da??(d>0?0:Math.PI);p.tx=clamp(p.x+Math.cos(a)*8,1,PW-1);p.ty=clamp(p.y+Math.sin(a)*8,1.2,PH-1.2);p.sprint=this.near(p)>2.5||this.atk(p.t,p.x)>65;
   },
+  // แนวรับที่ 2: กดปุ่มยิงค้างตอนทีมไม่มีบอล เพื่อนที่ใกล้สุดพุ่งเข้าบีบ (this.sec) จนกว่าจะปล่อย
+  canSecond(p){const b=this.b,o=b.owner;return !!(p&&this.phase==='play'&&(o?o.t!==p.t&&!o.hands:!(b.to&&b.to.t===p.t)&&(b.lastT!==p.t||this.sec))&&this.pl.some(q=>q.t===p.t&&q!==p&&!q.gk))},
+  second(inp){
+    const p=this.ctrl,s=this.sec;if(!inp||!inp.shoot||!this.canSecond(p)){this.sec=null;return}
+    const o=this.b.owner||this.b,keep=s&&s!==p&&!s.gk&&this.pl.includes(s)&&s.act!=='down',moved=this.b.owner&&this.secO!==this.b.owner; // เปลี่ยนคนเฉพาะเมื่อบอลย้ายไปหาคนใหม่ที่ไกลเกินไล่
+    if(this.b.owner)this.secO=this.b.owner;if(keep&&!(moved&&dist(s,o)>8))return;
+    const L=this.pl.filter(q=>q.t===p.t&&q!==p&&!q.gk&&q.act!=='down').sort((a,c)=>this.pressD(a,o)-this.pressD(c,o));this.sec=L[0]||null;if(this.sec&&!s)this.on('second',{p:this.sec})},
+  press2(p,dt){
+    const o=this.b.owner;p.sprint=true;p.sta=Math.max(0,p.sta-dt*.02); // เหนื่อยเร็วขึ้นเกือบสามเท่าของสปรินต์ปกติ
+    if(!o){const q=p.it||this.b;p.tx=clamp(q.x,.5,PW-.5);p.ty=clamp(q.y,.5,PH-.5);return}
+    const b=this.b,D=dist(p,b),k=Math.min(.9,D*.11);p.tx=clamp(b.x+o.vx*k,.5,PW-.5);p.ty=clamp(b.y+o.vy*k,.5,PH-.5); // วิ่งไปดักหน้าบอล ไม่ใช่ตามหลังคน
+    if(D<1.55&&o.hold<=0&&p.tk<=0&&Math.random()<dt*9)this.tackle(p,Math.random()<.1&&!this.inBox(p.t,o))},
   // ขอบอลได้เฉพาะตอนเพื่อนร่วมทีมครองบอล
   canCall(p){const o=this.b.owner;return !!(p&&o&&o!==p&&o.t===p.t&&this.phase==='play')},
   hasBall(p){return !!p&&(this.b.owner===p||(this.phase==='set'&&this.taker===p))},
@@ -80,7 +93,7 @@ Object.assign(Match.prototype,{
       if(inp.shoot&&!this.shBlock&&!this.aim){this.addCharge(dt)}
       else if(this.charge>0){const c=this.charge;this.charge=0;this.humanShot(p,c,inp);return true}
       if(this.t-p.got<.15&&p.got>=0)return true; // เพิ่งแย่งได้ กันนิ้วที่กดแย่งกลายเป็นส่ง
-      const a=this.holdPass(dt,inp);if(a){this.humanPass(p,inp,a.thru,a.pow,a.m);return true}
+      const a=this.holdPass(dt,inp);if(a){this.humanPass(p,inp,a.thru,a.pow,a.m,a.up);return true}
       if(p.gk&&p.hands&&p.idle>5){this.carry(p,9);return true}
       return true}
     this.charge=0;this.aim=null;if(inp.shoot)this.shBlock=true; // กดค้างก่อนได้บอล ต้องปล่อยแล้วกดใหม่จึงยิง
@@ -101,15 +114,16 @@ Object.assign(Match.prototype,{
   // กดค้างส่ง/ทะลุ: คืนค่าเมื่อปล่อย แตะสั้นได้ pow=null (แรงอัตโนมัติ)
   holdPass(dt,inp){
     if(!this.aim){if(this.charge>0||!(inp.pass||inp.thru))return null;this.aim={thru:!!inp.thru,t:0,pow:null}}
-    const a=this.aim;if(a.thru?inp.thruH:inp.passH){a.t+=dt;if(a.t>=.18)a.pow=clamp((a.t-.18)/.95,0,1);a.m=this.aimPass(this.ctrl,inp,a.thru,a.pow,a.m).m;return null}
+    const a=this.aim;if(a.thru?inp.thruH:inp.passH){a.t+=dt;if(a.t>=.18)a.pow=clamp((a.t-.18)/.95,0,1);const r=this.aimPass(this.ctrl,inp,a.thru,a.pow,a.m,a.up);if(!r.thru)a.up=r.m===a.m||a.up===undefined?!!r.loft:undefined;a.m=r.m;return null}
     this.aim=null;return a},
-  aimPass(p,inp,thru,pow=null,keep){ // keep = เป้าที่เล็งอยู่ ให้แต้มเพิ่มเพื่อไม่ให้เส้นกระโดดไปมา
+  aimPass(p,inp,thru,pow=null,keep,up){ // keep = เป้าที่เล็งอยู่ ให้แต้มเพิ่มเพื่อไม่ให้เส้นกระโดดไปมา
     const [ax,ay]=this.aimDir(p,inp);let b=null,bs=-9;
-    for(const m of this.mates(p)){const d=dist(p,m);if(d<2||d>50)continue;const c=((m.x-p.x)*ax+(m.y-p.y)*ay)/d;if(c<.6)continue;const s=c*3.2-d*.03-(m.gk?.8:0)+(thru&&m.slot[1]>.5?.3:0)+(m===keep?.3:0);if(s>bs){bs=s;b=m}}
+    for(const m of this.mates(p)){const d=dist(p,m);if(d<2||d>50)continue;const c=((m.x-p.x)*ax+(m.y-p.y)*ay)/d;if(c<.34)continue;const f=this.passScore(p,m,true),s=-Math.acos(Math.min(1,c))*2-d*.025+(f?clamp(f.safe,-1,4)*.16:-.3)-(m.gk?.8:0)+(thru&&m.slot[1]>.5?.3:0)+(m===keep?.35:0);if(s>bs){bs=s;b=m}}
     if(!b){const v=pow===null?15:6+pow*20;return{m:null,a:Math.atan2(ay,ax),v,vz:0,D:Math.max(3,(v-6.5)/.64),best:null,sd:0}}
-    if(thru&&!b.gk)return this.thruPlan(p,b,pow);
-    const s=this.passScore(p,b,true);return this.passPlan(p,b,this.r&&this.r.type==='corner'&&this.taker===p&&this.b.owner!==p?true:!!(s&&s.loft),undefined,pow)},
-  humanPass(p,inp,thru,pow,keep){this.doPass(p,this.aimPass(p,inp,thru,pow,keep))},
+    if(thru&&!b.gk)return this.thruPlan(p,b,pow,.4);
+    if(up!==undefined&&b===keep)return this.passHelp(p,b,up,pow); // กดค้างอยู่ ไม่สลับลูกเรียดกับลูกโด่งไปมา
+    const s=this.passScore(p,b,true);return this.passHelp(p,b,this.r&&this.r.type==='corner'&&this.taker===p&&this.b.owner!==p?true:!!(s&&s.loft)||(dist(p,b)>11&&this.lane(p,b)<.8),pow)},
+  humanPass(p,inp,thru,pow,keep,up){this.doPass(p,this.aimPass(p,inp,thru,pow,keep,up))},
   aimShot(p,inp,c){
     const d=Math.abs(this.goalX(p.t)-p.x),[ax,ay]=this.aimDir(p,inp);
     if(d<42&&(ax*this.dir[p.t]>-.35)){const L=Math.hypot(inp.mx,inp.my),pow=clamp(.32+c*.68,0,1),y=L>.2?clamp(ay*1.1,-.8,.8):this.side;return{...this.shotPlan(p,pow,y),pow,ay:y}}
@@ -119,6 +133,6 @@ Object.assign(Match.prototype,{
   preview(){
     const p=this.ctrl,I=this.inp;if(!I||!this.hasBall(p)||(this.phase!=='play'&&this.phase!=='set'))return null;let r=null,pow=0;
     if(this.charge>0){if(this.phase==='set'&&this.r.type==='throw')return null;pow=this.charge;r=this.aimShot(p,I,pow)}
-    else if(this.aim&&this.aim.pow!==null){pow=this.aim.pow;r=this.aimPass(p,I,this.aim.thru,pow,this.aim.m)}
+    else if(this.aim&&this.aim.pow!==null){pow=this.aim.pow;r=this.aimPass(p,I,this.aim.thru,pow,this.aim.m,this.aim.up)}
     if(!r)return null;r.bar=pow;r.wide=this.ai(p).acc*(this.near(p)<2?1.3:1);return r}
 });

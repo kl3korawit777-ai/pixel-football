@@ -3,7 +3,7 @@
 const DRILL_SEC=60;
 // คู่ซ้อมในด่านมีค่าพลังคงที่ แต้มและดาวจึงเทียบกันได้ไม่ว่าจะอยู่ทีมไหนหรือตั้งความยากเท่าไร
 const DRILL_ST={pac:70,sho:72,pas:72,dri:68,def:66,phy:68,gk:66};
-const TUT=['move','sprint','pass','thru','shoot','defend','air'],TUTSUB={pass:['tap','hold'],defend:['tackle','slide','call']};
+const TUT=['move','sprint','pass','thru','shoot','defend','air'],TUTSUB={pass:['tap','hold'],defend:['tackle','slide','second','call']};
 class Train extends Match{
   constructor(o){
     super(Train.prep(o));
@@ -82,8 +82,9 @@ class Train extends Match{
     if((this.drill||this.mode==='tut')&&!(this.b.shot&&this.b.shot.t!==p.t)){this.home(p);return} // ในด่านไม่วิ่งออกมาตัดบอล
     super.keeper(p,dt)}
   // หน้าที่ของคู่ซ้อม (job) ไม่มีหน้าที่ = AI ปกติ
+  canSecond(p){return !this.drill&&!(this.mode==='tut'&&this.tut.sub!=='second')&&super.canSecond(p)}
   brain(p,dt){
-    const j=p.job,b=this.b,me=this.me;if(!j||p===me||(!b.owner&&b.to===p))return super.brain(p,dt);
+    const j=p.job,b=this.b,me=this.me;if(!j||p===me||p===this.sec||(!b.owner&&b.to===p))return super.brain(p,dt);
     p.sprint=false;p.tx=p.x;p.ty=p.y;
     if(j.k==='hold'){if(b.owner!==p){p.tx=j.x+(j.r?Math.cos(this.t*.9+p.seed)*j.r:0);p.ty=j.y+(j.r?Math.sin(this.t*1.1+p.seed)*j.r:0);p.sprint=dist(p,{x:p.tx,y:p.ty})>4}}
     else if(j.k==='call'){if(b.owner===p){if(this.callT>0){this.callT=0;this.pass(p,me)}else this.face(p,me.x,me.y)}}
@@ -105,14 +106,14 @@ class Train extends Match{
   contact(){if(!this.nob)super.contact()}
   ev(k,d){if(this.live){const f=this['e_'+this.kind];if(f)f.call(this,k,d||{})}}
   gain(p,hands){super.gain(p,hands);if(this.live){const f=this['g_'+this.kind];if(f)f.call(this,p,hands)}}
-  humanPass(p,inp,thru,pow,keep){this.hp={thru:!!thru,pow};super.humanPass(p,inp,thru,pow,keep)}
+  humanPass(p,inp,thru,pow,keep,up){this.hp={thru:!!thru,pow};super.humanPass(p,inp,thru,pow,keep,up)}
   doPass(p,r){const me=p===this.me;if(me)this.lp={m:r.m,a:r.a,x:p.x,y:p.y};super.doPass(p,r);if(me&&this.live&&this.mode==='tut')this.p_tut(r)}
   strike(p,...a){super.strike(p,...a);if(this.live){if(p===this.me)this.shT=.001;const s=this.b.shot;if(this.mode==='set'&&this.setp.type==='corner'&&p.t===0&&p!==this.me&&s.on)this.setOk('ยิงตรงกรอบ!')}}
   tackle(p,slide){
     if(p!==this.me)return super.tackle(p,slide);const n=p.s.tk,f=this.stat[0].fo,a=p.act;super.tackle(p,slide);if(!this.live)return;
     const win=p.s.tk>n,foul=this.stat[0].fo>f;
     if(this.kind==='def'){if(win)this.end(3,'แย่งได้!');else if(slide&&a!=='slide'&&p.act==='slide'&&!foul)this.pt(-1,'สไลด์พลาด')}
-    else if(this.mode==='tut'&&this.tut.id==='defend'&&win){if((this.tut.sub==='slide')===!!slide&&this.tut.sub!=='call')this.stepOk();else{this.on('msg',slide?'คราวนี้ใช้ปุ่มแย่ง':'คราวนี้ใช้ปุ่มสไลด์');this.done(.8)}}}
+    else if(this.mode==='tut'&&this.tut.id==='defend'&&win){if((this.tut.sub==='slide')===!!slide&&(this.tut.sub==='tackle'||slide))this.stepOk();else{this.on('msg',this.tut.sub==='second'?'คราวนี้กดปุ่มแนวรับที่ 2 ค้าง':slide?'คราวนี้ใช้ปุ่มแย่ง':'คราวนี้ใช้ปุ่มสไลด์');this.done(.8)}}}
   // ฟาวล์ในสนามซ้อม: เป่าแล้วเริ่มใหม่ ไม่มีใบ
   foul(p,o){
     this.stat[p.t].fo++;o.act='down';o.actT=.9;const b=this.b;b.owner=null;b.vx=b.vy=0;this.on('whistle',{});if(!this.live){this.kill();return}
@@ -241,7 +242,7 @@ class Train extends Match{
     else if(id==='defend'){
       if(p.x<30||p.x>75||p.y<16||p.y>52)this.put(p,52,34);p.act='';
       if(T.sub==='call'){const m=this.A[0];this.use(m);this.put(m,p.x+13,clamp(p.y+rand(-6,6),12,56),{k:'call'});this.face(m,p.x,p.y);this.hold(m);this.marks=[{k:'mate',p:m,on:true}]}
-      else{const e=this.B[0];e.st={...e.st,dri:20,phy:40};this.use(e);this.put(e,p.x+7,clamp(p.y+rand(-3,3),10,58),{k:'stroll'});this.face(e,p.x,p.y);this.hold(e,.3);this.marks=[{k:'mate',p:e,on:true}]}}
+      else{const e=this.B[0],two=T.sub==='second',m=this.A[0];e.st={...e.st,dri:20,phy:40};this.use(e,two?m:null);this.put(e,p.x+(two?12:7),clamp(p.y+rand(-3,3),10,58),{k:'stroll'});if(two){const x=e.x+rand(3,6),y=clamp(e.y+rand(-8,8),8,60);this.put(m,x,y,{k:'hold',x,y});this.face(m,e.x,e.y)}this.face(e,p.x,p.y);this.hold(e,.3);this.marks=[{k:'mate',p:e,on:true}]}}
     else this.cross(false)}
   t_tut(dt){
     const p=this.me,b=this.b,o=b.owner,id=this.tut.id,z=this.marks[0];
@@ -251,6 +252,7 @@ class Train extends Match{
     if(o||b.kid!==this.kd){this.kd=b.kid;this.kt=0}else this.kt+=dt;if(this.slow>1.5||this.kt>4)return this.done(.3);
     if(id==='pass'||id==='thru'){if(o&&o!==p)this.done(.4)}
     else if(id==='shoot'){if(o&&o!==p)this.done(.5)}
+    else if(this.tut.sub==='second'){this.sp=this.sec?this.sp+dt:0;if(this.sp>1.2||(this.sp>.3&&o&&o.t===0))this.stepOk(1);else if(o&&o.t===0)this.done(.5)}
     else if(this.tut.sub!=='call'){if(o===p)this.done(.5)}
     else if(o===p||Math.hypot(p.x-b.x,p.y-b.y)>45)this.done(.3)}
   p_tut(r){

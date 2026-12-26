@@ -85,6 +85,7 @@ const PART={
         else if(U.id==='move'){to(m.marks[0].x,m.marks[0].y)}else if(U.id==='sprint'){to(m.marks[0].x,m.marks[0].y);g.sprint=r%2===0||n>900}
         else if(U.id==='pass'||U.id==='thru'){to(m.tm.x,m.tm.y,.5);if(own&&m.age>.4){const k=U.id,hd=U.sub==='hold'||(k==='thru'&&r%2);if(!h){g[k]=true;g[k+'H']=hd;h=1}else if(++h>30){g[k+'H']=false;if(h>40)h=0}}}
         else if(U.id==='shoot'){to(105,34,.5);if(own&&m.age>.3){h++;g.shoot=h<20;if(h>30)h=0}}
+        else if(U.sub==='second'){g=I({shoot:m.age>.3})}
         else if(U.sub==='call'){g=I();if(m.age>.3&&h++%30===0)R()<.5?g.pass=true:g.shoot=true}
         else if(U.id==='defend'){const o=b.owner||b;to(o.x,o.y);if(Math.hypot(b.x-p.x,b.y-p.y)<1.4&&p.tk<=0)U.sub==='slide'?g.thru=true:g.pass=true}
         else{g.mx=.7;g.my=.3;const t=(p.y-b.y)/b.vy;g.shoot=!b.owner&&b.kind==='pass'&&t>.05&&t<.22}
