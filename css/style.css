@@ -195,3 +195,7 @@ aside .stage img.h,.ros .stage img.h{width:96px;height:96px}aside .stage img.f,.
 .cev{display:grid;gap:5px;font-size:14px}.cev p{margin:0;line-height:1.3;border-left:5px solid var(--line);padding-left:7px}.cev .nt{border-color:#4aa3df}.cev .tr{border-color:var(--sun)}.cev .m{border-color:var(--ink)}.cev .w{border-color:#2f7d32}.cev .l{border-color:#b3261a}.cev .h{border-color:#18b28b}
 .short .cal>div{min-height:34px;font-size:12px;padding:0 2px}.short .cal img{width:15px;height:17px}.short .cal small{font-size:11px;line-height:1}.short .cev{font-size:13px}.short .calw{gap:8px}.short .on .calw,.slim .calw{grid-template-columns:minmax(0,1fr)}
 .short .when br{display:none}.short .when{margin:0}.short .when+.vs{margin:0}
+/* ทักษะประจำตัว */
+.sk.own{background:#6b35b0;color:#fff}#sks .sk.own.on{background:var(--red)}
+.trs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.trs button{display:grid;gap:4px;align-content:start;text-align:left;padding:10px;line-height:1.35}.trs button[aria-pressed=true]{background:#6b35b0;color:#fff}.trs button[aria-pressed=true] small{color:#fff}
+.trr{align-items:start}.trr .g{display:grid;gap:4px;justify-items:start}.trp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.trp i{width:110px;height:12px;background:var(--line);border:2px solid var(--ink)}.trp i b{display:block;height:100%;background:#6b35b0}

@@ -15,7 +15,7 @@ class Train extends Match{
     this.A=pl.filter(p=>p.t===0&&!p.gk&&p!==me).sort((a,c)=>c.slot[1]-a.slot[1]);while(this.A.length<10){const u=new Set(this.all.map(p=>p.ref)),q=this.bench[0].find(x=>!u.has(x)&&x.pos!=='GK')||genPlayer('CM',68);this.A.push(this.mk(q,0,['CM',.5,.5],5))} // เพื่อนคนที่ 10 มาจากม้านั่ง
     this.B=pl.filter(p=>p.t===1&&!p.gk).sort((a,c)=>a.slot[1]-c.slot[1]);
     this.KA=pl.find(p=>p.t===0&&p.gk&&p!==me)||null;this.KB=pl.find(p=>p.t===1&&p.gk);
-    if(this.drill)for(const p of pl)if(p!==me){p.st={...DRILL_ST};p.ref={...p.ref,st:p.st}}
+    if(this.drill)this.boss=[null,null];if(this.drill)for(const p of pl)if(p!==me){p.tt=[];p.st={...DRILL_ST};p.ref={...p.ref,st:p.st}}
     this.ready=true;this.first1=true;this.setup();this.up=true; // ก่อนหน้านี้ไม่ส่งเหตุการณ์ เพราะหน้าจอยังไม่ได้รับตัวแปร m
   }
   // ด่านผู้รักษาประตูมีเฉพาะ GK ถ้าคนอื่นหลุดเข้ามาให้เป็นด่านรับแทน

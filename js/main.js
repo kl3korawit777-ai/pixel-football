@@ -26,13 +26,13 @@ function stopMatch(){document.body.classList.remove('scene');G=null;TrainUI.leav
 function demo(){const t=teamsAll(),a=pick(t);let b=pick(t);while(b===a)b=pick(t);G={kind:'demo',m:new Match({teams:[a,b],mins:6,hurt:false,on(){}}),side:0};Draw.key=''}
 function say(x,t=1.6,sub=''){$('msg').innerHTML=esc(x)+(sub?`<small>${esc(sub)}</small>`:'');msgT=t}
 const fresh=()=>{const f=Car.takeFresh();if(f.length)Snd.up();return f.length?`<p class="note">${f.join('<br>')}</p>`:''};
-const AIRN={header:'โหม่ง',volley:'วอลเลย์',bicycle:'จักรยานอากาศ'};
+const AIRN={header:'โหม่ง',volley:'วอลเลย์',bicycle:'จักรยานอากาศ',curl:'ปั่นโค้ง',triv:'ไซด์ก้อย'};
 function onEv(k,d){
   if(!G||!G.m)return;if(G.grab&&(k==='style'||k==='advise')){if(k==='advise'){G.adv=d.k;G.notes.push('แนะนำให้ใช้สไตล์'+STYLES[d.k].n+' เปลี่ยนได้ในเมนูหยุดเกม')}else G.notes.push(G.m.teams[d.t].short+' เปลี่ยนเป็น'+STYLES[d.k].n);return}
   if(G.kind==='train'&&TrainUI.ev(k,d))return;
   if(k==='kick')Snd.kick(d.v);else if(k==='burst'){Snd.tone(300,.25,'sawtooth',.03,0,900)}else if(k==='msg')say(d);else if(k==='aerial'){if(d.p===G.m.ctrl||(d.s==='bicycle'&&G.kind!=='demo'))say(AIRN[d.s]+'!',1)}else if(k==='whistle')Snd.whistle(d.end===2?3:d.end?2:1);
-  else if(k==='goal'){Snd.goal();say(d.own?'เข้าประตูตัวเอง!':'ประตู!!!',2.6,d.p.ref.name+(d.a?' (ส่งโดย '+d.a.ref.name+')':''))}
-  else if(k==='save')say('เซฟ!',.9);else if(k==='post'){say('ชนเสา!',1);Snd.tone(320,.3,'triangle',.12)}
+  else if(k==='goal'){Snd.goal();say(d.own?'เข้าประตูตัวเอง!':d.bend?TRAITS[d.bend].n+' ประตู!!!':'ประตู!!!',2.6,d.p.ref.name+(d.a?' (ส่งโดย '+d.a.ref.name+')':''))}
+  else if(k==='save')say(d.sup?'ซุปเปอร์เซฟ!':'เซฟ!',d.sup?1.5:.9,d.sup?d.p.ref.name:'');else if(k==='trait'){if(d.p===G.m.ctrl)say(TRAITS[d.k].n+'!',.9)}else if(k==='post'){say('ชนเสา!',1);Snd.tone(320,.3,'triangle',.12)}
   else if(k==='style'){if(G.kind!=='demo')say('โค้ช'+d.c.name,2,G.m.teams[d.t].short+' เปลี่ยนเป็น'+STYLES[d.k].n)}else if(k==='advise'){G.adv=d.k;say('โค้ชแนะนำ: '+STYLES[d.k].n,2.6,'เปลี่ยนได้ในเมนูหยุดเกม')}
   else if(k==='half'){const go=()=>{say('ครึ่งหลัง สลับแดน',1.8);Snd.whistle()};if(G.kind==='demo'||G.fast)return;G.notes=[];G.talk='';G.grab=1;G.m.coachReview();G.grab=0;playScene('half',go)}else if(k==='sub')say('เปลี่ยนตัว',1.4,d.n+' แทน '+d.o);else if(k==='hurt'){if(G.kind!=='demo'){Snd.tone(220,.25,'triangle',.08);say(d.msg||'บาดเจ็บ!',2.4,d.p.ref.name+' '+d.h.n+(d.h.h?' ต้องเปลี่ยนตัวออก':' เล่นต่อได้'));hud(true)}}else if(k==='call')Snd.tone(880,.08);else if(k==='second')Snd.tone(520,.08);
   else if(k==='sentoff'){const g=G;setTimeout(()=>{if(G===g&&!g.done){if(g.scene)endScene();closeModal();paused=false;g.fast=1;g.m.runOut();endMatch()}},d&&d.hurt?2600:1600)}
@@ -40,8 +40,8 @@ function onEv(k,d){
 let hudT=0;function hud(force){
   const m=G.m;if(G.mode==='tut'&&TrainUI.pos)TrainUI.dock();if(!force&&(hudT-=1)>0)return;hudT=8;const tr=G.kind==='train';if(tr)TrainUI.hud();const c=Math.floor(m.clock),lim=m.half===1?45:90,T=c>lim?lim+'+'+(c-lim):c+"'",k=m.kits;
   if(!tr)$('score').innerHTML=`<i style="background:${esc(k[0].c1)}"></i><span>${esc(m.teams[0].short)}</span><span class="n">${m.score[0]}-${m.score[1]}</span><span>${esc(m.teams[1].short)}</span><i style="background:${esc(k[1].c1)}"></i><span class="t">${T}</span>`;
-  const p=m.ctrl,id=p?p.ref.id+(p.cap?'c':'')+(p.inj?'i':''):'';if($('me').dataset.id!==id){$('me').dataset.id=id;$('me').innerHTML=p?`<img src="${portraitURL(p.ref,Draw.kitOf(m,p))}" alt=""><div><span>${esc(p.ref.name)}${capTag(p.cap)}${injTag(p)}</span><i><b></b></i><small></small></div><span id="sks">${capTag(p.cap)}${injTag(p)}${skillsOf(p.ref).map(([k,l])=>`<em class="sk t${l}" data-k="${k}">${SKILLS[k][1]}</em>`).join('')}</span>`:''}
-  $('me').hidden=!p;if(p){const e=$('me').querySelector('[data-k=pac]');if(e){e.classList.toggle('on',p.burst>0);e.textContent=p.burst>0?SKILLS.pac[1]+' '+Math.ceil(p.burst):SKILLS.pac[1]}$('me').querySelector('i b').style.width=p.sta*100+'%';$('me').querySelector('small').textContent=m.lock&&!tr?'ฟอร์ม '+p.s.rate.toFixed(1):p.slot[0]+' '+ovrAt(p.ref,p.slot[0])}}
+  const p=m.ctrl,id=p?p.ref.id+(p.cap?'c':'')+(p.inj?'i':''):'';if($('me').dataset.id!==id){$('me').dataset.id=id;$('me').innerHTML=p?`<img src="${portraitURL(p.ref,Draw.kitOf(m,p))}" alt=""><div><span>${esc(p.ref.name)}${capTag(p.cap)}${injTag(p)}</span><i><b></b></i><small></small></div><span id="sks">${capTag(p.cap)}${injTag(p)}${p.tt.map(k=>`<em class="sk own" data-tr="${k}">${TRAITS[k].s}</em>`).join('')}${skillsOf(p.ref).map(([k,l])=>`<em class="sk t${l}" data-k="${k}">${SKILLS[k][1]}</em>`).join('')}</span>`:''}
+  $('me').hidden=!p;if(p){if(p.tt.length){const v=m.human>=0?m.preview():null,q=v&&v.bend;$('me').querySelectorAll('[data-tr]').forEach(e=>e.classList.toggle('on',!!q&&e.dataset.tr===(q.k||'triv')))}const e=$('me').querySelector('[data-k=pac]');if(e){e.classList.toggle('on',p.burst>0);e.textContent=p.burst>0?SKILLS.pac[1]+' '+Math.ceil(p.burst):SKILLS.pac[1]}$('me').querySelector('i b').style.width=p.sta*100+'%';$('me').querySelector('small').textContent=m.lock&&!tr?'ฟอร์ม '+p.s.rate.toFixed(1):p.slot[0]+' '+ovrAt(p.ref,p.slot[0])}}
 // ป้ายปุ่มสัมผัสตามการครองบอล
 let padKey='';function pad(){const m=G.m,p=m.ctrl,own=m.hasBall(p),call=m.canCall(p),k=own?'own':call?'call':m.airReady(p)?'air':m.canSecond(p)?'sec':'def';if(k===padKey)return;padKey=k;$('btns').className=own?'':'def';$('b-ps').textContent=own?'ส่ง':'แย่ง';$('b-th').textContent=own?'ทะลุ':'สไลด์';$('b-sh').innerHTML=own?'ยิง':k==='air'?'ลูกกลาง<br>อากาศ':k==='call'?'ขอบอล':'แนวรับ<br>ที่ 2';$('b-sh').classList.toggle('air',k==='air');$('b-sh').classList.toggle('no',k==='def');$('b-sh').setAttribute('aria-disabled',k==='def')}
 function pauseMenu(){if(!G||G.scene||G.kind==='demo'||G.m.over)return;paused=true;Snd.level(0,.1);if(G.kind==='train')return TrainUI.pause();const car=G.kind!=='quick',m=G.m,t=m.human;UI.mf=pauseMenu;
@@ -73,13 +73,15 @@ function natMatch(play){const C=C_(),a=Car.natTeam(C),b=Car.natOpp(C.nat);if(!pl
 // ---------- คำสั่ง ----------
 function openCreator(a){a.max=Math.max(OVR_MAX,ovr(a.draft));a.back=a.back||{s:UI.scr,a:UI.a};go('creator',a)}
 const rr=()=>render(),chg=f=>{f();saveMain();render()};
-const editP=(p,o)=>({draft:{...clone(p),cel:celOf(p).slice(),...bodyOf(p),look:clone(lookOf(p)),st:clone(p.st)},...o});
+const editP=(p,o)=>({draft:{...clone(p),cel:celOf(p).slice(),tr:traitsOf(p).slice(),...bodyOf(p),look:clone(lookOf(p)),st:clone(p.st)},...o});
 const DO={...TDO,
- skips:()=>skipScene(),sec:k=>{Object.assign(UI.a,{tab:k,sel:null,from:null,club:null,land:null,lp:0,peek:null,ask:0,neg:null,nd:null,nm:'',qc:null,ql:null,cm:0,nday:null});rr()},
+ skips:()=>skipScene(),sec:k=>{Object.assign(UI.a,{tab:k,sel:null,from:null,club:null,land:null,lp:0,peek:null,ask:0,neg:null,nd:null,nm:'',qc:null,ql:null,cm:0,nday:null,tm:''});rr()},
  sub:(k,v)=>{UI.st[k]=v;if(k==='add')UI.a.from=null;rr()},side:()=>{cfg().side=!sideOn();UI.a.peek=null;saveMain();rr()},peek:id=>{UI.a.peek=id;if(!sideOn()){cfg().side=true;saveMain()}rr()},
  msec:k=>{UI.m=k;UI.mf();const b=$('modal').querySelector('[data-do="msec:'+k+'"]');b&&b.focus()},mst:k=>{if(G&&G.m.setStyle(G.side,k)&&G.adv===k)G.adv=null;pauseMenu()},
  cnat:v=>{DR().nat=v;dr()},cpos:v=>IN.cpos(v),cfoot:v=>{DR().foot=v;dr()},
  cel:i=>{const d=DR();i=+i;const j=d.cel.indexOf(i);if(j>=0)d.cel.splice(j,1);else{if(d.cel.length>2)d.cel.shift();d.cel.push(i)}dr()},
+ ctr:k=>{const a=UI.a,d=DR(),n=a.mode==='career'?1:TRAIT_MAX,i=d.tr.indexOf(k);if(i>=0)d.tr.splice(i,1);else if(traitOk(k,d.pos)){if(d.tr.length>=n)d.tr.shift();d.tr.push(k)}dr()},
+ ctu:k=>{UI.a.tm=Car.useTrait(C_(),k);saveC();rr()},
  padedit:()=>Pad.open(),padsave:()=>Pad.close(true),padcancel:()=>Pad.close(false),padreset:()=>{Pad.d=Pad.fix(null);Pad.apply();const b=$('padbar');b.querySelector('[data-in=psize]').value=100;b.querySelector('[data-in=pop]').value=86;$('psv').textContent='100%';$('pov').textContent='86%'},
  fs:()=>Scr.toggle().then(ok=>{if(!ok)modal(Scr.help()+(G&&G.kind!=='demo'?btn('กลับ','pause','go'):btn('ตกลง','close','go')))}),
  go:s=>go(s),home:()=>go('home'),close:closeModal,yes:()=>{const f=askFn;closeModal();f&&f()},
@@ -103,7 +105,7 @@ const DO={...TDO,
  pdel:id=>ask('เอานักเตะคนนี้ออกจากทีม?','เอาออก',()=>chg(()=>{const t=teamE();t.players=t.players.filter(p=>p.id!==id);UI.a.sel=null;fixXI(t)})),
  pnew:()=>{const t=teamE();openCreator({draft:newDraft(),mode:'new',title:'สร้างนักเตะเข้าทีม',kit:t.kit,back:{s:'team',a:{id:t.id,tab:'squad'}},save:d=>{const p={...d,id:uid()};S.main.custom.push(clone(p));Car.join(null,t,{...clone(p),id:uid()})}})},
  addfrom:id=>{UI.a.from=id||null;rr()},
- addp:(f,id)=>{const src=f==='m'?S.main.custom.find(p=>p.id===id):byId(teamBy(f),id),t=teamE();if(t.players.length>=26)return toast('ทีมเต็มแล้ว มีได้ไม่เกิน 26 คน');Car.join(null,t,{...clone(src),...bodyOf(src),cel:celOf(src).slice(),look:clone(lookOf(src)),id:uid()});saveMain();rr();toast(esc(src.name)+' เข้าทีมแล้ว')},
+ addp:(f,id)=>{const src=f==='m'?S.main.custom.find(p=>p.id===id):byId(teamBy(f),id),t=teamE();if(t.players.length>=26)return toast('ทีมเต็มแล้ว มีได้ไม่เกิน 26 คน');Car.join(null,t,{...clone(src),...bodyOf(src),cel:celOf(src).slice(),tr:traitsOf(src).slice(),look:clone(lookOf(src)),id:uid()});saveMain();rr();toast(esc(src.name)+' เข้าทีมแล้ว')},
 kpat:d=>chg(()=>{const k=teamE()[UI.st.kit||'kit'];k.pat=LOOKS.pat[cyc(LOOKS.pat.indexOf(k.pat),6,+d)]}),kc:(c,i)=>chg(()=>teamE()[UI.st.kit||'kit'][c]=SWATCH[i]),badge:d=>chg(()=>teamE().badge=cyc(teamE().badge||0,6,+d)),
  treset:()=>ask('คืนค่าทีมนี้เป็นแบบเริ่มต้น?','คืนค่า',()=>chg(()=>{const i=teamsAll().indexOf(teamE());teamsAll()[i]=baseTeams().find(t=>t.id===UI.a.id)})),
  tdel:()=>ask('ลบทีมนี้ถาวร?','ลบทีม',()=>{S.main.teams=teamsAll().filter(t=>t.id!==UI.a.id);saveMain();go('teams')}),
@@ -117,7 +119,7 @@ kpat:d=>chg(()=>{const k=teamE()[UI.st.kit||'kit'];k.pat=LOOKS.pat[cyc(LOOKS.pat
  // ปรับรายค่า: เพิ่มได้ตราบใดที่ OVR ไม่เกิน 90
  pt:(k,s)=>{const d=DR(),o=ovr(d),v=d.st[k];for(const n of[2,1]){d.st[k]=clamp(v+s*n,5,99);if(s<0||ovr(d)<=OVR_MAX||!WEIGHT[d.pos][STATS.findIndex(x=>x[0]===k)])return dr();d.st[k]=v}toast('OVR ตั้งได้ไม่เกิน '+OVR_MAX+(o>OVR_MAX?' นักเตะคนนี้เกินแล้วจากการพัฒนา จึงลดได้อย่างเดียว':''))},
  cback:()=>{const b=UI.a.back;go(b.s,b.a)},
- csave:()=>{const a=UI.a,d=a.draft;if(!d.name.trim()){UI.a.tab='name';rr();return toast('ใส่ชื่อนักเตะก่อน')}if(!okCel(d.cel)){UI.a.tab='cel';rr();return toast('เลือกท่าดีใจให้ครบ 3 ท่าก่อน')}if(ovr(d)>a.max)d.st=fitOvr(d.st,d.pos,OVR_MAX);const o={name:d.name.trim(),num:clamp(+d.num||1,1,99),pos:d.pos,foot:d.foot,age:clamp(Math.round(+d.age)||17,16,45),...bodyOf(d),look:clone(d.look),st:clone(d.st),cel:d.cel.slice()};a.save(o);saveMain();if(!a.noBack)go(a.back.s,a.back.a)},
+ csave:()=>{const a=UI.a,d=a.draft;if(!d.name.trim()){UI.a.tab='name';rr();return toast('ใส่ชื่อนักเตะก่อน')}if(!okCel(d.cel)){UI.a.tab='cel';rr();return toast('เลือกท่าดีใจให้ครบ 3 ท่าก่อน')}if(ovr(d)>a.max)d.st=fitOvr(d.st,d.pos,OVR_MAX);const o={name:d.name.trim(),num:clamp(+d.num||1,1,99),pos:d.pos,foot:d.foot,age:clamp(Math.round(+d.age)||17,16,45),...bodyOf(d),look:clone(d.look),st:clone(d.st),cel:d.cel.slice(),tr:fixTraits(d.tr||[],d.pos,a.mode==='career'?1:TRAIT_MAX)};a.save(o);saveMain();if(!a.noBack)go(a.back.s,a.back.a)},
  // อาชีพ
  cnew:i=>{UI.slot=+i;openCreator({draft:newDraft(),mode:'career',title:'สร้างนักเตะของคุณ',ok:'ไปเลือกสโมสร',noBack:1,save:d=>{UI.newP=d;go('club',{})}})},
  cpick:i=>{UI.slot=+i;go('club',{pick:1})},
@@ -152,7 +154,7 @@ function dr(){if(UI.a.keep){S.main.draft=DR();saveMain()}render()}
 // รูปร่างและอายุของนักเตะใหม่เลื่อนรูปแบบค่าพลัง แล้วดึง OVR กลับมาเท่าเดิม
 function reshape(d,f){if(!d.fresh)return f();const a=shapeFx(d),o=Math.min(OVR_MAX,ovr(d));f();const b=shapeFx(d);for(const[k]of STATS)d.st[k]=clamp(d.st[k]+b[k]-a[k],5,99);d.st=fitOvr(d.st,d.pos,o)}
 const rngIn=(k,o,u)=>v=>{const d=DR();reshape(d,()=>d[k]=+v);$(o).textContent=v+' '+u;const x=$('cfx');if(x)x.textContent=fxText(d)};
-const IN={cht:rngIn('h','chto','ซม.'),cwt:rngIn('w','cwto','กก.'),cage:rngIn('age','cageo','ปี'),covr:v=>{const d=DR();UI.a.snap=UI.a.snap||clone(d.st);d.st=fitOvr(UI.a.snap,d.pos,+v);$('covro').textContent=v},psize:v=>{Pad.d.size=v/100;$('psv').textContent=v+'%';Pad.apply()},pop:v=>{Pad.d.op=v/100;$('pov').textContent=v+'%';Pad.apply()},cname:v=>{DR().name=v;if(UI.a.keep)saveMain()},cnum:v=>DR().num=clamp(parseInt(v)||1,1,99),cpos:v=>{const d=DR();const o=Math.min(OVR_MAX,ovr(d)),g=d.pos==='GK'||v==='GK';d.pos=v;d.st=d.fresh||g?buildSt(d,o):fitOvr(d.st,v,o);dr()},tname:v=>{teamE().name=v.trim()||'ทีมไม่มีชื่อ';saveMain()},tshort:v=>{teamE().short=v.trim().toUpperCase()||'---';saveMain()}};
+const IN={cht:rngIn('h','chto','ซม.'),cwt:rngIn('w','cwto','กก.'),cage:rngIn('age','cageo','ปี'),covr:v=>{const d=DR();UI.a.snap=UI.a.snap||clone(d.st);d.st=fitOvr(UI.a.snap,d.pos,+v);$('covro').textContent=v},psize:v=>{Pad.d.size=v/100;$('psv').textContent=v+'%';Pad.apply()},pop:v=>{Pad.d.op=v/100;$('pov').textContent=v+'%';Pad.apply()},cname:v=>{DR().name=v;if(UI.a.keep)saveMain()},cnum:v=>DR().num=clamp(parseInt(v)||1,1,99),cpos:v=>{const d=DR();const o=Math.min(OVR_MAX,ovr(d)),g=d.pos==='GK'||v==='GK';d.pos=v;d.st=d.fresh||g?buildSt(d,o):fitOvr(d.st,v,o);const T=d.tr||[];d.tr=fixTraits(T,v);dr();const X=T.filter(k=>!d.tr.includes(k));if(X.length)toast(X.map(k=>TRAITS[k].n).join(' และ ')+' ใช้กับตำแหน่ง'+POS[v]+'ไม่ได้ จึงเอาออกให้')},tname:v=>{teamE().name=v.trim()||'ทีมไม่มีชื่อ';saveMain()},tshort:v=>{teamE().short=v.trim().toUpperCase()||'---';saveMain()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;const[f,...a]=b.dataset.do.split(':');Snd.start();Snd.click();const d=b.dataset.do,md=!$('modal').hidden;DO[f](...a);if(!document.contains(b)){const n=(md&&!$('modal').hidden?$('modal'):$('ui')).querySelector(`[data-do="${CSS.escape(d)}"]`);if(n&&!document.activeElement.matches('input,select,#modal *'))n.focus({preventScroll:true})}});
 document.addEventListener('input',e=>{const k=e.target.dataset.in;if(k)IN[k](e.target.value)});
 document.addEventListener('change',e=>{if(['cht','cwt','cage','covr'].includes(e.target.id)){UI.a.snap=null;dr();return}if(e.target.id!=='imp')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{Save.importText(t);render();toast('นำเข้าเซฟเรียบร้อย')}).catch(()=>toast('ไฟล์นี้ไม่ใช่เซฟของเกมนี้'))});

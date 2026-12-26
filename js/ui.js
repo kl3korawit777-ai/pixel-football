@@ -7,6 +7,9 @@ const btn=(t,d,c='',x='')=>`<button class="${c}" data-do="${d}" ${x}>${t}</butto
 const diffSeg=()=>`<div class="seg" role="group" aria-label="ระดับความยาก">${DIFF.map((d,i)=>btn(d.name,'diff:'+i,'',`aria-pressed="${cfg().diff===i}"`)).join('')}</div>`;
 const statBars=p=>`<div class="st">${STATS.filter(([k])=>k!=='gk'||p.pos==='GK').map(([k,n])=>`<div><span>${k==='gk'?'รักษาประตู':n}</span><i><b style="width:${+p.st[k]}%;${p.st[k]>=80?'background:#c4281d':p.st[k]>=70?'background:#1f5fd0':''}"></b></i><span>${+p.st[k]}</span></div>`).join('')}</div>`;
 const skTag=(k,l,t)=>`<em class="sk t${l}">${t||SKILLS[k][0]+' '+TIER[l]}</em>`;
+// ทักษะประจำตัว สีเดียว ไม่มีระดับ
+const trTag=(k,short)=>`<em class="sk own">${short?TRAITS[k].s:TRAITS[k].n}</em>`;
+const trBox=p=>{const l=traitsOf(p);return`<div class="skl"><b>ทักษะประจำตัว</b>${l.length?l.map(k=>`<p>${trTag(k)}<span>${TRAITS[k].d}</span></p>`).join(''):'<span class="mut">ไม่มี</span>'}</div>`};
 // ทักษะที่มี และเป้าหมายถัดไปที่ใกล้ที่สุด
 function skillBox(p,next=2){const has=skillsOf(p),up=STATS.map(([k,n])=>[k,n,skillLv(p,k)]).filter(([k,,l])=>l<2&&(k!=='gk'||p.pos==='GK')).sort((a,b)=>(SKILL_AT[a[2]]-p.st[a[0]])-(SKILL_AT[b[2]]-p.st[b[0]])).slice(0,next);
   return`<div class="skl"><b>ทักษะพิเศษ</b>${has.length?has.map(([k,l])=>`<p>${skTag(k,l)}<span>${SKILLS[k][1+l]}</span></p>`).join(''):'<span class="mut">ยังไม่มี ค่าพลังถึง 75 จะได้ทักษะสีเงิน</span>'}${up.map(([k,n,l])=>`<span class="mut">${n} ถึง ${SKILL_AT[l]} ได้ ${SKILLS[k][0]} สี${TIER[l+1]} (ขาดอีก ${SKILL_AT[l]-p.st[k]})</span>`).join('')}</div>`}
@@ -19,7 +22,7 @@ const coachRow=(c,kit,x='')=>`<div class="pl"><img src="${portraitURL({id:c.id},
 const styleGrid=(cur,d,fit,x='')=>`<div class="acts">${STYLE_KEYS.map(k=>btn(`${STYLES[k].n}${fit===k?' ★':''}<small>${STYLES[k].d}</small>`,d+':'+k,'',`aria-pressed="${cur===k}" ${x}`)).join('')}</div>`;
 const fitText=t=>coachFit(t)?'โค้ชได้ใช้สไตล์ที่ถนัด ทีมคิดเร็วและแม่นขึ้น':'ไม่ใช่สไตล์ที่โค้ชถนัด จึงไม่ได้โบนัส';
 const injTag=p=>p.inj?`<em class="injt${p.inj>1?' hv':''}">เจ็บ</em>`:'';
-const plRow=(p,kit,x='',d='',on='',cap=false)=>`<${d?'button':'div'} class="pl ${on}" ${d?`data-do="${d}"`:''}><img src="${portraitURL(p,kit)}" alt="">${ovrTag(ovr(p))}<span class="g"><b>${esc(p.name)}${capTag(cap)}</b><span class="mut">${flag(p)} ${POS[p.pos]}, อายุ ${+p.age}</span>${skillsOf(p).length?`<br>${skillsOf(p).map(([k,l])=>skTag(k,l,SKILLS[k][1])).join('')}`:''}</span>${x}</${d?'button':'div'}>`;
+const plRow=(p,kit,x='',d='',on='',cap=false)=>`<${d?'button':'div'} class="pl ${on}" ${d?`data-do="${d}"`:''}><img src="${portraitURL(p,kit)}" alt="">${ovrTag(ovr(p))}<span class="g"><b>${esc(p.name)}${capTag(cap)}</b><span class="mut">${flag(p)} ${POS[p.pos]}, อายุ ${+p.age}</span>${skillsOf(p).length||traitsOf(p).length?`<br>${traitsOf(p).map(k=>trTag(k,1)).join('')}${skillsOf(p).map(([k,l])=>skTag(k,l,SKILLS[k][1])).join('')}`:''}</span>${x}</${d?'button':'div'}>`;
 const teamBtn=(t,d,on)=>btn(`<img src="${badgeURL(t)}" alt=""><span class="g">${esc(t.name)}<br><span class="mut">${t.div?'ดิวิชัน '+ +t.div:'ทีมของฉัน'}</span></span>${ovrTag(teamOvr(t))}`,d,'team',on===undefined?'':`aria-pressed="${on}"`);
 function modal(h,wide){const m=$('modal'),K={};m.querySelectorAll('[data-keep]').forEach(e=>K[e.dataset.keep]=e.scrollTop);m.className=wide==='dl'?'dl':wide?'wide':'';m.innerHTML=`<div class="box" role="dialog" aria-modal="true">${h}</div>`;m.hidden=false;m.querySelectorAll('[data-keep]').forEach(e=>e.scrollTop=K[e.dataset.keep]||0);const b=m.querySelector('footer .go')||m.querySelector('button');if(b)b.focus()}
 const closeModal=()=>{$('modal').hidden=true;$('modal').innerHTML=''};
@@ -28,9 +31,9 @@ const toast=t=>modal(`<p>${t}</p>${btn('ตกลง','close','go')}`);
 function go(s,a={}){UI.scr=s;UI.a=a;closeModal();render();$('ui').scrollTop=0}
 function render(){const y=$('ui').scrollTop,K={};document.querySelectorAll('#ui [data-keep]').forEach(e=>K[e.dataset.keep]=e.scrollTop);document.body.classList.toggle('home',UI.scr==='home');$('ui').innerHTML=SCR[UI.scr]();$('ui').scrollTop=y;document.querySelectorAll('#ui [data-keep]').forEach(e=>e.scrollTop=K[e.dataset.keep]||0);const c=document.querySelector('#who');if(c)c.scrollIntoView({block:'nearest'})}
 // ร่างนักเตะใหม่ (fresh) รูปร่างและอายุยังเปลี่ยนรูปแบบค่าพลังได้ ส่วนนักเตะเดิมแก้แล้วค่าพลังไม่เปลี่ยนเอง
-const newDraft=()=>{const d={name:'',num:10,pos:'ST',foot:'R',age:17,nat:'TH',h:178,w:72,look:randLook(),cel:randCel(),fresh:true};d.st=buildSt(d,65);return d};
+const newDraft=()=>{const d={name:'',num:10,pos:'ST',foot:'R',age:17,nat:'TH',h:178,w:72,look:randLook(),cel:randCel(),tr:[],fresh:true};d.st=buildSt(d,65);return d};
 // ร่างที่ค้างในเซฟเก่าใช้ระบบแต้ม แปลงเป็นค่าพลังตรง ๆ
-function fixDraft(d){if(!d)return newDraft();if(!d.st){const st={};STATS.forEach(([k])=>st[k]=(k==='gk'?(d.pos==='GK'?40:8):40)+((d.add||{})[k]||0));d.fresh=true;d.st=fitOvr(st,d.pos,clamp(ovrAt({st},d.pos),OVR_MIN,OVR_MAX));delete d.add;delete d.lv}if(!okCel(d.cel))d.cel=randCel();return d}
+function fixDraft(d){if(!d)return newDraft();if(!d.st){const st={};STATS.forEach(([k])=>st[k]=(k==='gk'?(d.pos==='GK'?40:8):40)+((d.add||{})[k]||0));d.fresh=true;d.st=fitOvr(st,d.pos,clamp(ovrAt({st},d.pos),OVR_MIN,OVR_MAX));delete d.add;delete d.lv}if(!okCel(d.cel))d.cel=randCel();d.tr=fixTraits(d.tr||[],d.pos);return d}
 const fxText=d=>{const f=shapeFx(d),r=STATS.map(([k,n])=>[k==='gk'?'รักษาประตู':n,f[k]]).filter(x=>x[1]);return(r.length?r.map(x=>`${x[0]} ${x[1]>0?'+':'−'}${Math.abs(x[1])}`).join(', '):'รูปร่างกลาง ๆ ไม่บวกไม่ลบ')+' โดย OVR คงเดิม'};
 const DR=()=>UI.a.draft;
 const stepper=(label,key,val)=>`<div class="pick"><span>${label}</span>${btn('‹','lk:'+key+':-1','',`aria-label="${label} ก่อนหน้า"`)}<output>${val}</output>${btn('›','lk:'+key+':1','',`aria-label="${label} ถัดไป"`)}</div>`;
@@ -54,7 +57,7 @@ function shell({title,back='home',items,cur,body,foot='',side=null,x='',cls=''})
 // รายละเอียดนักเตะ ดูทีละเรื่อง ใช้ทั้งในแผงพับและหน้านักเตะของฉัน
 function playerCard({p,kit,team='',more='',num=true}){
   const L=lookOf(p),k=kit||L.shirt,[s,seg]=subOf('card',[['info','ข้อมูล'],['st','ค่าพลัง'],['sk','ทักษะ']]);
-  return seg+(s==='info'?`<div class="stage"><img class="h" src="${portraitURL(p,k)}" alt="ใบหน้า"><img class="f" src="${bodyURL(L,k)}" alt="เต็มตัว"></div><div class="row">${ovrTag(ovr(p))}<b class="f">${esc(p.name)||'ยังไม่มีชื่อ'}</b></div><p class="mut">${num?'#'+ +p.num+' ':''}${POS[p.pos]}, อายุ ${+p.age}<br>${bodyLine(p)}${team?'<br>'+team:''}</p>${more}`:s==='st'?statBars(p):skillBox(p))}
+  return seg+(s==='info'?`<div class="stage"><img class="h" src="${portraitURL(p,k)}" alt="ใบหน้า"><img class="f" src="${bodyURL(L,k)}" alt="เต็มตัว"></div><div class="row">${ovrTag(ovr(p))}<b class="f">${esc(p.name)||'ยังไม่มีชื่อ'}</b></div><p class="mut">${num?'#'+ +p.num+' ':''}${POS[p.pos]}, อายุ ${+p.age}<br>${bodyLine(p)}${team?'<br>'+team:''}</p>${more}`:s==='st'?statBars(p):trBox(p)+skillBox(p))}
 // กล่องระหว่างเกม ใช้โครงเดียวกันแบบย่อ
 function dlg({title,items,cur,body,foot}){return`<div class="dlg"><h2>${title}</h2>${navHTML(items,cur,'msec')}<section class="pane" data-keep="m-${cur}">${body}</section><footer>${foot}</footer></div>`}
 const DIVS=[[1,'ดิวิชัน 1'],[2,'ดิวิชัน 2'],[0,'ทีมของฉัน']],inDiv=d=>teamsAll().filter(t=>(+t.div||0)===+d).sort((a,b)=>teamOvr(b)-teamOvr(a));
@@ -76,7 +79,7 @@ settings(){
   const B={game:()=>`<h2>ระดับความยาก</h2>${diffSeg()}<h2>เวลาแข่งจริงต่อนัด</h2>${minsSeg()}<h2>กติกา</h2><div class="row">${tog('ล้ำหน้า','offside')}</div>`,
    screen:()=>`<h2>เสียงและหน้าจอ</h2><div class="row">${tog('เสียง','sound')}${fsBtn()}</div><p class="mut">บนมือถือเกมเป็นแนวนอนเสมอ ถือแนวตั้งอยู่ภาพจะหมุนให้เอง</p>`,
    keys:K,
-   skill:()=>{const[s,seg]=subOf('skill',STATS.map(([k,n])=>[k,n])),k=SKILLS[s];return`${seg}<h2>${k[0]}</h2><p>${skTag(s,1,'เงิน 75')} ${k[2]}</p><p>${skTag(s,2,'ทอง 85')} ${k[3]}</p><p class="mut">ได้เองเมื่อค่าพลังถึงเกณฑ์ ทำงานเองในสนาม ใช้กับทุกคนรวมถึงคู่แข่ง</p>`},
+   skill:()=>{const[s,seg]=subOf('skill',[['own','ประจำตัว'],...STATS.map(([k,n])=>[k,n])]),k=SKILLS[s];if(s==='own')return`${seg}<div class="skl">${TRAIT_K.map(k=>`<p>${trTag(k)}<span>${TRAITS[k].d}</span></p>`).join('')}</div><p class="mut">ไม่ขึ้นกับค่าพลังและไม่มีระดับ มีได้คนละไม่เกิน ${TRAIT_MAX} อย่าง เลือกตอนสร้างนักเตะ และปลดเพิ่มในโหมดอาชีพ</p>`;return`${seg}<h2>${k[0]}</h2><p>${skTag(s,1,'เงิน 75')} ${k[2]}</p><p>${skTag(s,2,'ทอง 85')} ${k[3]}</p><p class="mut">ได้เองเมื่อค่าพลังถึงเกณฑ์ ทำงานเองในสนาม ใช้กับทุกคนรวมถึงคู่แข่ง</p>`},
    save:()=>`<h2>เซฟเกม</h2><p class="mut">${Save.status}</p>${btn('ส่งออกไฟล์เซฟ','export')}<label>นำเข้าไฟล์เซฟ (แทนที่ของเดิม)<input type="file" id="imp" accept=".json,application/json"></label>`};
   return shell({title:'ตั้งค่า',items:I,cur,body:B[cur]()})},
 quick(){
@@ -111,7 +114,7 @@ team(){
 roster(){const c=S.main.custom,I=c.map(p=>[p.id,`${ovrTag(ovr(p))}<span>${esc(p.name)}</span>`]),cur=c.length?secOf(I):'',p=c.find(q=>q.id===cur);
   return shell({title:'นักเตะของฉัน',items:I,cur,x:btn('สร้างนักเตะ','mk','sm go'),cls:'ros',body:p?playerCard({p,kit:null}):'<h2>ยังไม่มีนักเตะที่สร้างเอง</h2><p>สร้างคนแรก แล้วพาไปอยู่ทีมไหนก็ได้ หรือเริ่มเส้นทางอาชีพกับเขา</p>',foot:p?`<span class="g"></span>${btn('ลบ','mdel:'+p.id)}${btn('แก้ไข','medit:'+p.id,'go')}`:''})},
 creator(){
-  const a=UI.a,d=a.draft,L=d.look,free=a.mode!=='look',p=d,O=ovr(d),kit=a.kit||L.shirt,b=bodyOf(d),I=[['name','ชื่อและเบอร์'],['face','ใบหน้า'],['hair','ผมและของแต่ง'],['kit','ชุด'],...(free?[['body','สัญชาติ รูปร่าง'],['pos','ตำแหน่ง'],['pow','ค่าพลัง']]:[]),['cel','ท่าดีใจ']],tab=secOf(I);
+  const a=UI.a,d=a.draft,L=d.look,free=a.mode!=='look',p=d,O=ovr(d),kit=a.kit||L.shirt,b=bodyOf(d),I=[['name','ชื่อและเบอร์'],['face','ใบหน้า'],['hair','ผมและของแต่ง'],['kit','ชุด'],...(free?[['body','สัญชาติ รูปร่าง'],['pos','ตำแหน่ง'],['pow','ค่าพลัง'],['tr','ทักษะประจำตัว']]:[]),['cel','ท่าดีใจ']],tab=secOf(I);
   const foots=`<h2>เท้าถนัด</h2><div class="seg">${[['L','ซ้าย'],['R','ขวา']].map(([k,n])=>btn(n,'cfoot:'+k,'',pressed(d.foot===k))).join('')}</div>`,sw=(n,h)=>`<div><span>${n}</span>${h}</div>`;
   const T={
    name:()=>`<label>ชื่อนักเตะ<input type="text" id="cname" maxlength="24" placeholder="ชื่อ นามสกุล" value="${esc(d.name)}" data-in="cname"></label><label style="max-width:140px">เบอร์เสื้อ<input type="number" id="cnum" min="1" max="99" value="${+d.num}" data-in="cnum"></label>${free?'':foots}`,
@@ -122,6 +125,7 @@ creator(){
    pos:()=>`<h2>ตำแหน่ง</h2><div class="opts">${Object.entries(POS).map(([k,n])=>btn(`<b>${k}</b> ${n}`,'cpos:'+k,'',pressed(d.pos===k))).join('')}</div>${foots}`,
    pow:()=>`<label class="rng ov"><span>OVR</span><input type="range" id="covr" min="${OVR_MIN}" max="${OVR_MAX}" value="${O}" data-in="covr"><output id="covro">${O}</output></label><p class="mut">ตั้งได้ถึง ${OVR_MAX} ทุกตำแหน่ง แล้วปรับรายค่าได้${a.mode==='career'?' ยิ่งเริ่มสูงหรืออายุมาก ยิ่งเหลือให้พัฒนาน้อย':''}</p>
     <div class="st ed">${STATS.filter(([k])=>k!=='gk'||d.pos==='GK').map(([k,n])=>`<div><span>${k==='gk'?'รักษาประตู':n}</span>${btn('−','pt:'+k+':-1','',`aria-label="ลด${n}"`)}<i><b style="width:${+d.st[k]}%"></b></i><span>${+d.st[k]}</span>${btn('+','pt:'+k+':1','',`aria-label="เพิ่ม${n}"`)}</div>`).join('')}</div>`,
+   tr:()=>{const n=a.mode==='career'?1:TRAIT_MAX;return`<p>${n>1?'เลือกได้ไม่เกิน '+n+' อย่าง':'เลือกทักษะแรก 1 อย่าง แล้วปลดเพิ่มจากผลงานในอาชีพ'} <b>เลือกแล้ว ${d.tr.length}/${n}</b></p><div class="trs">${TRAIT_K.filter(k=>traitOk(k,d.pos)).map(k=>btn(`<b>${TRAITS[k].n}</b><small>${TRAITS[k].d}</small>`,'ctr:'+k,'',pressed(d.tr.includes(k)))).join('')}</div><p class="mut">ตัวเลือกเปลี่ยนตามตำแหน่ง${POS[d.pos]} ไม่ขึ้นกับค่าพลัง</p>`},
    cel:()=>`<p>เลือก 3 ท่า ยิงเข้าแล้วเกมสุ่มหนึ่งท่า <b>เลือกแล้ว ${d.cel.length}/3</b></p><div class="cels">${CHEERS.map((n,i)=>btn(`<canvas width="64" height="66" data-cel="${i}"></canvas>${n}`,'cel:'+i,'',pressed(d.cel.includes(i)))).join('')}</div>`};
   // ตอนพับแผง ให้เห็นตัวนักเตะข้างตัวเลือกหน้าตา
   const see=h=>['face','hair','kit'].includes(tab)&&!(sideOn()&&(UI.st.card||'info')==='info')?`<div class="two look"><div class="stage">${tab==='kit'?'':`<img class="h" src="${portraitURL(p,kit)}" alt="">`}<img class="f" src="${bodyURL(L,tab==='kit'&&UI.st.ckit==='own'?L.shirt:kit)}" alt=""></div><div class="g1">${h}</div></div>`:h;
@@ -136,7 +140,7 @@ club(){const a=UI.a,I=LANDS.map(k=>[k,landTag(k)]).concat([['own','ทีมข�
   return shell({title:a.pick?'เลือกนักเตะที่จะเป็น':'เลือกสโมสรแรก',cls:'lands',back:'go:slots',items:I,cur,body:a.pick&&t?`<div class="row">${btn('เลือกทีมอื่น','cclub','sm')}<h2>${esc(t.name)}</h2></div>${t.players.map(p=>plRow(p,t.kit,'','cstart:'+p.id)).join('')}`:own?`<p class="mut">เลือกทีม แล้วเลือกลีกที่จะเข้าร่วม</p>${teamGrid(inDiv(0),'cclub')}`:L()})},
 career(){
   const C=C_(),p=Car.me(C),t=Car.team(C),m=C.m;if(C.stage==='retired')return SCR.retired();if(C.stage==='season')return SCR.season();if(UI.a.tab==='news'&&News.fresh(C)){News.read(C);saveC()}if(UI.a.tab==='quest'&&questNew(C)){C.qr={s:C.season,n:questSum(C)};saveC()}
-  const I=[['week','นัดต่อไป',C.stage!=='week'],['coach','โค้ชและภารกิจ'],['quest','เควส',questNew(C)],['act','กิจกรรม'],['news','ข่าว',News.fresh(C)],['table','ลีก'],['squad','เพื่อนร่วมทีม'],['life','เงิน'],['hist','ประวัติ'],['set','ตั้งค่า']],tab=secOf(I),role=Car.role(C),n=Car.next(C);let foot='';
+  const I=[['week','นัดต่อไป',C.stage!=='week'],['coach','โค้ชและภารกิจ'],['quest','เควส',questNew(C)],['act','กิจกรรม'],['trait','ทักษะประจำตัว',!!C.tf],['news','ข่าว',News.fresh(C)],['table','ลีก'],['squad','เพื่อนร่วมทีม'],['life','เงิน'],['hist','ประวัติ'],['set','ตั้งค่า']],tab=secOf(I),role=Car.role(C),n=Car.next(C);let foot='';
   const V={
    week:()=>{const R={start:'ตัวจริง',sub:'สำรอง ลงนาทีที่ 60',out:m.injTo>Cal.match(C.season,C.week)?Car.injName(C)+' '+Car.backText(C):'ติดโทษแบน 1 นัด'};
     if(C.stage==='nat'){foot=`<span class="g"></span>${btn('ขอถอนตัว','natskip')}${btn('จำลองผล','natsim')}${btn('ลงเล่นเอง','natplay','go')}`;return`<h2>เรียกติด${Car.natName(C)}</h2><p><b>${Cal.full(Math.max(C.day,Cal.nat(C.season,C.week)))}</b></p><p>เกมอุ่นเครื่องกับ${C.nat[0]} (OVR ${+C.nat[1]})</p>`}
@@ -149,6 +153,8 @@ career(){
     const[s,seg]=subOf('coach',[['mis','ภารกิจ'],['who','โค้ชและสไตล์']]);
     if(s==='mis')return`${seg}${note()}${C.stage==='week'&&role!=='out'?`<h2>ภารกิจนัดนี้</h2><p class="note">${Mission.text(Car.mission(C),cfg().mins,role==='sub')}</p><p class="mut">สำเร็จได้ความเชื่อใจ +4 และ XP ต้องลงเล่นเอง</p>`:'<p>ตอนนี้ยังไม่มีภารกิจ</p>'}`;
     return`${seg}${coachRow(c,t.kit)}<p>สไตล์ทีม: <b>${STYLES[sk].n}</b><br><span class="mut">${STYLES[sk].d}</span></p>${btn('เสนอเปลี่ยนสไตล์','cask','',Car.canAsk(C)?'':'disabled')}<span class="mut">${C.ask===C.season*100+C.week?'เสนอไปแล้วก่อนนัดนี้':m.trust<Car.askNeed(C)?'ต้องมีความเชื่อใจ '+Car.askNeed(C)+' ขึ้นไป':'เสนอได้นัดละครั้ง'}</span>`},
+   trait:()=>`${UI.a.tm?`<p class="note" role="status">${UI.a.tm}</p>`:''}<p>${C.tf?'เลือกทักษะแรกได้ฟรี 1 อย่าง':`ใช้อยู่ <b>${p.tr.length}/${TRAIT_MAX}</b> สลับได้ระหว่างนัด`}</p>${TRAIT_K.filter(k=>traitOk(k,p.pos)).map(k=>{const T=TRAITS[k],u=C.tu.includes(k),on=p.tr.includes(k),v=Math.min(T.u[1],Car.traitVal(C,k));
+     return`<div class="pl trr"><span class="g">${trTag(k)}<span class="mut">${T.d}</span>${u?'':`<span class="trp"><i><b style="width:${v/T.u[1]*100}%"></b></i>${T.u[2]} ${v}/${T.u[1]}${k==='lead'?', โค้ชเชื่อใจ '+Math.round(m.trust)+'/70':''}</span>`}</span>${u?btn(on?'ถอด':'ใช้','ctu:'+k,on?'sm':'sm go'):C.tf?btn('เลือก','ctu:'+k,'sm go'):'<b class="mut">ยังไม่ปลด</b>'}</div>`}).join('')}`,
    quest:()=>SCR.quest(C),news:()=>SCR.news(C),
    act:()=>{const[s,seg]=subOf('act',[['train','ซ้อม'],['live','ใช้ชีวิต'],['body','สภาพ']]),off=C.stage==='week'&&C.acts?'':'disabled',h=`<p>เหลือ <b>${+C.acts}</b> ครั้งก่อนนัดหน้า พลังงาน <b>${Math.round(m.energy)}</b></p>`;
     return seg+(s==='body'?meters(m):h+note()+(s==='train'?`<div class="acts">${STATS.filter(([k])=>k!=='gk'||p.pos==='GK').map(([k,x])=>{const v=p.st[k];return btn(`${x} ${+v}<small>XP ${Math.floor(m.xp[k]||0)}/${Math.ceil(Car.need(v,k))}</small>`,'tpick:'+k,'',off)}).join('')}</div>`:`<div class="acts">${ACTS.map(([k,x,s])=>btn(`${x}<small>${s}</small>`,'act:'+k,'',off)).join('')}</div>`))},

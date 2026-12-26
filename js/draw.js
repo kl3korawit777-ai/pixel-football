@@ -74,14 +74,14 @@ const Draw={
     g.fillStyle='#ffffff';for(let a=0;a<6.28;a+=.09)g.fillRect(Math.round(x+Math.cos(a)*11),Math.round(y+1+Math.sin(a)*5.5),1,1);
     const tri=(c,o,k)=>{g.fillStyle=c;for(let i=0;i<=k;i+=.5)for(let j=-(k-i)*.75;j<=(k-i)*.75;j+=.5)g.fillRect(Math.round(x+ux*13+dx*(i+o)-dy*j),Math.round(y+1+uy*13+dy*(i+o)+dx*j*.8),1,1)};
     tri('#1c1428',-1.5,9.5);tri('#ff4b3e',0,6.5)},
-  dots(g,x0,y0,x1,y1,t,col,h=0){const n=Math.max(1,Math.hypot(x1-x0,y1-y0)),o=(t*26)%9;for(let s=o;s<n;s+=9){const k=s/n,e=Math.min(1,(s+5)/n),mx=Math.ceil((e-k)*n);for(let i=0;i<mx;i++){const q=k+i/n,x=Math.round(x0+(x1-x0)*q),y=Math.round(y0+(y1-y0)*q-h*4*q*(1-q));g.fillStyle='rgba(28,20,40,.55)';g.fillRect(x,y+1,2,2);g.fillStyle=col;g.fillRect(x,y,2,2)}}},
+  dots(g,x0,y0,x1,y1,t,col,h=0,cx=0){const n=Math.max(1,Math.hypot(x1-x0,y1-y0)),o=(t*26)%9;for(let s=o;s<n;s+=9){const k=s/n,e=Math.min(1,(s+5)/n),mx=Math.ceil((e-k)*n);for(let i=0;i<mx;i++){const q=k+i/n,x=Math.round(x0+(x1-x0)*q+cx*4*q*(1-q)),y=Math.round(y0+(y1-y0)*q-h*4*q*(1-q));g.fillStyle='rgba(28,20,40,.55)';g.fillRect(x,y+1,2,2);g.fillStyle=col;g.fillRect(x,y,2,2)}}},
   // เส้นเล็งบนพื้น (ส่ง ทะลุ ยิง) พร้อมกรวยความคลาด
   aimLine(g,X,Y,m,a){
     const b=m.b,x0=X(b.x),y0=Y(b.y),col=this.powCol(a);
-    if(a.shot){this.dots(g,x0,y0-Math.round(b.z*ZS),X(a.x),Y(a.y)-Math.round(a.z*ZS),m.t,col);return}
+    if(a.shot){this.dots(g,x0,y0-Math.round(b.z*ZS),X(a.x),Y(a.y)-Math.round(a.z*ZS),m.t,col,a.bend?a.bend.s*a.bend.bow*YS:0);return}
     const E=r=>[X(b.x+Math.cos(a.a+r)*a.D),Y(b.y+Math.sin(a.a+r)*a.D)],[x1,y1]=E(0);
     if(a.sd){const s=a.sd*a.wide;g.fillStyle='rgba(255,255,255,.55)';for(const r of[-s,s]){const[ex,ey]=E(r);for(let q=.45;q<=1;q+=.05)g.fillRect(Math.round(x0+(ex-x0)*q),Math.round(y0+(ey-y0)*q),1,1)}}
-    this.dots(g,x0,y0,x1,y1,m.t,col,a.loft?Math.min(46,a.D*1.1):0);
+    {const q=a.bend;if(q)this.dots(g,x0,y0,x1,y1,m.t,col,Math.cos(a.a)*q.bow*YS,Math.sin(a.a)*q.bow*XS);else this.dots(g,x0,y0,x1,y1,m.t,col,a.loft?Math.min(46,a.D*1.1):0)}
     const ring=(x,y,r,c)=>{g.fillStyle=c;for(let q=0;q<6.28;q+=.12)g.fillRect(Math.round(x+Math.cos(q)*r),Math.round(y+Math.sin(q)*r*.5),2,1)};
     ring(x1,y1,5,'#1c1428');ring(x1,y1,4,col);if(a.m){const p=a.m;ring(X(p.x),Y(p.y)+1,11,'#ffd23c');ring(X(p.x),Y(p.y)+1,12,'#ffd23c')}},
   aimGoal(g,X,Y,a){const x=X(a.x),y=Y(a.y)-Math.round(a.z*ZS),r=clamp(a.e*a.wide*YS,3,22),c=this.powCol(a);g.fillStyle='rgba(255,255,255,.7)';for(let q=0;q<6.28;q+=.15)g.fillRect(Math.round(x+Math.cos(q)*r*.6),Math.round(y+Math.sin(q)*r),1,1);g.fillStyle='#1c1428';g.fillRect(x-5,y-1,11,3);g.fillRect(x-1,y-5,3,11);g.fillStyle=c;g.fillRect(x-4,y,9,1);g.fillRect(x,y-4,1,9)},

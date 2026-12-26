@@ -56,7 +56,7 @@ Object.assign(Match.prototype,{
     if(p.gk){p.tx=p.x;p.ty=p.y;if(p.think<=0){const m=this.bestPass(p);this.pass(p,m.p,m.loft||m.safe<1.3)}return}
     if(p.think<=0){p.think=this.ai(p).react*this.cb[p.t]*S.tp*rand(.8,1.3);
       const pr=this.near(p),x=this.xg(p),ax=this.atk(p.t,p.x);
-      if(x>.12&&Math.random()<x*S.st*(pr<3?1.05:.75)+(x>.55?.3:0))return this.shoot(p,clamp(.35+Math.abs(g-p.x)*.016+rand(-.1,.15),.2,.88),(Math.random()<.5?-1:1)*rand(.35,.95));
+      if(x>.1&&Math.random()<x*S.st*(pr<3?1.15:.85)+(x>.55?.3:0))return this.shoot(p,clamp(.35+Math.abs(g-p.x)*.016+rand(-.1,.15),.2,.88),this.bestSide(p,(Math.random()<.5?-1:1)*rand(.35,.95)));
       const wide=Math.abs(p.y-34)>15&&ax>84;if(wide&&Math.random()<.55){const box=this.mates(p).filter(m=>!m.gk&&this.atk(p.t,m.x)>86&&Math.abs(m.y-34)<13);if(box.length)return this.pass(p,pick(box),Math.random()<.75)}
       const m=this.bestPass(p),call=this.callT>0&&m.p===this.ctrl;
       if(call&&m.safe>-.5){this.callT=0;return this.pass(p,m.p,m.loft)}
@@ -134,5 +134,5 @@ Object.assign(Match.prototype,{
     const p=this.ctrl,I=this.inp;if(!I||!this.hasBall(p)||(this.phase!=='play'&&this.phase!=='set'))return null;let r=null,pow=0;
     if(this.charge>0){if(this.phase==='set'&&this.r.type==='throw')return null;pow=this.charge;r=this.aimShot(p,I,pow)}
     else if(this.aim&&this.aim.pow!==null){pow=this.aim.pow;r=this.aimPass(p,I,this.aim.thru,pow,this.aim.m,this.aim.up)}
-    if(!r)return null;r.bar=pow;r.wide=this.ai(p).acc*(this.near(p)<2?1.3:1);return r}
+    if(!r)return null;r.bar=pow;r.wide=this.ai(p).acc*(this.near(p)<2?1.3:1)*(r.shot?1:1-.06*this.led(p.t));return r}
 });
