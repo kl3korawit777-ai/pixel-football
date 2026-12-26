@@ -32,6 +32,7 @@ class Match{
   gkOf(t){return this.pl.find(p=>p.t===t&&p.gk)}
   goalX(t){return this.dir[t]>0?PW:0}      // ประตูที่ทีม t บุก
   atk(t,x){return this.dir[t]>0?x:PW-x}    // แปลงเป็นระยะรุก 0..105
+  cheer(p,sec){p.act='cheer';p.actT=sec;p.cel=pick(celOf(p.ref));p.celT=this.t}
   rate(p,v){p.s.rate=clamp(p.s.rate+v,3,10)}
 
   restart(type,t,x,y,delay=1.3){this.phase='dead';this.timer=delay;this.r={type,t,x,y};this.b.shot=null;this.b.off=null}
@@ -42,6 +43,7 @@ class Match{
     else if(r.type==='kick')k=out.find(p=>p.slot[0]==='ST')||out[0];
     else k=out.slice().sort((a,c)=>dist(a,r)-dist(c,r))[0];
     if(!k)k=side[0];
+    this.hero=null;for(const p of this.pl)p.fest=null;
     this.poss_t=r.t;this.phase='set';this.timer=0;this.taker=k;
     Object.assign(b,{x:r.x,y:r.y,z:0,vx:0,vy:0,vz:0,owner:null,to:null,shot:null,off:null,kid:b.kid+1});b.assist=null;b.from=null;
     const jump=r.type==='kick'||r.type==='corner'||r.type==='pen'||(r.type==='fk'&&this.atk(r.t,r.x)>70);
@@ -116,7 +118,7 @@ class Match{
     if(p.act==='cheer'&&this.phase==='dead'){v=0}
     else if(hum&&(by=this.control(p,dt,inp))===true){const L=Math.hypot(inp.mx,inp.my);if(L>.2){dx=inp.mx/L;dy=inp.my/L;p.sprint=inp.sprint&&p.sta>.05;v=this.maxV(p,p.sprint)*Math.min(1,L)}}
     else{
-      if(this.phase==='dead'||this.phase==='set')this.place(p),p.sprint=dist(p,{x:p.tx,y:p.ty})>8;else if(by!=='go')this.brain(p,dt);
+      if(this.phase==='dead'||this.phase==='set'){this.place(p);const f=p.fest;if(f&&this.phase==='dead'){p.tx=f.p.x+Math.cos(f.a)*4.4;p.ty=clamp(f.p.y+Math.sin(f.a)*5.5,.5,PH-.5);if(dist(p,{x:p.tx,y:p.ty})<.8&&this.timer>.6){p.fest=null;this.cheer(p,this.timer)}}p.sprint=dist(p,{x:p.tx,y:p.ty})>(f?2:8)}else if(by!=='go')this.brain(p,dt);
       const ex=p.tx-p.x,ey=p.ty-p.y,L=Math.hypot(ex,ey);if(L>.25){dx=ex/L;dy=ey/L;v=Math.min(this.maxV(p,p.sprint),L*4)}
     }
     if(!this.pl.includes(p))return;
@@ -298,7 +300,7 @@ class Match{
     let a=null;if(!own){p.s.g++;this.rate(p,1.05);if(b.assist&&b.assist.to===p&&b.assist.f.t===t&&b.assist.f!==p){a=b.assist.f;a.s.a++;this.rate(a,.65)}}else this.rate(p,-.9);
     this.pl.filter(q=>q.t!==t&&q.slot[1]<.3).forEach(q=>this.rate(q,-.13));
     this.log.push({m:Math.min(90,Math.floor(this.clock)+1),t,k:own?'own':'goal',n:p.ref.name,a:a&&a.ref.name,h:!own&&sh&&sh.t===t?sh.style:undefined});
-    if(!own){p.act='cheer';p.actT=2.6;this.mates(p).filter(q=>dist(p,q)<25).slice(0,4).forEach(q=>{q.act='cheer';q.actT=2.4})}
+    if(!own){this.cheer(p,2.75);this.hero=p;this.mates(p).filter(q=>!q.gk).sort((x,y)=>dist(p,x)-dist(p,y)).slice(0,5).forEach((q,i)=>q.fest={p,a:[.3,2.84,-.6,3.74,4.71][i]})}
     this.on('goal',{t,p,own,a});this.restart('kick',1-t,52.5,34,2.8);this.phase='dead';
   }
   sub(t,outP,ref){const i=this.pl.indexOf(outP);if(i<0||this.subs[t]>=5)return false;outP.s.out=this.clock;const n=this.mk(ref,t,outP.slot,outP.i);n.x=outP.x;n.y=outP.y;n.gk=outP.gk;this.pl[i]=n;if(this.b.owner===outP)this.b.owner=n;if(this.taker===outP)this.taker=n;if(this.ctrl===outP)this.ctrl=n;if(this.b.to===outP)this.b.to=null;this.subs[t]++;this.bench[t]=this.bench[t].filter(p=>p!==ref);this.log.push({m:Math.floor(this.clock),t,k:'sub',n:ref.name,a:outP.ref.name});this.predT=0;this.captains();return true}

@@ -27,35 +27,39 @@ const Draw={
     const sp=Math.hypot(p.vx,p.vy);let v=Math.abs(p.fx)>.42?'s':p.fy<0?'b':'f',pose='idle';
     if(p.act==='down')pose='slide';else if(p.act)pose=p.act;else if(sp>.7)pose='run'+(Math.floor(p.anim)%4);
     if(pose==='slide'||pose==='dive'||AIR[pose])v='s';if(pose==='cheer')v='f';
-    const k=v+pose+(p.cap?'c':'');return p.img[k]||(p.img[k]=bodySprite(lookOf(p.ref),kit,v,pose,p.gk,p.cap))},
+    if(p.act==='shake'){pose='c_shake';v='s'}else if(!p.act&&p.sad&&sp<=.7){pose='c_sad';v='f'}
+    return this.sprite(p,kit,v,pose)},
+  sprite(p,kit,v,pose){const k=v+pose+(p.cap?'c':'');return p.img[k]||(p.img[k]=bodySprite(lookOf(p.ref),kit,v,pose,p.gk,p.cap))},
   kitOf(m,p){if(!p.gk)return m.kits[p.t];const c=p.t?'#ff9d2e':'#c6f03c';return{c1:c,c2:'#1c1428',pat:'sleeves',short:'#1c1428',sock:c}},
   render(g,m,dt){
     const key=m.teams[0].name+m.teams[1].name+m.kits[0].c1+m.kits[1].c1;if(this.key!==key){this.key=key;this.build(m)}
-    const W=this.W,H=this.H,b=m.b,C=this.cam;let fx=b.x+clamp(b.vx*.35,-7,7);if(m.lock&&m.ctrl)fx=fx*.72+m.ctrl.x*.28;
+    const W=this.W,H=this.H,b=m.b,C=this.cam,sc=m.scene,see=sc?{x:sc.cx,y:sc.cy}:m.hero&&m.phase==='dead'?m.hero:null;let fx=b.x+clamp(b.vx*.35,-7,7);if(m.lock&&m.ctrl)fx=fx*.72+m.ctrl.x*.28;if(see)fx=see.x;
     const tc=m.human>=0&&document.body.classList.contains('touch')&&W>H,tr=tc?0:this.trim,near=m.marks&&H>W&&b.x>70?Math.min(this.sx(b.x)-34,this.sx(PW)+30-W):0, // ฝึกซ้อมจอแนวตั้ง: เลื่อนให้เห็นประตูตอนจะยิง
-      push=tc?clamp((b.x-60)/26,0,1)*95-clamp((45-b.x)/26,0,1)*45:0,tx=clamp(Math.max(near,this.sx(fx)+push-W/2),tr,this.ww-W-tr),ty=H>=this.wh?-(H-this.wh)/2:clamp(this.sy(b.y)-H*.6,0,this.wh-H),k=Math.min(1,dt*4);
+      push=sc?0:tc?clamp((b.x-60)/26,0,1)*95-clamp((45-b.x)/26,0,1)*45:0,tx=clamp(Math.max(near,this.sx(fx)+push-W/2),tr,this.ww-W-tr),ty=H>=this.wh?-(H-this.wh)/2:clamp(this.sy(see?see.y:b.y)-H*(see&&!sc?.68:.6),0,this.wh-H),k=Math.min(1,dt*4);
     C.x+=(tx-C.x)*k;C.y+=(ty-C.y)*k;if(Math.abs(tx-C.x)>300){C.x=tx;C.y=ty}
     let ox=Math.round(C.x),oy=Math.round(C.y);if(m.shake>0){ox+=randi(-2,2);oy+=randi(-1,1)}
     g.imageSmoothingEnabled=false;g.fillStyle='#2b7f40';g.fillRect(0,0,W,H);if(-oy>0){g.fillStyle='#2a1f45';g.fillRect(0,0,W,-oy+4)}
     g.drawImage(this.bg,-ox,-oy);const hype=m.shake>0||(m.phase==='dead'&&m.r&&m.r.type==='kick');g.drawImage(this.crowd[Math.floor(m.t*(hype?7:1.6))%2],-ox,-oy);
     const X=x=>Math.round(this.sx(x)-ox),Y=y=>Math.round(this.sy(y)-oy);
+    if(sc){const x=X(52.5),y=Y(0);g.fillStyle='#1c1428';g.fillRect(x-24,y-42,48,38);g.fillStyle='#3a2a5c';g.fillRect(x-24,y-42,48,4);g.fillStyle='#0d0914';g.fillRect(x-19,y-37,38,33)} // อุโมงค์
     this.goal(g,X,Y,0);
         const L=m.pl.map(p=>({y:p.y,p}));L.push({y:b.owner&&b.owner.fy<-.42?b.owner.y-.3:b.y+.05,b});const M=m.marks;if(M)this.markSort(L,M);L.sort((a,c)=>a.y-c.y);if(M)this.marksGround(g,X,Y,m,M);
-    const aim=m.human>=0?m.preview():null;if(aim)this.aimLine(g,X,Y,m,aim);
-    for(const o of L){if(o.p){const p=o.p,x=X(p.x),y=Y(p.y);if(x<-20||x>W+20)continue;
+    const aim=m.human>=0&&!sc?m.preview():null;if(aim)this.aimLine(g,X,Y,m,aim);
+    for(const o of L){if(o.p){const p=o.p,x=X(p.x),y=Y(p.y);if(p.hide||x<-20||x>W+20)continue;
         g.fillStyle='rgba(12,40,24,.35)';g.fillRect(x-6,y-1,12,3);g.fillRect(x-4,y-2,8,5);
-        this.face(g,x,y,p,p===m.ctrl?null:m.kits[p.t].c1);
+        if(!sc)this.face(g,x,y,p,p===m.ctrl?null:m.kits[p.t].c1);
+        if(p.act==='cheer'){const c=cheerFx(p.cel||0,m.t-(p.celT||0));drawCheer(g,this.sprite(p,this.kitOf(m,p),c.v,c.pose),c,x,y,p.fx<0?-1:1);continue}
         if(p.burst>0&&Math.hypot(p.vx,p.vy)>4){g.fillStyle=skillLv(p.ref,'pac')>1?'#ffd23c':'#ffffff';for(let i=0;i<4;i++){const q=(m.t*9+i*.37)%1,l=5+i%2*4;g.fillRect(Math.round(x-p.fx*(11+q*9)-l/2),Math.round(y-6-i*6-p.fy*(6+q*6)),l,1)}}
         const s=this.frame(p,this.kitOf(m,p)),flat=s.width>s.height,flip=p.fx<0;g.save();g.translate(x,y-(AIR[p.act]?Math.round(({header:9,volley:3,bicycle:14})[p.act]*Math.cos(Math.PI/2*(1-clamp(p.actT/AIR[p.act],0,1)))):0));if(flip)g.scale(-1,1);if(p.act==='dive')g.drawImage(s,-17,-27);else if(flat)g.drawImage(s,-17,-17);else g.drawImage(s,-12,-31);g.restore()}
       else if(o.k)this.markUp(g,X,Y,m,o,aim);else if(b.z<50)this.ball(g,X(b.x),Y(b.y),b)}
     this.goal(g,X,Y,1);if(aim&&aim.shot)this.aimGoal(g,X,Y,aim);
-    const c=m.ctrl;if(c){const x=X(c.x),y=Y(c.y)-38+Math.round(Math.sin(m.t*6));if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-1,9,4);g.fillRect(x-2,y+3,5,2);g.fillStyle='#ff4b3e';g.fillRect(x-3,y,7,2);g.fillRect(x-2,y+2,5,1);g.fillRect(x-1,y+3,3,1);
+    const c=sc?null:m.ctrl;if(c){const x=X(c.x),y=Y(c.y)-38+Math.round(Math.sin(m.t*6));if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-1,9,4);g.fillRect(x-2,y+3,5,2);g.fillStyle='#ff4b3e';g.fillRect(x-3,y,7,2);g.fillRect(x-2,y+2,5,1);g.fillRect(x-1,y+3,3,1);
         if(aim){const v=aim.bar,w=36;g.fillStyle='#1c1428';g.fillRect(x-w/2-1,y-11,w+2,7);g.fillStyle='#5a4f70';g.fillRect(x-w/2,y-10,w,5);g.fillStyle=this.powCol(aim);g.fillRect(x-w/2,y-10,Math.max(1,Math.round(w*v)),5);if(aim.best!=null){g.fillStyle='#ffffff';g.fillRect(x-w/2+Math.round((w-2)*aim.best),y-12,2,9)}}}
       else{const e=x<=4?6:W-7,yy=clamp(Y(c.y)-14,40,H-20);g.fillStyle='#ff4b3e';for(let i=0;i<5;i++)g.fillRect(x<=4?e-4+i:e+4-i,yy-i,1,i*2+1)}
       if(m.callT>0&&m.lock){g.fillStyle='#ffffff';g.fillRect(x+6,y-6,2,5);g.fillRect(x+6,y,2,2)}}
     if(m.sec){const x=X(m.sec.x),y=Y(m.sec.y)-38;if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-5,9,9);g.fillStyle='#ffd23c';g.fillRect(x-1,y-4,3,4);g.fillRect(x-1,y+1,3,2)}} // เพื่อนที่เข้าบีบ
     if(M)this.markEdge(g,X,Y,m,M);
-    if(m.human>=0)this.radar(g,m);if(m.fade>0){g.fillStyle='rgba(28,20,40,'+Math.min(1,m.fade*3)+')';g.fillRect(0,0,W,H)}
+    if(m.human>=0&&!sc)this.radar(g,m);if(m.fade>0){g.fillStyle='rgba(28,20,40,'+Math.min(1,m.fade*3)+')';g.fillRect(0,0,W,H)}
   },
   powCol(a){const v=a.bar;if(a.best!=null){const q=v-a.best;return Math.abs(q)<.12?'#9be15d':q>.3?'#ff4b3e':'#ffd23c'}return v>.85?'#ff4b3e':v>.5?'#ffd23c':'#9be15d'},
   // ทิศที่หัน: คนที่บังคับเป็นวงแหวนกับหัวลูกศร คนอื่นเป็นขีดเล็กสีทีม

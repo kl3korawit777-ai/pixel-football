@@ -124,7 +124,7 @@ class Train extends Match{
     if(b.x<0||b.x>PW){if(b.y>GY1&&b.y<GY2&&b.z<GZ&&!(b.owner&&b.owner.hands))return this.goal(b.x<0?1:0)}else if(b.y>=0&&b.y<=PH)return;
     this.drop();if(!this.live)return this.kill();const f=this['o_'+this.kind];if(f)f.call(this);else this.end(0,'ออกสนาม',false,.7,true);if(this.live)this.done(.7,true)}
   goal(t){
-    const b=this.b;this.drop();const s=b.shot,p=s&&s.t===t?s.p:b.last||this.me,own=p.t!==t;this.score[t]++;this.shake=.35;if(!own){p.s.g++;p.act='cheer';p.actT=.8}
+    const b=this.b;this.drop();const s=b.shot,p=s&&s.t===t?s.p:b.last||this.me,own=p.t!==t;this.score[t]++;this.shake=.35;if(!own){p.s.g++;this.cheer(p,.85)}
     this.on('goal',{t,p,own,a:null});if(this.live){const f=this['n_'+this.kind];if(f)f.call(this,t,p);if(this.live)this.done(.9)}
     this.kill();if(this.mode!=='set')this.r.type='kick'}
 

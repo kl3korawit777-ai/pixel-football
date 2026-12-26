@@ -1,11 +1,11 @@
 // สัญชาติ รูปร่าง อายุ และกัปตัน
-const assert=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Match,Car,NATS,bodyOf,bodyFx,ageFx,agePts,baseTeams,captainOf,capCmp,byId,ovr,genPlayer,genTeam');
+const assert=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Match,Car,NATS,bodyOf,bodyFx,ageFx,baseTeams,captainOf,capCmp,byId,ovr,genPlayer,genTeam');
 const cp=o=>JSON.parse(JSON.stringify(o)),T=X.baseTeams();
 assert(Object.values(X.bodyFx(178,72)).every(v=>v===0));
 let worst=0;for(let h=155;h<=205;h++)for(let w=50;w<=110;w++){const f=X.bodyFx(h,w);for(const k in f)assert(Math.abs(f[k])<=6);worst=Math.max(worst,Math.abs(f.pac+f.dri+f.phy))}
 console.log('ผลรวมรูปร่างห่างศูนย์มากสุด',worst);
 assert(X.bodyFx(195,86).phy>0&&X.bodyFx(195,86).pac<0&&X.bodyFx(162,60).pac>0&&X.bodyFx(178,90).phy>0&&X.bodyFx(178,60).pac>0);
-assert(X.agePts(28)>=X.agePts(24)&&X.agePts(28)>=X.agePts(33)&&X.agePts(17)===1&&X.ageFx(35).pac<0&&!X.ageFx(30).pac);
+assert(X.ageFx(35).pac<0&&!X.ageFx(30).pac);
 assert.strictEqual(new Set(X.NATS.map(n=>n[0])).size,20);
 for(const t of T)for(const p of t.players){const o=X.ovr(p),st=JSON.stringify(p.st),b=X.bodyOf(p);assert.deepStrictEqual(cp(b),cp(X.bodyOf(cp(p))));assert(b.h>=155&&b.h<=205&&b.w>=50&&b.w<=110);assert(X.ovr(p)===o&&JSON.stringify(p.st)===st)}
 assert.deepStrictEqual(cp(X.bodyOf({id:'z',pos:'ST',nat:'<x>',h:999,w:-5})).nat,'TH');

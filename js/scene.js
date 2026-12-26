@@ -1,0 +1,50 @@
+// คัตซีน: เดินตัวละครบนสนามจริงโดยไม่แตะเวลา สกอร์ หรือผลการแข่ง ไม่ยุ่งกับหน้าจอ
+// ชนิด: in = เปิดสนาม, sub = ลงเป็นตัวสำรอง, half = พักครึ่ง, end = จบนัด
+const SCENES={
+ in:[['out',4.4],['team0',2.4,1],['team1',2.4,1],['ready',1.5]],
+ sub:[['enter',3]],
+ half:[['leave',2.4],['half',3.6,1],['back',1.6]],
+ end:[['fest',4.6],['best',3.8,1]]};
+class Scene{
+  // o.still = เครื่องที่ขอลดการเคลื่อนไหว เห็นเฉพาะช่วงที่มีแผ่นข้อมูล
+  constructor(m,kind,o={}){
+    this.m=m;this.kind=kind;this.o=o;this.i=-1;this.left=0;this.done=false;this.cx=52.5;this.cy=17;m.scene=this;
+    this.steps=SCENES[kind].filter(s=>!o.still||s[2]);
+    const b=m.b;b.owner=null;b.vx=b.vy=b.vz=b.z=0;b.x=52.5;b.y=34;m.sec=null;m.aim=null;m.hero=null;
+    for(const p of m.pl){p.act='';p.actT=0;p.vx=p.vy=0;p.sad=p.hide=false;p.fest=null;p.wait=0;p.go=null}
+    this.next()}
+  get step(){return this.steps[this.i]?this.steps[this.i][0]:''}
+  get card(){const s=this.steps[this.i];return s&&s[2]?s[0]:''}
+  next(){if(++this.i>=this.steps.length)return this.end();this.left=this.steps[this.i][1];const f=this['e_'+this.step];if(f)f.call(this)}
+  end(){if(this.done)return;this.done=true;const m=this.m;m.scene=null;m.fade=0;for(const p of m.pl){p.act='';p.actT=0;p.vx=p.vy=0;p.hide=p.sad=false;p.go=null;p.wait=0}}
+  team(t){return this.m.pl.filter(p=>p.t===t).sort((a,b)=>(b.cap?1:0)-(a.cap?1:0)||a.i-b.i)}
+  to(p,x,y,v,wait=0,then=null){p.go={x,y,v,then};p.wait=wait}
+  fade(){this.m.fade=.35}
+  tick(dt){
+    if(this.done)return true;const m=this.m;m.t+=dt;if(m.fade>0)m.fade-=dt;if(m.shake>0)m.shake-=dt;
+    for(const p of m.pl){
+      if(p.wait>0){p.wait-=dt;p.vx=p.vy=0;continue}
+      const g=p.go;if(!g){p.vx=p.vy=0;continue}p.hide=false;
+      const dx=g.x-p.x,dy=g.y-p.y,L=Math.hypot(dx,dy);
+      if(L<=g.v*dt+.05){p.x=g.x;p.y=g.y;p.vx=p.vy=0;p.fx=0;p.fy=1;p.go=null;if(g.then)g.then(p)}
+      else{p.vx=dx/L*g.v;p.vy=dy/L*g.v;p.fx=dx/L;p.fy=dy/L;p.x+=p.vx*dt;p.y+=p.vy*dt;p.anim+=g.v*dt*1.5}}
+    if((this.left-=dt)<=0)this.next();return this.done}
+  // ---------- เปิดสนาม ----------
+  e_out(){this.fade();for(const t of[0,1])this.team(t).forEach((p,k)=>{const s=t?1:-1;p.x=52.5+s*1.2;p.y=-1.8;p.hide=true;this.to(p,52.5+s*(1.6+k*1.35),21,8.5,.2+k*.13)})}
+  e_team0(){this.cx=47;this.cy=38}
+  e_team1(){this.cx=58}
+  e_ready(){this.cx=52.5;this.cy=34;for(const p of this.m.pl){this.m.place(p);this.to(p,p.tx,p.ty,9)}}
+  e_enter(){this.fade();const m=this.m;for(const p of m.pl){m.place(p);p.x=p.tx;p.y=p.ty}const p=m.ctrl;if(!p)return;const x=p.tx,y=p.ty;p.x=52.5;p.y=-1.8;this.cx=(52.5+x)/2;this.cy=Math.max(17,y*.6);this.to(p,x,y,Math.max(6,Math.hypot(x-52.5,y+1.8)/2.5),.3)}
+  // ---------- พักครึ่ง ----------
+  e_leave(){const m=this.m,d=m.score[0]-m.score[1];for(const p of m.pl){p.sad=d?(p.t===0)===(d<0):false;const s=p.t?1:-1,D=Math.hypot(p.x-52.5,p.y+1.8);if(D>20){const k=20/D;p.x=52.5+(p.x-52.5)*k;p.y=-1.8+(p.y+1.8)*k}this.to(p,52.5+s*1.2,-1.8,8.5,(p.i%4)*.12,q=>q.hide=true)}this.fade()}
+  e_half(){for(const p of this.m.pl){p.go=null;p.hide=true;p.sad=false}}
+  e_back(){this.fade();this.cy=26;for(const t of[0,1])this.team(t).forEach((p,k)=>{const s=this.m.dir[t]>0?-1:1;p.x=52.5+s*1.2;p.y=-1.8;p.hide=true;this.m.place(p);this.to(p,p.tx,p.ty,11,k*.06)})}
+  // ---------- จบนัด ----------
+  e_best(){this.cy=46}
+  e_fest(){
+    this.fade();this.cy=26;const m=this.m,d=m.score[0]-m.score[1],win=d>0?0:d<0?1:-1;
+    for(const t of[0,1])this.team(t).forEach((p,k)=>{const s=t?1:-1;
+      if(win<0){const cx=52.5+((k%4)-(k<8?1.5:1))*5.5,y=19+(k>>2)*6;p.x=cx+s*9;p.y=y;this.to(p,cx+s*.75,y,5,k*.05,q=>{q.fx=-s;q.fy=0;q.act='shake';q.actT=9})}
+      else if(t===win){const a=k/11*6.283,r=k?3.2+(k%2)*2:0;p.x=52.5+Math.cos(a)*13;p.y=27+Math.sin(a)*9;this.to(p,52.5+Math.cos(a)*r*1.5,27+Math.sin(a)*r,8,k*.05,q=>m.cheer(q,99))}
+      else{p.sad=true;p.x=52.5+(k%2?1:-1)*(12+k*.7);p.y=15+k*2.6;p.fx=0;p.fy=1}})}
+}

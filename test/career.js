@@ -1,7 +1,8 @@
 const X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Car,baseTeams,ovr,genPlayer,teamOvr,EVENTS,WEEKS');
-const {Car}=X;const f=v=>v.toFixed(1);
+const {Car}=X,O=+process.argv[2]||60; // OVR ตอนเริ่ม
+const f=v=>v.toFixed(1);
 for(const pos of['ST','CB','GK','LW']){
- const me=X.genPlayer(pos,60);me.num=9;me.age=17;const C=Car.create(X.baseTeams(),'t'+(11+Math.floor(Math.random()*8)),me);let moves=0,starts=0,wk=0;
+ const me=X.genPlayer(pos,O);me.num=9;me.age=17;const C=Car.create(X.baseTeams(),'t'+(11+Math.floor(Math.random()*8)),me);let moves=0,starts=0,wk=0;
  for(let g=0;g<5000&&C.stage!=='retired';g++){
   if(C.stage==='week'){while(C.acts>0){const r=Car.act(C,C.m.energy<55?'rest':pick(pos));if(r===null)break;if(/ไม่ได้|เกินไป/.test(r))Car.act(C,'rest')}
    const t=Car.team(C),n=Car.next(C),role=Car.role(C);wk++;if(role==='start')starts++;const a=Car.lineup(C,t,role!=='out');if(role!=='out'&&!a.xi.includes(C.meId))throw Error('not in xi');if(new Set(a.xi).size!==11)throw Error('dup');Car.finishWeek(C,Car.sim(C,a,n.opp,role))}

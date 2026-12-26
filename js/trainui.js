@@ -109,7 +109,7 @@ SCR.train=()=>TrainUI.screen();
 // คำสั่งของปุ่ม รวมเข้ากับ DO ใน main.js
 const TDO={
  ttab:t=>{UI.a.tab=t;render()},twho:id=>{const x=document.querySelector('.whos').scrollLeft;TrainUI.pid=id;render();document.querySelector('.whos').scrollLeft=x},
- tmk:()=>openCreator({draft:S.main.draft||newDraft(),mode:'new',keep:1,back:{s:'train',a:{}},save:d=>{const p={...d,id:uid()};S.main.custom.unshift(p);S.main.draft=null;TrainUI.pid=p.id}}),
+ tmk:()=>openCreator({draft:fixDraft(S.main.draft),mode:'new',keep:1,back:{s:'train',a:{}},save:d=>{const p={...d,id:uid()};S.main.custom.unshift(p);S.main.draft=null;TrainUI.pid=p.id}}),
  tdrill:k=>TrainUI.start({mode:'drill',drill:k,from:'menu'}),tfree:()=>TrainUI.start({mode:'free',from:'menu'}),tsetgo:()=>TrainUI.start({mode:'set',from:'menu'}),
  tut:()=>TrainUI.start({mode:'tut',from:'menu',back:UI.scr}),tutno:()=>{S.main.tut=true;saveMain();render()},
  tnum:(k,d)=>{const f=TrainUI.free;f[k]=clamp(f[k]+ +d,0,10);TrainUI.changed()},tkeep:()=>{TrainUI.free.keepers=!TrainUI.free.keepers;TrainUI.changed()},

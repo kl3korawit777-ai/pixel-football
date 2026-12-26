@@ -80,8 +80,23 @@ function bodyOf(p){
 // ผลของรูปร่างต่อค่าเริ่มต้น จุดกลาง 178 ซม. 72 กก. = 0
 function bodyFx(h,w){const a=h-178,b=w-72*(h/178)**2,f=v=>clamp(Math.round(v),-6,6)||0;return{pac:f(-a*.2-b*.22),dri:f(-a*.17-b*.06),phy:f(a*.22+b*.32),gk:f(a*.22)}}
 const ageFx=a=>a>31?{pac:-Math.round((a-31)*1.3),phy:-Math.round((a-31)*.8)}:{};
-// ตัวคูณแต้มเริ่มต้นตามอายุ: มากสุดช่วง 27-29
-const agePts=a=>a<=17?1-(17-a)*.08:a<=27?1+(a-17)*.04:a<=29?1.4:1.4-(a-29)*.03;
+// ---------- ปรับ OVR อิสระ ----------
+const OVR_MIN=40,OVR_MAX=90;
+// เลื่อนค่าพลังทั้งชุดให้ได้ OVR ตามเป้า โดยคงจุดเด่นเดิม
+function fitOvr(st,pos,target){
+  const o={...st},w=WEIGHT[pos],use=STATS.map(([k],i)=>[k,w[i]]).filter(([k])=>k!=='gk'||pos==='GK'),put=(k,d)=>o[k]=clamp(Math.round(o[k]+d),5,99);
+  for(let n=0;n<12;n++){const d=target-ovrAt({st:o},pos);if(!d)return o;use.forEach(([k])=>put(k,d))}
+  for(let n=0;n<600;n++){const d=target-ovrAt({st:o},pos);if(!d)break;const q=use.filter(([k,v])=>v&&(d>0?o[k]<99:o[k]>5)).sort((a,b)=>b[1]-a[1]);if(!q.length)break;put(q[n%q.length][0],Math.sign(d))}
+  return o}
+// ผลรวมของรูปร่างและอายุ เปลี่ยนรูปแบบค่าพลังแต่ไม่เปลี่ยน OVR
+const shapeFx=d=>{const b=bodyOf(d),f=bodyFx(b.h,b.w),a=ageFx(+d.age||17),o={};STATS.forEach(([k])=>o[k]=k==='gk'&&d.pos!=='GK'?0:(f[k]||0)+(a[k]||0));return o};
+function buildSt(d,target){const f=shapeFx(d),st={};STATS.forEach(([k],i)=>st[k]=clamp(Math.round(target+PROFILE[d.pos][i]+f[k]),5,99));return fitOvr(st,d.pos,clamp(target,OVR_MIN,OVR_MAX))}
+// ---------- ท่าดีใจ ----------
+const CHEERS=['ชูแขน','สไลด์เข่า','ตีลังกา','กางแขนเครื่องบิน','กระโดดชกลม','กระโดดหมุนตัว','เต้น','จุ๊ปาก','ทำรูปหัวใจ','กอดอก'];
+const okCel=c=>Array.isArray(c)&&c.length===3&&new Set(c).size===3&&c.every(i=>Number.isInteger(i)&&CHEERS[i]);
+function randCel(r=Math.random){const L=CHEERS.map((_,i)=>i),o=[];while(o.length<3)o.push(L.splice(Math.floor(r()*L.length),1)[0]);return o}
+// 3 ท่าของนักเตะ คนที่ยังไม่เลือกได้ท่าประจำตัวจากรหัส
+const celOf=p=>okCel(p.cel)?p.cel:randCel(seeded(hash(p.id+'cel')));
 function genStats(pos,target,r=Math.random){
   const st={};STATS.forEach(([k],i)=>st[k]=clamp(Math.round(target+PROFILE[pos][i]+(r()-.5)*10),5,97));
   for(let n=0;n<5;n++){const d=target-ovrAt({st},pos);if(!d)break;STATS.forEach(([k],i)=>{if(WEIGHT[pos][i])st[k]=clamp(st[k]+d,5,98)})}

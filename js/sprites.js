@@ -75,15 +75,19 @@ function shirtPix(K,i,j,w,h,arm){const p=K.pat;if(p==='sleeves')return arm?K.c2:
 const SW=24,SH=34;
 // ภาพเต็มตัว: view s=ข้าง f=หน้า b=หลัง ; pose idle run0-3 kick cheer throw slide dive
 function bodySprite(L,K,view,pose,gk,cap){
-  const B=new Buf(SW,SH),s=SKIN[L.skin],sd=dark(s,.2),run=pose.startsWith('run')?+pose[3]:-1,bob=run===1||run===3?-1:0,oy=3+bob,cx=7;
+  const am=pose.startsWith('c_')?pose.slice(2):'',knee=am==='knee',B=new Buf(SW,SH),s=SKIN[L.skin],sd=dark(s,.2),run=pose.startsWith('run')?+pose[3]:-1,bob=run===1||run===3?-1:0,oy=3+bob+(knee?5:0)+(am==='sad'?1:0),cx=7;
   let a=[0,0],b=[0,0];// ขยับขา (dx,ยก)
   if(view==='s'){if(run===0){a=[3,0];b=[-3,1]}if(run===1){a=[1,0];b=[-1,2]}if(run===2){a=[-3,1];b=[3,0]}if(run===3){a=[-1,2];b=[1,0]}if(pose==='kick'){a=[5,3];b=[-1,0]}if(pose==='volley'){a=[7,7];b=[-2,0]}if(pose==='header'){a=[-2,2];b=[-3,1]}if(pose==='bicycle'){a=[8,6];b=[2,1]}}
   else{if(run===0)a=[0,2];if(run===2)b=[0,2];if(pose==='kick')a=[0,3]}
   const leg=(x,m,shade)=>{const y=oy+22-m[1];B.r(x+Math.round(m[0]/2),y,3,3,shade?sd:s);const sy=L.sock?y+4:y+2;B.r(x+m[0],y+2,3,3,shade?sd:s);B.r(x+m[0],sy,3,L.sock?1:3,shade?dark(K.sock,.2):K.sock);B.r(x+m[0],y+5,view==='s'?4:3,2,shade?dark(L.boot,.25):L.boot)};
-  leg(cx+5,b,1);leg(cx+1,a,0);
+  if(am==='danceA')a=[0,2];if(am==='danceB')b=[0,2];if(am==='jump'||am==='punch'){a=[0,2];b=[0,1]}
+  if(knee){for(const x of[cx+1,cx+6]){B.r(x,oy+22,3,2,s);B.r(x-(view==='s'?4:0),oy+23,view==='s'?5:3,1,K.sock)}}else{leg(cx+5,b,1);leg(cx+1,a,0)}
   B.r(cx+1,oy+19,8,3,K.short);B.r(cx+1,oy+21,8,1,dark(K.short,.18));if((pose==='kick'||pose==='volley'||pose==='bicycle')&&view==='s')B.r(cx+6,oy+20,4,3,K.short);
   const up=pose==='cheer'||pose==='throw',arm=(x,side)=>{const c=shirtPix(K,0,0,8,8,1),g=gk||L.acc===5;const sw=run<0?0:(run<2?1:-1)*side;
-    if(up){B.r(x,oy+7,2,6,L.sleeve?c:s);B.r(x,oy+11,2,2,c);B.r(x,oy+5,2,2,g?'#f2f2f2':s);return}
+    const hi=up||am==='up'||am==='heart'||(am==='punch'&&side<0)||(am==='danceA'&&side<0)||(am==='danceB'&&side>0),wd=am==='wide'||knee||am==='jump';
+    if(wd){const l=side>0;B.r(l?x-1:x,oy+12,3,2,c);B.r(l?x-5:x+3,oy+12,4,2,L.sleeve?c:s);B.r(l?x-6:x+7,oy+12,1,2,g?'#f2f2f2':s);return}
+    if((am==='lip'&&side<0)||am==='cross'||(am==='shake'&&side<0)){B.r(x,oy+12,2,3,c);return}
+    if(hi){B.r(x,oy+7,2,6,L.sleeve?c:s);B.r(x,oy+11,2,2,c);B.r(x,oy+5,2,2,g?'#f2f2f2':s);return}
     B.r(x+(view==='s'?sw:0),oy+12,2,3,c);B.r(x+(view==='s'?sw*2:0),oy+15,2,3,L.sleeve?c:s);B.r(x+(view==='s'?sw*2:0),oy+18,2,1,g?'#f2f2f2':s);
     if(L.acc===4&&side>0)B.r(x+(view==='s'?sw:0),oy+13,2,1,'#ffe26a');
     if(cap)B.r(x+(view==='s'?sw:0),oy+13,2,2,colorDist(K.c1,'#ffd23c')<120?'#1f3f9e':'#ffd23c')}; // ปลอกแขนกัปตัน
@@ -92,7 +96,11 @@ function bodySprite(L,K,view,pose,gk,cap){
   arm(cx-1,1);
   B.r(cx+4,oy+11,2,1,sd);
   if(view==='b')B.r(cx+4,oy+14,2,4,colorDist(K.c1,'#ffffff')<150?'#1c1428':'#ffffff');
-  drawHead(B,L,cx,oy+1,10,10,view,false);
+  drawHead(B,L,cx,oy+1+(am==='sad'?4:0),10,10,view,false);
+  // แขนที่อยู่หน้าลำตัว
+  if(am==='lip'){B.r(cx+8,oy+12,2,2,s);B.r(cx+7,oy+10,2,2,s);B.r(cx+5,oy+8,1,3,s)}
+  if(am==='cross'){B.r(cx,oy+14,10,1,sd);B.r(cx,oy+15,10,2,L.sleeve?dark(K.c1,.2):s);B.r(cx+2,oy+14,2,1,s);B.r(cx+7,oy+14,2,1,s)}
+  if(am==='shake')B.r(cx+7,oy+14,6,2,L.sleeve?K.c1:s);
   B.outline();
   return(pose==='slide'||pose==='dive'||pose==='bicycle'?B.rot():B).canvas();
 }
@@ -102,6 +110,26 @@ function portrait(L,K){
   B.r(16,27,8,5,dark(s,.18));B.r(14,31,12,1,dark(K.c1,.3));
   drawHead(B,L,11,9,18,20,'f',true);B.outline();return B.canvas();
 }
+// ท่าดีใจ k ณ เวลา t วินาที: {pose, v มุมมอง, x,y เลื่อนเป็นพิกเซล, r หมุน, flip, heart}
+function cheerFx(k,t){
+  const hop=(T,h)=>Math.round(Math.abs(Math.sin(Math.PI*t/T))*h),f=n=>Math.floor(t*n);
+  switch(k){
+    case 1:return{pose:'c_knee',v:'s',x:Math.round((1-Math.exp(-t*3))*22),fwd:1};
+    case 2:{const q=t%1.15,u=Math.min(1,q/.75);return u<1?{pose:'idle',v:'s',y:Math.round(Math.sin(Math.PI*u)*20),r:u*6.283}:{pose:'c_up',v:'f'}}
+    case 3:return{pose:'c_wide',v:'f',x:Math.round(Math.sin(t*3.4)*13),y:f(7)%2,r:Math.cos(t*3.4)*.22};
+    case 4:return{pose:t%.7<.55?'c_punch':'idle',v:'f',y:hop(.7,11)};
+    case 5:{const q=t%1.3;if(q>.62)return{pose:'c_wide',v:'b'};const v=['s','b','s','f'][Math.floor(q/.155)%4];return{pose:'c_jump',v,flip:q>.31&&v==='s',y:Math.round(Math.sin(Math.PI*q/.62)*15)}}
+    case 6:return{pose:f(4)%2?'c_danceA':'c_danceB',v:'f',x:f(4)%2?2:-2,y:f(8)%2};
+    case 7:return{pose:'c_lip',v:'f'};
+    case 8:return{pose:'c_heart',v:'f',y:f(3)%2,heart:1};
+    case 9:return{pose:'c_cross',v:'f',y:f(2)%4===1?1:0};
+    default:return{pose:f(4)%3?'c_up':'c_wide',v:'f',y:hop(.5,6)}}}
+const HEARTP=['0110110','1111111','1111111','0111110','0011100','0001000'];
+function heartAt(g,x,y){for(const[c,d]of[['#1c1428',1],['#ff4b3e',0]])HEARTP.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1'){g.fillStyle=c;g.fillRect(x-3+i-d,y+j-d,1+d*2,1+d*2)}}))}
+// วาดตัวละครในท่าดีใจ จุดยืนอยู่ที่ (x,y)
+function drawCheer(g,img,c,x,y,dir=1){
+  g.save();g.translate(x+(c.x||0)*(c.fwd?dir:1),y-(c.y||0)-15);if(c.v==='s'&&dir<0)g.scale(-1,1);if(c.flip)g.scale(-1,1);if(c.r)g.rotate(c.r);g.drawImage(img,-12,-16);g.restore();
+  if(c.heart)heartAt(g,x,y-40-(c.y||0))}
 // ธงชาติแบบพิกเซล 18x12
 const flagCache=new Map();
 function flagURL(code){
