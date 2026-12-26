@@ -1,0 +1,9 @@
+// แต่ละสไตล์ต้องต่างกันจริงและไม่มีแบบไหนเก่งสุดเสมอ: node test/styles.js [รอบต่อคู่] [เศษ/ส่วน]
+const X=require('./load')(['data.js','sprites.js','match.js','ai.js'],'Match,baseTeams,STYLES');
+const n=+process.argv[2]||4,K=Object.keys(X.STYLES),A=X.baseTeams()[6],S={};for(const k of K)S[k]={g:0,pts:0,gf:0,ga:0,sh:0,pos:0,pa:0,pc:0,line:0,sta:0,ln:0};
+for(const a of K)for(const b of K)if(a!==b)for(let i=0;i<n;i++){const T=[a,b].map((s,j)=>({...JSON.parse(JSON.stringify(A)),id:'x'+j,style:s,coach:{id:'c',name:'x',lv:1,style:'none'}}));const m=new X.Match({teams:T,mins:3});let q=0;m.human=-1;while(!m.over&&q++<30000){m.step(1/30,null);if(q%60===0&&m.phase==='play')for(const t of[0,1]){const s=S[[a,b][t]],d=m.pl.filter(p=>p.t===t&&p.slot[1]<.2&&!p.gk);s.line+=d.reduce((v,p)=>v+m.atk(t,p.x),0)/d.length;s.ln++}}
+  [a,b].forEach((k,t)=>{const s=S[k],x=m.score[t],y=m.score[1-t];s.g++;s.gf+=x;s.ga+=y;s.pts+=x>y?1:x===y?.5:0;s.sh+=m.stat[t].sh;s.pos+=m.poss[t]/(m.poss[0]+m.poss[1])*100;for(const p of m.all)if(p.t===t){s.pa+=p.s.pa;s.pc+=p.s.pc}s.sta+=m.pl.filter(p=>p.t===t).reduce((v,p)=>v+p.sta,0)/11})}
+if(process.argv[3])console.log(JSON.stringify(S));else show(S);
+function show(S){for(const k of K){const s=S[k],f=v=>(v/s.g).toFixed(1);console.log(k.padEnd(5),'แต้ม',(s.pts/s.g*100).toFixed(0)+'%','ได้',f(s.gf),'เสีย',f(s.ga),'ยิง',f(s.sh),'ครองบอล',f(s.pos)+'%','ส่ง',f(s.pa),(s.pc/s.pa*100).toFixed(0)+'%','แนวหลัง',(s.line/s.ln).toFixed(0)+'ม.','พลัง',(s.sta/s.g).toFixed(2),'n',s.g)}
+  const p=k=>S[k].pos/S[k].g,sh=k=>S[k].sh/S[k].g,bad=[];if(!(p('pos')>p('cnt')&&p('tiki')>p('cnt')))bad.push('ครองบอล');if(!(sh('atk')>sh('def')))bad.push('ยิง');for(const k of K){const v=S[k].pts/S[k].g;if(v>.6||v<.4)bad.push(k+' '+(v*100).toFixed(0)+'%')}if(bad.length){console.log('ไม่สมดุล:',bad.join(', '));process.exit(1)}}
+module.exports={show};

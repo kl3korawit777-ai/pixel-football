@@ -27,7 +27,7 @@ const Draw={
     const sp=Math.hypot(p.vx,p.vy);let v=Math.abs(p.fx)>.42?'s':p.fy<0?'b':'f',pose='idle';
     if(p.act==='down')pose='slide';else if(p.act)pose=p.act;else if(sp>.7)pose='run'+(Math.floor(p.anim)%4);
     if(pose==='slide'||pose==='dive'||AIR[pose])v='s';if(pose==='cheer')v='f';
-    const k=v+pose;return p.img[k]||(p.img[k]=bodySprite(lookOf(p.ref),kit,v,pose,p.gk))},
+    const k=v+pose+(p.cap?'c':'');return p.img[k]||(p.img[k]=bodySprite(lookOf(p.ref),kit,v,pose,p.gk,p.cap))},
   kitOf(m,p){if(!p.gk)return m.kits[p.t];const c=p.t?'#ff9d2e':'#c6f03c';return{c1:c,c2:'#1c1428',pat:'sleeves',short:'#1c1428',sock:c}},
   render(g,m,dt){
     const key=m.teams[0].name+m.teams[1].name+m.kits[0].c1+m.kits[1].c1;if(this.key!==key){this.key=key;this.build(m)}

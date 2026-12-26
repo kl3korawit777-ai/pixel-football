@@ -43,6 +43,18 @@ const DIFF=[
 {name:'ยาก',react:.24,acc:.85,press:1.15,spd:1.02,gk:.05},
 {name:'ตำนาน',react:.15,acc:.62,press:1.6,spd:1.07,gk:.1}];
 
+// สไตล์การเล่นของทีม: ตัวคูณหรือส่วนเพิ่มที่ ai.js อ่าน (สมดุล = ค่ากลางทั้งหมด)
+// up/dn: ดันแนวตอนบุก/รับ (เมตร), w/dw: ความกว้างตอนบุก/รับ, rn: ความถี่วิ่งตัดหลัง, br: วิ่งและจ่ายเร็วหลังแย่งได้, pr: ความถี่เข้าแย่ง, cp: วินาทีที่รุมบีบหลังเสียบอล,
+// fw: น้ำหนักบอลไปข้างหน้า, sh: ชอบบอลสั้น, sf: ชอบทางปลอดภัย, tp: เวลาคิด, nd: เกณฑ์ก่อนส่ง (ติดลบ = ส่งง่าย), th: โอกาสจ่ายทะลุ, st: ชอบยิง, mk: ประกบแน่น
+const STY0={up:0,dn:0,w:1,dw:1,rn:1,br:1,pr:1,cp:0,fw:1,sh:1,sf:1,tp:1,nd:0,th:1,st:1,mk:0};
+const STYLES={
+bal:{n:'สมดุล',d:'ไม่เน้นด้านไหนเป็นพิเศษ'},
+pos:{n:'ครองบอล',d:'ส่งปลอดภัย ใจเย็น ยืนกว้าง แต่บุกช้า',w:1.06,pr:1.15,fw:.7,sh:1.25,sf:1.15,nd:-.4,th:1,st:1.25,mk:.1},
+tiki:{n:'ติกิตากา',d:'ส่งสั้นเร็ว ยืนใกล้กัน บีบทันทีที่เสียบอล แต่หลังโล่งและเหนื่อยเร็ว',up:2,dn:2,w:.88,rn:1.2,pr:1.2,cp:4,fw:.95,sh:2,sf:1.1,tp:.8,nd:-.45,th:1.1,st:1.15},
+cnt:{n:'สวนกลับ',d:'ตั้งรับต่ำ ได้บอลแล้วพุ่งทันที แต่ครองบอลน้อย',up:-1,dn:-5,dw:.94,rn:1.2,br:4,pr:.95,fw:1.7,sh:.6,sf:.9,tp:.9,nd:-.1,th:1.3,st:1.05,mk:.1},
+atk:{n:'เน้นบุก',d:'ดันสูง เติมคนเยอะ ยิงบ่อย แต่หลังโล่ง',up:5,dn:5,w:1.05,rn:1.35,pr:.95,fw:1.25,st:1.2,mk:-.25},
+def:{n:'เน้นรับ',d:'แนวต่ำ ยืนแคบ ประกบแน่น แต่โอกาสยิงน้อย',up:-7,dn:-7,dw:.86,rn:.7,pr:1.1,fw:1.7,sh:.8,nd:-.15,st:1,mk:.2}};
+for(const k in STYLES)STYLES[k]={...STY0,...STYLES[k]};
 const FIRST='กันต์ ธีร์ ภูผา นที ศิลา เมฆ ปกรณ์ ก้อง ชาญ วายุ ตะวัน ดิน เข้ม ปั้น ต้นกล้า อาทิตย์ รัน โชกุน ไทเกอร์ พายุ คีน เจได ลูคัส มาโร เอนโซ่ ดิเอโก้ ยูตะ เคนจิ มินโฮ จุน อิบรา คาริม โอมาร์ เลโอ นิโค ราฟา บรูโน่ วิคเตอร์ แซม อเล็กซ์ ฮูโก้ เฟลิกซ์'.split(' ');
 const LAST='ศรีสนาม ทองทุ่ง แก้วมณี พงศ์ไพร วงศ์วารี สายลม เพชรดำ ใจกล้า บุญยืน รุ่งเรือง ฟ้าคราม หินผา ดาวเหนือ ทรายทอง ซันโตเร่ มอนเตล ริเบโร่ คอสต้า เบลมองต์ วาเลนโต้ โอคาเดะ ทากามูระ ปาร์คซัน ดิอัลโล่ เอ็มบาย่า คูเลมา ฮาร์ทลี่ย์ นอร์ดิน เวสเตอร์ ซิลวาโน่'.split(' ');
 const CLUBS=[
@@ -52,6 +64,24 @@ const CLUBS=[
 ['เขาใหญ่ ไวลด์','KYW','#50632b','#ffffff','half'],['ตลาดน้ำ ทาวน์','TNT','#ffffff','#d92b2b','stripes'],['สุพรรณ บัฟฟาโลส์','SPB','#3d3d46','#ff7b1c','sleeves'],['ริมโขง สตาร์ส','RKS','#5a2ca0','#ffffff','sash'],['เกาะแก้ว ยูธ','KGY','#9be15d','#14532d','plain']];
 const SQUAD=['GK','LB','CB','CB','RB','DM','CM','CM','LW','ST','RW','GK','CB','RB','CM','AM','LW','ST'];
 
+// ---------- สัญชาติ รูปร่าง อายุ ----------
+// [รหัส, ชื่อ, ระดับทีมชาติ, สีเสื้อ, สีรอง, ธง]  ธง: h/v = แถบนอน/ตั้ง, อื่น ๆ วาดเฉพาะใน sprites.js
+const NATS=[
+['TH','ไทย',72,'#1f3f9e','#d92b2b','h:#d92b2b,#ffffff,#1f3f9e,#1f3f9e,#ffffff,#d92b2b'],['JP','ญี่ปุ่น',80,'#1f3f9e','#ffffff','dot:#ffffff,#d92b2b'],['KR','เกาหลีใต้',79,'#d92b2b','#1c1428','kr'],['VN','เวียดนาม',68,'#d92b2b','#ffd23c','star:#d92b2b,#ffd23c'],['ID','อินโดนีเซีย',69,'#d92b2b','#ffffff','h:#d92b2b,#ffffff'],
+['MY','มาเลเซีย',65,'#ffd23c','#1c1428','canton:#d92b2b,#ffffff,#1f3f9e,#ffd23c'],['AU','ออสเตรเลีย',77,'#ffd23c','#2f7d32','canton:#1f3f9e,#1f3f9e,#d92b2b,#ffffff'],['SA','ซาอุดีอาระเบีย',74,'#2f7d32','#ffffff','bar:#2f7d32,#ffffff'],['QA','กาตาร์',73,'#7d1128','#ffffff','v:#ffffff,#7d1128,#7d1128'],['UZ','อุซเบกิสถาน',73,'#ffffff','#4aa3df','h:#4aa3df,#ffffff,#2f9e44'],
+['BR','บราซิล',88,'#ffd23c','#2f7d32','br'],['FR','ฝรั่งเศส',88,'#1f3f9e','#ffffff','v:#1f3f9e,#ffffff,#d92b2b'],['AR','อาร์เจนตินา',88,'#4aa3df','#ffffff','h:#4aa3df,#ffffff,#4aa3df'],['EN','อังกฤษ',86,'#ffffff','#1f3f9e','cross:#ffffff,#d92b2b'],['DE','เยอรมนี',85,'#ffffff','#1c1428','h:#1c1428,#d92b2b,#ffd23c'],
+['ES','สเปน',87,'#d92b2b','#ffd23c','h:#d92b2b,#ffd23c,#ffd23c,#d92b2b'],['IT','อิตาลี',84,'#1f5fd0','#ffffff','v:#2f9e44,#ffffff,#d92b2b'],['PT','โปรตุเกส',86,'#c4161c','#2f7d32','v:#2f7d32,#2f7d32,#d92b2b,#d92b2b,#d92b2b'],['NL','เนเธอร์แลนด์',85,'#f2801e','#ffffff','h:#d92b2b,#ffffff,#1f3f9e'],['NG','ไนจีเรีย',78,'#2f7d32','#ffffff','v:#2f7d32,#ffffff,#2f7d32']];
+const natRow=c=>NATS.find(n=>n[0]===c)||NATS[0];
+const H_POS={GK:189,CB:186,LB:176,RB:176,DM:180,CM:177,AM:174,LW:173,RW:173,ST:182};
+// สัญชาติ ส่วนสูง น้ำหนัก: ของที่ตั้งไว้ หรือคำนวณจากรหัสนักเตะ (นักเตะเดิมได้ค่าเดิมทุกครั้ง ค่าพลังไม่เปลี่ยน)
+function bodyOf(p){
+  const r=seeded(hash(p.id+'body')),club=String(p.id).includes('_'),h=Math.round((club?H_POS[p.pos]||178:178)+(club?(r()+r()-1)*9:0)),w=Math.round(72*(h/178)**2+(club?(r()-.5)*10:0)),u=r(),v=r();
+  return{nat:NATS.some(n=>n[0]===p.nat)?p.nat:club&&u>.55?NATS[Math.floor(v*NATS.length)][0]:'TH',h:clamp(Math.round(+p.h)||h,155,205),w:clamp(Math.round(+p.w)||w,50,110)}}
+// ผลของรูปร่างต่อค่าเริ่มต้น จุดกลาง 178 ซม. 72 กก. = 0
+function bodyFx(h,w){const a=h-178,b=w-72*(h/178)**2,f=v=>clamp(Math.round(v),-6,6)||0;return{pac:f(-a*.2-b*.22),dri:f(-a*.17-b*.06),phy:f(a*.22+b*.32),gk:f(a*.22)}}
+const ageFx=a=>a>31?{pac:-Math.round((a-31)*1.3),phy:-Math.round((a-31)*.8)}:{};
+// ตัวคูณแต้มเริ่มต้นตามอายุ: มากสุดช่วง 27-29
+const agePts=a=>a<=17?1-(17-a)*.08:a<=27?1+(a-17)*.04:a<=29?1.4:1.4-(a-29)*.03;
 function genStats(pos,target,r=Math.random){
   const st={};STATS.forEach(([k],i)=>st[k]=clamp(Math.round(target+PROFILE[pos][i]+(r()-.5)*10),5,97));
   for(let n=0;n<5;n++){const d=target-ovrAt({st},pos);if(!d)break;STATS.forEach(([k],i)=>{if(WEIGHT[pos][i])st[k]=clamp(st[k]+d,5,98)})}
@@ -77,7 +107,19 @@ function autoXI(t,force,ban=[]){
 }
 // ซ่อมรายชื่อตัวจริงหลังเพิ่ม/ลบนักเตะ
 function fixXI(t){const ids=new Set(t.players.map(p=>p.id));if(!t.xi||t.xi.length!==11||new Set(t.xi).size!==11||t.xi.some(i=>!ids.has(i)))autoXI(t)}
+// ---------- โค้ช ----------
+const STYLE_KEYS=Object.keys(STYLES);
+const COACH_LV=['','มือใหม่','พอใช้','ชำนาญ','เก่ง','ระดับตำนาน'];
+function genCoach(id,lv){const r=seeded(hash('coach'+id)),n=a=>a[Math.floor(r()*a.length)];return{id:'c'+hash(id),name:n(FIRST)+' '+n(LAST),lv:lv||1+Math.floor(r()*5),style:STYLE_KEYS[1+Math.floor(r()*5)]}}
+// ทีมเก่าที่ยังไม่มีโค้ช ได้คนเดิมทุกครั้งจากรหัสทีม
+const coachOf=t=>t.coach&&STYLES[t.coach.style]?t.coach:genCoach(t.id);
+const styleOf=t=>STYLES[t.style]?t.style:t.div?coachOf(t).style:'bal';
+const coachFit=(t,style=styleOf(t))=>{const c=coachOf(t);return c.style===style?clamp(+c.lv||1,1,5):0};
 const byId=(t,id)=>t.players.find(p=>p.id===id);
+// กัปตันทีม = OVR สูงสุดในตัวจริง ถ้าเท่ากันคนอายุมากกว่าได้ก่อน
+const capCmp=(a,b)=>ovr(b)-ovr(a)||(b.age||0)-(a.age||0)||(a.id<b.id?-1:1);
+const captainOf=t=>t.xi.map(i=>byId(t,i)).filter(Boolean).sort(capCmp)[0];
+const teamPower=t=>teamOvr(t)+coachFit(t)*.4; // ใช้ตอนจำลองผล โค้ชที่ได้ใช้สไตล์ถนัดช่วยได้ไม่เกิน +2
 const teamOvr=t=>Math.round(t.xi.reduce((s,id,i)=>s+ovrAt(byId(t,id),FORMS[t.form][i][0]),0)/11);
 function baseTeams(){const r=seeded(20261);return CLUBS.map((c,i)=>genTeam('t'+i,c,i<10?1:2,i<10?82-i*1.5:67-(i-10)*1.2,r))}
 function newTeam(name){const r=Math.random;const t=genTeam('u'+uid(),[name,'NEW','#e23b3b','#ffffff','plain'],0,68,r);return t}

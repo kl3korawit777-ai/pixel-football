@@ -6,7 +6,7 @@ const LOOKS={
  hair:['โล้น','สกินเฮด','สั้น','แสกข้าง','แอฟโฟร','โมฮอว์ก','ยาว','มัดจุก','หยิก','อันเดอร์คัต','เดรดล็อก','หน้าม้า','หางม้า','ตั้งหนาม'],
  eyes:['ปกติ','กลมโต','เรียว','ดุ','ง่วง'],brow:['บาง','หนา','เฉียง','มีรอยบาก'],mouth:['เฉย','ยิ้ม','ยิ้มกว้าง','มุ่งมั่น','เบ้'],
  beard:['ไม่มี','ตอหนวด','หนวด','เคราแพะ','เคราเต็ม'],sleeve:['แขนสั้น','แขนยาว'],sock:['ถุงเท้าสูง','ถุงเท้าสั้น'],
- acc:['ไม่มี','ผ้าคาดหัว','แว่นกีฬา','ต่างหู','ปลอกแขนกัปตัน','ถุงมือ'],pat:['plain','stripes','hoops','half','sash','sleeves']};
+ acc:['ไม่มี','ผ้าคาดหัว','แว่นกีฬา','ต่างหู','ปลอกแขนสี','ถุงมือ'],pat:['plain','stripes','hoops','half','sash','sleeves']};
 const PATN={plain:'สีพื้น',stripes:'ลายตั้ง',hoops:'ลายขวาง',half:'ครึ่งซีก',sash:'สะพายเฉียง',sleeves:'แขนตัดสี'};
 const SWATCH=['#d92b2b','#ff7b1c','#ffd23c','#9be15d','#2f7d32','#18b28b','#4aa3df','#1f5fd0','#5a2ca0','#ff4f9a','#7d1128','#8a4b2a','#ffffff','#8d95a0','#161616'];
 function randLook(r=Math.random){const n=k=>Math.floor(r()*k),s=SWATCH[n(15)];
@@ -74,7 +74,7 @@ function drawHead(B,L,x,y,w,h,view,big){
 function shirtPix(K,i,j,w,h,arm){const p=K.pat;if(p==='sleeves')return arm?K.c2:K.c1;if(arm)return K.c1;if(p==='stripes')return Math.floor(i/(w/8))%4<2?K.c1:K.c2;if(p==='hoops')return Math.floor(j/(h/8))%4<2?K.c1:K.c2;if(p==='half')return i<w/2?K.c1:K.c2;if(p==='sash')return Math.abs(i/w-j/h)<.17?K.c2:K.c1;return K.c1}
 const SW=24,SH=34;
 // ภาพเต็มตัว: view s=ข้าง f=หน้า b=หลัง ; pose idle run0-3 kick cheer throw slide dive
-function bodySprite(L,K,view,pose,gk){
+function bodySprite(L,K,view,pose,gk,cap){
   const B=new Buf(SW,SH),s=SKIN[L.skin],sd=dark(s,.2),run=pose.startsWith('run')?+pose[3]:-1,bob=run===1||run===3?-1:0,oy=3+bob,cx=7;
   let a=[0,0],b=[0,0];// ขยับขา (dx,ยก)
   if(view==='s'){if(run===0){a=[3,0];b=[-3,1]}if(run===1){a=[1,0];b=[-1,2]}if(run===2){a=[-3,1];b=[3,0]}if(run===3){a=[-1,2];b=[1,0]}if(pose==='kick'){a=[5,3];b=[-1,0]}if(pose==='volley'){a=[7,7];b=[-2,0]}if(pose==='header'){a=[-2,2];b=[-3,1]}if(pose==='bicycle'){a=[8,6];b=[2,1]}}
@@ -85,7 +85,8 @@ function bodySprite(L,K,view,pose,gk){
   const up=pose==='cheer'||pose==='throw',arm=(x,side)=>{const c=shirtPix(K,0,0,8,8,1),g=gk||L.acc===5;const sw=run<0?0:(run<2?1:-1)*side;
     if(up){B.r(x,oy+7,2,6,L.sleeve?c:s);B.r(x,oy+11,2,2,c);B.r(x,oy+5,2,2,g?'#f2f2f2':s);return}
     B.r(x+(view==='s'?sw:0),oy+12,2,3,c);B.r(x+(view==='s'?sw*2:0),oy+15,2,3,L.sleeve?c:s);B.r(x+(view==='s'?sw*2:0),oy+18,2,1,g?'#f2f2f2':s);
-    if(L.acc===4&&side>0)B.r(x+(view==='s'?sw:0),oy+13,2,1,'#ffe26a')};
+    if(L.acc===4&&side>0)B.r(x+(view==='s'?sw:0),oy+13,2,1,'#ffe26a');
+    if(cap)B.r(x+(view==='s'?sw:0),oy+13,2,2,colorDist(K.c1,'#ffd23c')<120?'#1f3f9e':'#ffd23c')}; // ปลอกแขนกัปตัน
   arm(cx+9,-1);
   for(let j=0;j<8;j++)for(let i=0;i<8;i++){let c=shirtPix(K,i,j,8,8);if(i>5||j===7)c=dark(c,.14);B.p(cx+1+i,oy+12+j,c)}
   arm(cx-1,1);
@@ -101,6 +102,19 @@ function portrait(L,K){
   B.r(16,27,8,5,dark(s,.18));B.r(14,31,12,1,dark(K.c1,.3));
   drawHead(B,L,11,9,18,20,'f',true);B.outline();return B.canvas();
 }
+// ธงชาติแบบพิกเซล 18x12
+const flagCache=new Map();
+function flagURL(code){
+  let u=flagCache.get(code);if(u)return u;const B=new Buf(18,12),[k,l]=natRow(code)[5].split(':'),c=(l||'').split(',');
+  if(k==='h')for(let y=0;y<12;y++)B.r(0,y,18,1,c[Math.floor(y*c.length/12)]);
+  else if(k==='v')for(let x=0;x<18;x++)B.r(x,0,1,12,c[Math.floor(x*c.length/18)]);
+  else if(k==='cross'){B.r(0,0,18,12,c[0]);B.r(8,0,2,12,c[1]);B.r(0,5,18,2,c[1])}
+  else if(k==='bar'){B.r(0,0,18,12,c[0]);B.r(4,4,10,1,c[1]);B.r(6,3,6,1,c[1]);B.r(4,7,9,1,c[1]);B.r(4,8,1,1,c[1])}
+  else if(k==='canton'){for(let y=0;y<12;y++)B.r(0,y,18,1,y%2?c[1]:c[0]);B.r(0,0,9,6,c[2]);B.r(3,2,3,2,c[3]);if(c[0]===c[1]){B.p(13,3,c[3]);B.p(15,5,c[3]);B.p(12,7,c[3]);B.p(14,9,c[3]);B.r(4,8,2,2,c[3])}}
+  else if(k==='star'){B.r(0,0,18,12,c[0]);B.r(8,3,2,6,c[1]);B.r(6,5,6,1,c[1]);B.p(7,8,c[1]);B.p(10,8,c[1])}
+  else if(k==='br'){B.r(0,0,18,12,'#2f9e44');for(let i=0;i<5;i++)B.r(8-i*1.5|0,1+i,2+i*3,1,'#ffd23c'),B.r(8-i*1.5|0,10-i,2+i*3,1,'#ffd23c');B.r(7,4,4,4,'#1f3f9e');B.r(7,5,4,1,'#ffffff')}
+  else{B.r(0,0,18,12,'#ffffff');const f=k==='kr'?['#d92b2b','#1f3f9e']:[c[1],c[1]];if(k==='dot')B.r(0,0,18,12,c[0]);B.r(7,3,4,3,f[0]);B.r(6,4,6,2,f[0]);B.r(6,6,6,2,f[1]);B.r(7,8,4,1,f[1]);if(k==='kr')for(const[x,y]of[[2,2],[14,2],[2,8],[14,8]])B.r(x,y,2,2,'#1c1428')}
+  u=B.canvas().toDataURL();flagCache.set(code,u);return u}
 const portraitCache=new Map();
 function portraitURL(p,kit){const L=lookOf(p),K=kit||L.shirt,k=JSON.stringify([L,K]);let u=portraitCache.get(k);if(!u){u=portrait(L,K).toDataURL();if(portraitCache.size>400)portraitCache.clear();portraitCache.set(k,u)}return u}
 const bodyURL=(L,K,view='f',pose='idle',gk)=>bodySprite(L,K,view,pose,gk).toDataURL();

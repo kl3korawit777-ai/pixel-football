@@ -1,6 +1,6 @@
 // ตรวจทักษะและตรรกะปุ่ม
 const assert=require('assert');
-const X=require('./load')(['data.js','sprites.js','match.js','ai.js','career.js'],'Match,Car,baseTeams,skillLv,genPlayer');
+const X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Match,Car,baseTeams,skillLv,genPlayer');
 const T=X.baseTeams(),P=v=>({pos:'ST',st:{pac:v,sho:v,pas:v,dri:v,def:v,phy:v,gk:v}});
 assert.deepEqual([74,75,84,85].map(v=>X.skillLv(P(v),'pac')),[0,1,1,2]);assert.equal(X.skillLv(P(99),'gk'),0);
 const I=o=>({mx:0,my:0,sprint:false,shoot:false,pass:false,thru:false,sw:false,...o});
@@ -21,5 +21,5 @@ for(const[v,sec]of[[74,0],[75,3],[84,3],[85,5]]){const{m,p}=mk();p.st.pac=v;p.bu
 // กันส่งทันทีหลังแย่งได้
 {const{m,p,foe}=mk();own(m,foe);p.x=foe.x;p.y=foe.y;p.act='';m.gain(p);p.hold=9;m.step(1/60,I({pass:true}));assert(m.b.owner===p,'guarded');for(let i=0;i<12;i++){own(m,p);m.step(1/60,I({}))}own(m,p);m.step(1/60,I({pass:true}));assert(m.b.owner!==p,'pass after guard')}
 // ปลดล็อกในอาชีพ
-{const me=X.genPlayer('ST',60);const C=X.Car.create(X.baseTeams(),'t14',me),p=X.Car.me(C);p.st.pac=74;X.Car.xp(C,'pac',X.Car.need(74,'pac')+.1);assert.equal(p.st.pac,75);const f=X.Car.takeFresh();assert(f.length===1&&/สปีดระเบิด สีเงิน/.test(f[0]));assert(C.news.some(n=>n.x===f[0]))}
+{const me=X.genPlayer('ST',60);me.age=17;const C=X.Car.create(X.baseTeams(),'t14',me),p=X.Car.me(C);p.st.pac=74;X.Car.xp(C,'pac',X.Car.need(74,'pac')+.1);assert.equal(p.st.pac,75);const f=X.Car.takeFresh();assert(f.length===1&&/สปีดระเบิด สีเงิน/.test(f[0]));assert(C.news.some(n=>n.x===f[0]))}
 console.log('skills ok');

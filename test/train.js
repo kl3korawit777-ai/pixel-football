@@ -1,6 +1,6 @@
 // โหมดฝึกซ้อม: node test/train.js [ส่วน]  ส่วน = drills | score | stars | free | set | tut | career | long [รอบ]  (ไม่ใส่ = ทุกส่วน ยกเว้นตาราง stars)
 const assert=require('assert');
-const X=require('./load')(['data.js','sprites.js','match.js','ai.js','career.js','train.js'],'Match,Train,Car,baseTeams,genPlayer,clone,DIFF,byId,STATS');
+const X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js','train.js'],'Match,Train,Car,baseTeams,genPlayer,clone,DIFF,byId,STATS');
 const {Train,Car}=X,T=X.baseTeams(),DT=1/60,KS=['pac','sho','pas','dri','def','phy','gk'],R=Math.random,rnd=(a,b)=>a+R()*(b-a);
 const I=o=>({mx:0,my:0,sprint:false,shoot:false,pass:false,thru:false,passH:false,thruH:false,sw:false,...o});
 const mkRef=(pos,v)=>{const p=X.genPlayer(pos,60);p.id='u_me';p.num=9;if(v)for(const k in p.st)p.st[k]=k==='gk'&&pos!=='GK'?10:v;return p};
@@ -97,7 +97,7 @@ const PART={
     console.log('tut worst',worst.toFixed(0)+'s')},
   // XP ตามดาว
   career(){
-    const make=pos=>{const C=Car.create(X.baseTeams(),'t14',X.genPlayer(pos||'ST',60));C.m.energy=90;const p=Car.me(C);p.st.sho=60;p.pot=99;return C},Mth=[.6,1,1.25,1.5];
+    const make=pos=>{const C=Car.create(X.baseTeams(),'t14',{...X.genPlayer(pos||'ST',60),age:17});C.m.energy=90;const p=Car.me(C);p.st.sho=60;p.pot=99;return C},Mth=[.6,1,1.25,1.5];
     // XP รวมที่ได้ = แต้มที่ขึ้นแล้ว + ที่ค้าง
     const total=(C,k,from)=>{let s=C.m.xp[k]||0;for(let v=from;v<Car.me(C).st[k];v++)s+=Car.need(v,k);return s};
     for(let n=0;n<50;n++)for(let s=0;s<4;s++){const C=make();C.m.morale=rnd(0,100);C.m.energy=rnd(10,100);if(n%2)C.m.items.boots=1;if(n%3)C.m.items.trainer=1;C.m.xp.sho=rnd(0,10);const x0=C.m.xp.sho,D=X.clone(C),e=C.m.energy,t=C.m.trust,a=C.acts;Car.takeFresh();

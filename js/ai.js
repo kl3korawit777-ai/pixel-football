@@ -4,14 +4,14 @@ Object.assign(Match.prototype,{
   home(p){
     const d=this.dir[p.t],b=this.b,ax=this.atk(p.t,b.x),have=(b.owner?b.owner.t:this.poss_t)===p.t,s=p.slot;
     if(p.gk){const gx=PW-this.goalX(p.t),dx=b.x-gx,dy=b.y-34,L=Math.hypot(dx,dy)||1,o=clamp(L*.09,1,ax>55?9:4.2);p.tx=gx+dx/L*o;p.ty=clamp(34+dy/L*o*1.35,29.5,38.5);return}
-    let x=have?(ax-52)*.6+s[1]*82+13:(ax-52)*.55+s[1]*62+8,y=(d>0?s[2]:1-s[2]);
-    y=34+(y-.5)*(have?62:46);y+=(b.y-34)*(have?.18:.38);
+    const S=this.sty[p.t];let x=have?(ax-52)*.6+s[1]*82+13+S.up*(.4+s[1]*.6):(ax-52)*.55+s[1]*62+8+S.dn,y=(d>0?s[2]:1-s[2]);
+    y=34+(y-.5)*(have?62*S.w:46*S.dw);y+=(b.y-34)*(have?.18:.38);
     x+=Math.sin(this.t*.55+p.seed*7)*(have?3.5:1);y+=Math.cos(this.t*.43+p.seed*5)*(have?3.5:1);
     x=clamp(x,have?14:7,101);if(have&&p.run<=0)x=Math.min(x,(this.offLine?this.offLine[p.t]:60)-.6);
     p.tx=d>0?x:PW-x;p.ty=clamp(y,2.5,PH-2.5);
   },
   brain(p,dt){
-    const b=this.b,o=b.owner,d=this.dir[p.t],A=this.ai(p);p.sprint=false;
+    const b=this.b,o=b.owner,d=this.dir[p.t],A=this.ai(p),S=this.sty[p.t],fresh=this.t-this.turnT;p.sprint=false;
     if(o===p)return this.carry(p,dt);
     if(p.gk)return this.keeper(p,dt);
     if(p===this.sec)return this.press2(p,dt);
@@ -21,17 +21,17 @@ Object.assign(Match.prototype,{
     this.home(p);
     if(o.t===p.t){ // บุก: หาช่องและวิ่งตัดหลัง
       const ax=this.atk(p.t,p.x);
-      if(p.run<=0&&p.slot[1]>.5&&this.atk(p.t,b.x)>38&&Math.random()<dt*.22)p.run=rand(1.2,2.2);
+      if(p.run<=0&&p.slot[1]>.5&&this.atk(p.t,b.x)>38&&Math.random()<dt*.22*S.rn*(fresh<5?S.br:1))p.run=rand(1.2,2.2);
       if(p.run>0){p.tx=clamp(p.x+d*14,3,PW-3);p.ty=p.y+(34-p.y)*.35;p.sprint=true;if(ax<this.offLine[p.t]-2||ax>this.offLine[p.t]+.3&&p.run<1)p.tx=d>0?this.offLine[p.t]:PW-this.offLine[p.t]}
       p.sprint=p.sprint||dist(p,{x:p.tx,y:p.ty})>10;return}
     // รับ: คนใกล้สุดเข้ากดดัน คนถัดไปซ้อน ที่เหลือประกบ
     if(o.hands){p.sprint=false;return}
     if((p.think-=dt)<=0){p.think=.2;const L=this.pl.filter(q=>q.t===p.t&&!q.gk&&q!==this.ctrl&&q!==this.sec).sort((a,c)=>this.pressD(a,o)-this.pressD(c,o));p.rank=L.indexOf(p)}
     const gx=PW-this.goalX(p.t),D=dist(p,b),deep=this.atk(p.t,b.x)<38;
-    if(p.rank===0||(p.rank===1&&deep&&D<9)){
-      const back=p.rank===0?.6:3.2,L=Math.hypot(gx-o.x,34-o.y)||1;p.tx=o.x+o.vx*.25+(gx-o.x)/L*back;p.ty=o.y+o.vy*.25+(34-o.y)/L*back;p.sprint=D>1.4&&(deep||A.press>.7||D<14);
-      if(D<1.6&&p.tk<=0&&Math.random()<dt*4.5*A.press*(o===this.ctrl?.55:1)){const sl=Math.random()<.2&&!(this.inBox(p.t,o)&&Math.random()<.8);this.tackle(p,sl)}return}
-    if(deep||this.atk(p.t,b.x)<60){let m=null,bd=11;for(const q of this.pl)if(q.t!==p.t&&q!==o&&!q.gk){const e=Math.hypot(q.x-p.tx,q.y-p.ty);if(e<bd){bd=e;m=q}}if(m){const w=deep?.7:.4,L=Math.hypot(gx-m.x,34-m.y)||1;p.tx+=(m.x+(gx-m.x)/L*1.6-p.tx)*w;p.ty+=(m.y+(34-m.y)/L*1.6-p.ty)*w}}
+    if(p.rank===0||(p.rank===1&&(deep&&D<9||fresh<S.cp&&D<16))){
+      const back=p.rank===0?.6:3.2,L=Math.hypot(gx-o.x,34-o.y)||1;p.tx=o.x+o.vx*.25+(gx-o.x)/L*back;p.ty=o.y+o.vy*.25+(34-o.y)/L*back;p.sprint=D>1.4&&(deep||A.press*S.pr>.7||D<14||fresh<S.cp);
+      if(D<1.6&&p.tk<=0&&Math.random()<dt*4.5*A.press*S.pr*(o===this.ctrl?.55:1)){const sl=Math.random()<.2&&!(this.inBox(p.t,o)&&Math.random()<.8);this.tackle(p,sl)}return}
+    if(deep||this.atk(p.t,b.x)<60){let m=null,bd=11;for(const q of this.pl)if(q.t!==p.t&&q!==o&&!q.gk){const e=Math.hypot(q.x-p.tx,q.y-p.ty);if(e<bd){bd=e;m=q}}if(m){const w=(deep?.7:.4)+S.mk,L=Math.hypot(gx-m.x,34-m.y)||1;p.tx+=(m.x+(gx-m.x)/L*1.6-p.tx)*w;p.ty+=(m.y+(34-m.y)/L*1.6-p.ty)*w}}
     p.sprint=dist(p,{x:p.tx,y:p.ty})>7;
   },
   pressD(q,o){const gx=PW-this.goalX(q.t);return dist(q,o)+(Math.abs(q.x-gx)>Math.abs(o.x-gx)+2?5:0)},
@@ -47,22 +47,22 @@ Object.assign(Match.prototype,{
     const ux=(m.x-p.x)/d,uy=(m.y-p.y)/d;let safe=9,cover=9;
     for(const q of this.pl){if(q.t===p.t)continue;const rx=q.x-p.x,ry=q.y-p.y,along=rx*ux+ry*uy;if(along>1&&along<d+1){const off=Math.abs(rx*uy-ry*ux)-along*.09;if(off<safe)safe=off}const e=dist(q,m);if(e<cover)cover=e}
     const loft=d>30||(safe<1.2&&d>17),s=loft?Math.min(cover*.7,3.5)-1:Math.min(safe,4);
-    let v=s*.55+Math.min(cover,8)*.13+(this.atk(p.t,m.x)-this.atk(p.t,p.x))*.045-d*.018-(m.gk?1.4:0);
+    const S=this.sty[p.t];let v=s*.55*S.sf+Math.min(cover,8)*.13+(this.atk(p.t,m.x)-this.atk(p.t,p.x))*.045*S.fw-d*.018*S.sh-(m.gk?1.4:0);
     if(this.callT>0&&m===this.ctrl)v+=3;else if(this.lock&&m===this.ctrl)v+=.6;return{p:m,v,loft,safe:s}},
   bestPass(p,any){let b=null;for(const m of this.mates(p)){const s=this.passScore(p,m,any);if(s&&(!b||s.v>b.v))b=s}if(!b){const m=this.mates(p).sort((a,c)=>dist(a,p)-dist(c,p))[0]||p;b={p:m,v:0,loft:false,safe:1}}return b},
   xg(p){const g=this.goalX(p.t),dx=Math.abs(g-p.x),dy=Math.abs(34-p.y),d=Math.hypot(dx,dy);if(d>31)return 0;const ang=dx/(d||1);let block=0;for(const q of this.pl)if(q.t!==p.t&&!q.gk){const a=Math.abs(q.x-p.x),w=Math.abs((q.y-p.y)-(34-p.y)*(a/(dx||1)));if(Math.sign(q.x-p.x)===this.dir[p.t]&&a<dx&&w<1.3)block++}return clamp(1.05-d/29,0,1)*ang*ang*(1-Math.min(.75,block*.32))},
   carry(p,dt){
-    const d=this.dir[p.t],g=this.goalX(p.t);p.think-=dt;
+    const d=this.dir[p.t],g=this.goalX(p.t),S=this.sty[p.t],quick=S.br>1&&this.t-this.turnT<5;p.think-=dt;
     if(p.gk){p.tx=p.x;p.ty=p.y;if(p.think<=0){const m=this.bestPass(p);this.pass(p,m.p,m.loft||m.safe<1.3)}return}
-    if(p.think<=0){p.think=this.ai(p).react*rand(.8,1.3);
+    if(p.think<=0){p.think=this.ai(p).react*this.cb[p.t]*S.tp*rand(.8,1.3);
       const pr=this.near(p),x=this.xg(p),ax=this.atk(p.t,p.x);
-      if(x>.12&&Math.random()<x*(pr<3?1.05:.75)+(x>.55?.3:0))return this.shoot(p,clamp(.35+Math.abs(g-p.x)*.016+rand(-.1,.15),.2,.88),(Math.random()<.5?-1:1)*rand(.35,.95));
+      if(x>.12&&Math.random()<x*S.st*(pr<3?1.05:.75)+(x>.55?.3:0))return this.shoot(p,clamp(.35+Math.abs(g-p.x)*.016+rand(-.1,.15),.2,.88),(Math.random()<.5?-1:1)*rand(.35,.95));
       const wide=Math.abs(p.y-34)>15&&ax>84;if(wide&&Math.random()<.55){const box=this.mates(p).filter(m=>!m.gk&&this.atk(p.t,m.x)>86&&Math.abs(m.y-34)<13);if(box.length)return this.pass(p,pick(box),Math.random()<.75)}
       const m=this.bestPass(p),call=this.callT>0&&m.p===this.ctrl;
       if(call&&m.safe>-.5){this.callT=0;return this.pass(p,m.p,m.loft)}
       if(ax<24&&pr<2.6&&m.v<1.1&&p.slot[1]<.3)return this.clear(p);
-      const need=pr<1.6?1.2:pr<4?2.3:3;
-      if(m.v>need-(ax<40?.3:0)){if(m.p.run>0&&this.atk(p.t,m.p.x)>ax&&dist(p,m.p)<30&&Math.random()<.7)return this.through(p,m.p);return this.pass(p,m.p,m.loft)}
+      const need=(pr<1.6?1.2:pr<4?2.3:3)+S.nd-(quick?.5:0);
+      if(m.v>need-(ax<40?.3:0)){if(m.p.run>0&&this.atk(p.t,m.p.x)>ax&&dist(p,m.p)<30&&Math.random()<.7*S.th)return this.through(p,m.p);return this.pass(p,m.p,m.loft)}
       // เลือกทิศเลี้ยงที่โล่งที่สุด
       let ba=0,bv=-99;const goal=Math.atan2(34-p.y,g-p.x);for(let i=-4;i<=4;i++){const a=goal+i*.38,cx=p.x+Math.cos(a)*6,cy=p.y+Math.sin(a)*6;let v=-Math.abs(i)*.42;if(cy<2||cy>66||cx<1||cx>104)v-=5;for(const q of this.pl)if(q.t!==p.t){const e=Math.hypot(q.x-p.x-Math.cos(a)*3.5,q.y-p.y-Math.sin(a)*3.5);if(e<4.5)v-=(4.5-e)*.8}if(v>bv){bv=v;ba=a}}
       p.da=ba}
@@ -79,7 +79,7 @@ Object.assign(Match.prototype,{
     const o=this.b.owner;p.sprint=true;p.sta=Math.max(0,p.sta-dt*.02); // เหนื่อยเร็วขึ้นเกือบสามเท่าของสปรินต์ปกติ
     if(!o){const q=p.it||this.b;p.tx=clamp(q.x,.5,PW-.5);p.ty=clamp(q.y,.5,PH-.5);return}
     const b=this.b,D=dist(p,b),k=Math.min(.9,D*.11);p.tx=clamp(b.x+o.vx*k,.5,PW-.5);p.ty=clamp(b.y+o.vy*k,.5,PH-.5); // วิ่งไปดักหน้าบอล ไม่ใช่ตามหลังคน
-    if(D<1.55&&o.hold<=0&&p.tk<=0&&Math.random()<dt*9)this.tackle(p,Math.random()<.1&&!this.inBox(p.t,o))},
+    if(D<1.65&&o.hold<=0&&p.tk<=0&&Math.random()<dt*14)this.tackle(p,Math.random()<.1&&!this.inBox(p.t,o))},
   // ขอบอลได้เฉพาะตอนเพื่อนร่วมทีมครองบอล
   canCall(p){const o=this.b.owner;return !!(p&&o&&o!==p&&o.t===p.t&&this.phase==='play')},
   hasBall(p){return !!p&&(this.b.owner===p||(this.phase==='set'&&this.taker===p))},
