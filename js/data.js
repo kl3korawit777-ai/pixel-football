@@ -70,13 +70,14 @@ const NATS=[
 ['TH','ไทย',72,'#1f3f9e','#d92b2b','h:#d92b2b,#ffffff,#1f3f9e,#1f3f9e,#ffffff,#d92b2b'],['JP','ญี่ปุ่น',80,'#1f3f9e','#ffffff','dot:#ffffff,#d92b2b'],['KR','เกาหลีใต้',79,'#d92b2b','#1c1428','kr'],['VN','เวียดนาม',68,'#d92b2b','#ffd23c','star:#d92b2b,#ffd23c'],['ID','อินโดนีเซีย',69,'#d92b2b','#ffffff','h:#d92b2b,#ffffff'],
 ['MY','มาเลเซีย',65,'#ffd23c','#1c1428','canton:#d92b2b,#ffffff,#1f3f9e,#ffd23c'],['AU','ออสเตรเลีย',77,'#ffd23c','#2f7d32','canton:#1f3f9e,#1f3f9e,#d92b2b,#ffffff'],['SA','ซาอุดีอาระเบีย',74,'#2f7d32','#ffffff','bar:#2f7d32,#ffffff'],['QA','กาตาร์',73,'#7d1128','#ffffff','v:#ffffff,#7d1128,#7d1128'],['UZ','อุซเบกิสถาน',73,'#ffffff','#4aa3df','h:#4aa3df,#ffffff,#2f9e44'],
 ['BR','บราซิล',88,'#ffd23c','#2f7d32','br'],['FR','ฝรั่งเศส',88,'#1f3f9e','#ffffff','v:#1f3f9e,#ffffff,#d92b2b'],['AR','อาร์เจนตินา',88,'#4aa3df','#ffffff','h:#4aa3df,#ffffff,#4aa3df'],['EN','อังกฤษ',86,'#ffffff','#1f3f9e','cross:#ffffff,#d92b2b'],['DE','เยอรมนี',85,'#ffffff','#1c1428','h:#1c1428,#d92b2b,#ffd23c'],
-['ES','สเปน',87,'#d92b2b','#ffd23c','h:#d92b2b,#ffd23c,#ffd23c,#d92b2b'],['IT','อิตาลี',84,'#1f5fd0','#ffffff','v:#2f9e44,#ffffff,#d92b2b'],['PT','โปรตุเกส',86,'#c4161c','#2f7d32','v:#2f7d32,#2f7d32,#d92b2b,#d92b2b,#d92b2b'],['NL','เนเธอร์แลนด์',85,'#f2801e','#ffffff','h:#d92b2b,#ffffff,#1f3f9e'],['NG','ไนจีเรีย',78,'#2f7d32','#ffffff','v:#2f7d32,#ffffff,#2f7d32']];
+['ES','สเปน',87,'#d92b2b','#ffd23c','h:#d92b2b,#ffd23c,#ffd23c,#d92b2b'],['IT','อิตาลี',84,'#1f5fd0','#ffffff','v:#2f9e44,#ffffff,#d92b2b'],['PT','โปรตุเกส',86,'#c4161c','#2f7d32','v:#2f7d32,#2f7d32,#d92b2b,#d92b2b,#d92b2b'],['NL','เนเธอร์แลนด์',85,'#f2801e','#ffffff','h:#d92b2b,#ffffff,#1f3f9e'],['NG','ไนจีเรีย',78,'#2f7d32','#ffffff','v:#2f7d32,#ffffff,#2f7d32'],['US','สหรัฐอเมริกา',79,'#ffffff','#1f3f9e','canton:#d92b2b,#ffffff,#1f3f9e,#ffffff']];
+const NAT0=20; // จำนวนชาติที่ใช้สุ่มให้นักเตะเดิม ห้ามเปลี่ยน ไม่อย่างนั้นสัญชาติในเซฟเก่าจะเปลี่ยน
 const natRow=c=>NATS.find(n=>n[0]===c)||NATS[0];
 const H_POS={GK:189,CB:186,LB:176,RB:176,DM:180,CM:177,AM:174,LW:173,RW:173,ST:182};
 // สัญชาติ ส่วนสูง น้ำหนัก: ของที่ตั้งไว้ หรือคำนวณจากรหัสนักเตะ (นักเตะเดิมได้ค่าเดิมทุกครั้ง ค่าพลังไม่เปลี่ยน)
 function bodyOf(p){
   const r=seeded(hash(p.id+'body')),club=String(p.id).includes('_'),h=Math.round((club?H_POS[p.pos]||178:178)+(club?(r()+r()-1)*9:0)),w=Math.round(72*(h/178)**2+(club?(r()-.5)*10:0)),u=r(),v=r();
-  return{nat:NATS.some(n=>n[0]===p.nat)?p.nat:club&&u>.55?NATS[Math.floor(v*NATS.length)][0]:'TH',h:clamp(Math.round(+p.h)||h,155,205),w:clamp(Math.round(+p.w)||w,50,110)}}
+  return{nat:NATS.some(n=>n[0]===p.nat)?p.nat:club&&u>.55?NATS[Math.floor(v*NAT0)][0]:'TH',h:clamp(Math.round(+p.h)||h,155,205),w:clamp(Math.round(+p.w)||w,50,110)}}
 // ผลของรูปร่างต่อค่าเริ่มต้น จุดกลาง 178 ซม. 72 กก. = 0
 function bodyFx(h,w){const a=h-178,b=w-72*(h/178)**2,f=v=>clamp(Math.round(v),-6,6)||0;return{pac:f(-a*.2-b*.22),dri:f(-a*.17-b*.06),phy:f(a*.22+b*.32),gk:f(a*.22)}}
 const ageFx=a=>a>31?{pac:-Math.round((a-31)*1.3),phy:-Math.round((a-31)*.8)}:{};

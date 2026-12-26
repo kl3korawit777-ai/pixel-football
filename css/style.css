@@ -169,3 +169,6 @@ aside .stage img.h,.ros .stage img.h{width:96px;height:96px}aside .stage img.f,.
 .look{grid-template-columns:200px minmax(0,1fr)}.look .stage{position:sticky;top:0}.short .look{grid-template-columns:118px minmax(0,1fr);gap:10px}.short .look .stage{flex-wrap:wrap;justify-content:center;padding:4px}.short .look .stage img.h{width:80px;height:80px}.short .look .stage img.f{height:92px}
 .short .pick{grid-template-columns:66px 40px minmax(0,1fr) 40px}.short .pick.p3{grid-template-columns:40px minmax(0,1fr) 40px}.short .pick output{font-size:14px}.short .on .pick output{font-size:13px;overflow-wrap:anywhere}.short .on .look{grid-template-columns:78px minmax(0,1fr)}.short .on .look .stage img.h{width:64px;height:64px}.short .on .pick{grid-template-columns:40px minmax(0,1fr) 40px}.short .on .pick:not(.p3) span{grid-column:1/-1}
 .ros>nav button{display:flex;align-items:center;gap:8px;flex:none!important;min-height:44px!important}.ros>nav button span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ros>nav .ovr{flex:none;min-width:32px;height:28px;font-size:17px}
+.opts small{display:block;font-size:13px;font-weight:500;opacity:.8}
+.lands>nav button{white-space:nowrap}.short .lands>nav button{font-size:14px;padding:2px 6px;flex:none}
+.sh>nav small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

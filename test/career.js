@@ -8,7 +8,7 @@ for(const pos of['ST','CB','GK','LW']){
    const t=Car.team(C),n=Car.next(C),role=Car.role(C);wk++;if(role==='start')starts++;const a=Car.lineup(C,t,role!=='out');if(role!=='out'&&!a.xi.includes(C.meId))throw Error('not in xi');if(new Set(a.xi).size!==11)throw Error('dup');Car.finishWeek(C,Car.sim(C,a,n.opp,role))}
   else if(C.stage==='event')Car.answer(C,g%2);
   else if(C.stage==='nat'){const a=Car.natTeam(C);if(new Set(a.players.map(p=>p.id)).size!==a.players.length)throw Error('nat dup');Car.finishNat(C,Car.sim(C,a,Car.natOpp(C.nat),'start'))}
-  else if(C.stage==='offers'){if(X.teamOvr(Car.team(C,C.offers[0].id))>X.teamOvr(Car.team(C))+3){Car.move(C,C.offers[0]);moves++}C.offers=[];C.stage='week'}
+  else if(C.stage==='offers'){if(X.teamOvr(Car.offTeam(C,C.offers[0]))>X.teamOvr(Car.team(C))+3){Car.move(C,C.offers[0]);moves++}C.offers=[];C.stage='week'}
   else if(C.stage==='season'){const T=[1,2].map(d=>Car.mates(C,d).length);if(T[0]!==10||T[1]!==10)throw Error('div '+T);if(C.teams.some(t=>t.players.length<18))throw Error('squad');
    for(const d in C.tbl)if(C.tbl[d].p!==18)throw Error('games '+C.tbl[d].p);
    if(Car.mustSign(C)){if(C.renew)Car.renew(C,C.renew);else{Car.move(C,C.offers[0]);moves++}}if(Car.mustSign(C))throw Error('contract');
