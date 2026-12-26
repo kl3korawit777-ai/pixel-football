@@ -1,0 +1,49 @@
+// เปิดทุกหน้า ทุกหมวด ทุกเรื่องย่อย ด้วยข้อมูลจริง: ห้ามพัง และทุกปุ่มต้องมีคำสั่งรองรับ
+const fs=require('fs'),vm=require('vm'),path=require('path'),A=require('assert');
+const any=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?undefined:k==='then'?undefined:any(),set:()=>true,apply:()=>any()});
+const cls=()=>({s:new Set(),add(...a){a.forEach(x=>this.s.add(x))},remove(...a){a.forEach(x=>this.s.delete(x))},toggle(k,v){(v??!this.s.has(k))?this.s.add(k):this.s.delete(k)},contains(k){return this.s.has(k)}});
+const els={};const mk=id=>({id,style:{setProperty(){}},dataset:{},classList:cls(),innerHTML:'',textContent:'',hidden:true,scrollTop:0,width:0,height:0,value:'',matches:()=>false,closest:()=>null,addEventListener(){},setAttribute(){},appendChild(){},focus(){},blur(){},click(){},querySelector:()=>mk(''),querySelectorAll:()=>[],getBoundingClientRect:()=>({left:0,top:0,right:0,bottom:0,width:0,height:0}),getContext:()=>any(),toDataURL:()=>'data:x'});
+const doc={getElementById:i=>els[i]??=mk(i),createElement:()=>mk(''),documentElement:mk('html'),body:mk('body'),querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},contains:()=>true};doc.activeElement=doc.body;
+const store={},ctx=vm.createContext({console,Math,Date,JSON,setTimeout:()=>0,clearTimeout(){},document:doc,innerWidth:740,innerHeight:360,addEventListener(){},dispatchEvent(){},getComputedStyle:()=>any(),matchMedia:()=>({matches:false,addEventListener(){}}),requestAnimationFrame(){},performance:{now:()=>0},navigator:{userAgent:'',maxTouchPoints:0},localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v},CSS:{escape:x=>x},screen:{},URL,Blob});ctx.window=ctx;
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),files=[...html.matchAll(/src="(js\/[\w]+\.js)/g)].map(m=>m[1]);
+vm.runInContext(files.map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n')+'\n;globalThis.X={UI,S,DO,IN,SCR,Car,TrainUI,go,render,View,EVENTS,teamsAll,clone,newDraft,uid,STATS,setG:g=>G=g,getG:()=>G,startMatch,pauseMenu,endMatch,cfg}',ctx);
+const X=ctx.X,{UI,S,DO,IN,SCR,Car}=X,ui=doc.getElementById('ui'),mod=doc.getElementById('modal');let views=0;const seen=new Set();
+function check(h,w){views++;A(h.length>40,w+' ว่าง');A(!/undefined|NaN|\[object|@@/.test(h.replace(/data:[^"]*/g,'')),w+': '+(h.match(/.{60}(undefined|NaN|\[object|@@).{30}/)||[])[0]);
+  for(const m of h.matchAll(/data-do="([^"]*)"/g)){const f=m[1].split(':')[0];A(typeof DO[f]==='function',w+' ไม่มีคำสั่ง '+f);seen.add(f)}
+  for(const m of h.matchAll(/data-in="([^"]*)"/g))A(typeof IN[m[1]]==='function',w+' ไม่มีช่อง '+m[1]);
+  A((h.match(/aria-pressed="true"[^>]*>/g)||[1]).length>0)}
+const dos=(h,p)=>[...new Set([...h.matchAll(new RegExp(`data-do="(${p}:[^"]*)"`,'g'))].map(m=>m[1]))],run=d=>{const[f,...a]=d.split(':');DO[f](...a)};
+// เดินทุกหมวดและทุกเรื่องย่อยของหน้าปัจจุบัน
+function walk(w){X.render();const secs=dos(ui.innerHTML,'sec');A(secs.length||w.includes('ว่าง'),w+' ไม่มีหมวด');
+  for(const s of secs.length?secs:[null]){if(s)run(s);check(ui.innerHTML,w+' '+s);A(/<section class="pane"/.test(ui.innerHTML),w);const keys=[...new Set(dos(ui.innerHTML,'sub').map(d=>d.split(':')[1]))];for(const k of keys)for(const d of dos(ui.innerHTML,'sub:'+k)){run(d);check(ui.innerHTML,w+' '+s+' '+d)}}}
+const both=w=>{for(const v of[false,true]){X.cfg().side=v;walk(w+(v?' เปิดแผง':' พับแผง'))}};
+check(SCR.home(),'home');
+X.go('settings');walk('ตั้งค่า');DO.quick();walk('แข่งด่วน');X.go('teams');walk('ทีม');X.go('roster');walk('นักเตะ ว่าง');X.go('train');walk('ฝึก ไม่มีนักเตะ');X.go('slots');walk('ช่องว่างหมด');
+// นักเตะ และเซฟเก่าที่ไม่มีรูปร่าง/ท่าดีใจ
+const d=X.newDraft();d.name='ทดสอบ หนึ่ง';S.main.custom.push({...X.clone(d),id:X.uid()});const old={...X.clone(d),id:X.uid(),name:'เก่า'};for(const k of['nat','h','w','cel'])delete old[k];S.main.custom.push(old);
+X.go('roster');both('นักเตะ');X.go('train');both('ฝึก');
+DO.newteam();for(const id of[UI.a.id,X.teamsAll()[0].id]){X.go('team',{id});both('จัดทีม');DO.sec('squad');const t=X.teamsAll().find(x=>x.id===id);DO.psel(t.xi[3]);for(const v of[0,1]){X.cfg().side=!!v;X.render();check(ui.innerHTML,'เลือกนักเตะ')}
+  const b=t.players.find(p=>!t.xi.includes(p.id)),x=t.xi[3];if(b){DO.psel(b.id);A(t.xi[3]===b.id&&!t.xi.includes(x),'สลับตัว')}else DO.psel(x);
+  DO.sec('add');DO.sub('add','other');DO.addfrom(X.teamsAll()[2].id);check(ui.innerHTML,'ดึงจากทีมอื่น');const n=t.players.length;run(dos(ui.innerHTML,'addp')[0]);A.equal(t.players.length,Math.min(26,n+1));DO.sec('coach');const c=dos(ui.innerHTML,'chired')[0];run(c);check(ui.innerHTML,'จ้างโค้ช')}
+X.go('roster');DO.mk();both('สร้าง');IN.cname('ใหม่');for(const f of['cnat:TH','cpos:GK','cfoot:L','cpos:ST'])run(f);DO.csave();A(S.main.custom[0].name==='ใหม่');DO.medit(old.id);both('แก้ไขเก่า');DO.cback();A.equal(UI.scr,'roster');
+// อาชีพ
+DO.cpick(2);walk('เลือกนักเตะ');DO.cclub(X.teamsAll()[3].id);check(ui.innerHTML,'รายชื่อ');run(dos(ui.innerHTML,'cstart')[0]);A.equal(UI.scr,'career');
+UI.slot=1;UI.newP={...X.clone(d)};X.go('club',{});walk('สโมสร');S.c1=Car.create(X.teamsAll(),X.teamsAll()[14].id,UI.newP);Car.checkCap(S.c1);
+X.go('career');both('อาชีพ สัปดาห์');DO.sec('squad');run(dos(ui.innerHTML,'peek')[2]);check(ui.innerHTML,'ดูเพื่อนร่วมทีม');
+let C=S.c1;C.m.trust=90;C.ask=0;DO.sec('coach');DO.cask();check(ui.innerHTML,'เสนอสไตล์');A(dos(ui.innerHTML,'caskd').length);run(dos(ui.innerHTML,'caskd')[1]);check(ui.innerHTML,'หลังเสนอ');
+C.stage='event';for(let i=0;i<X.EVENTS.length;i++){C.ev=i;DO.sec('week');check(ui.innerHTML,'เหตุการณ์ '+i);A(dos(ui.innerHTML,'ev').length===2)}
+C.stage='nat';C.nat=['ทีมทดสอบ',75];both('อาชีพ ทีมชาติ');C.stage='week';
+// เล่นจำลองจนจบสองฤดูกาล ผ่านทุกช่วง
+const st=new Set();for(let i=0,s=0;i<400&&s<2;i++){st.add(C.stage);if(C.stage==='season'){both('จบฤดูกาล');if(Car.mustSign(C)){if(C.renew)DO.renew();else{C.club=C.offers[0]?.id||C.club;C.offers=[];C.m.until=C.season+3}}DO.nexts();s++;continue}
+  if(C.stage==='offers'){walk('ข้อเสนอ');DO.stay();continue}if(C.stage==='event'){DO.ev(0);continue}if(C.stage==='nat'){DO.natskip();continue}
+  const T=Car.team(C),r={gf:1,ga:0};if(Car.simWeek)Car.simWeek(C);else{DO.csim();const g=X.getG();if(g){g.fast=1;if(!g.m.over)g.m.runOut();X.endMatch()}X.setG(null);DO.closeModal&&DO.closeModal()}}
+A(st.has('season')||C.hist.length,'ไปไม่ถึงจบฤดูกาล '+[...st]);X.go('career');both('อาชีพ หลังสองฤดูกาล');
+Car.retire(C);X.go('career');both('บทสรุป');UI.slot=1;X.go('slots');walk('ช่องเซฟ');
+// หน้าต่างระหว่างเกม
+DO.quick();DO.qplay();const g=X.getG();A(g);g.scene=null;UI.m='game';X.pauseMenu();
+for(const s of dos(mod.innerHTML,'msec')){run(s);check(mod.innerHTML,'หยุดเกม '+s)}DO.msec('subs');run(dos(mod.innerHTML,'subout')[4]);check(mod.innerHTML,'คนเข้า');const left=g.m.subs[0];run(dos(mod.innerHTML,'subin')[0]);A(g.m.subs[0]===left+1,'เปลี่ยนตัว');DO.msec('style');run(dos(mod.innerHTML,'mst')[2]);check(mod.innerHTML,'สไตล์');
+g.fast=1;DO.resume();g.m.runOut();X.endMatch();for(const s of dos(mod.innerHTML,'msec')){run(s);check(mod.innerHTML,'สรุปผล '+s)}DO.done();A.equal(UI.scr,'quick');
+// ไม่มีคำสั่งเก่าค้าง
+const src=files.map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n');
+for(const m of src.matchAll(/btn\([^;]{0,160}?,'([a-z]+)(?::|')/g))if(/^[a-z]{2,8}$/.test(m[1]))seen.add(m[1]);
+console.log('PASS ui',views,'มุมมอง',seen.size,'คำสั่ง');

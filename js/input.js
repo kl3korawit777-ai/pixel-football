@@ -9,8 +9,8 @@ const Inp={mx:0,my:0,sprint:false,shoot:false,pass:false,thru:false,sw:false,bal
     addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!this.touch){this.touch=true;document.body.classList.add('touch')}},true);
     if(matchMedia('(pointer:coarse)').matches){this.touch=true;document.body.classList.add('touch')}
     const st=document.getElementById('stick'),nub=document.getElementById('nub');let id=null,o=null,R=56;
-    const mv=e=>{let x=(e.clientX-o.x)/(R*.78),y=(e.clientY-o.y)/(R*.78);const L=Math.hypot(x,y);if(L>1){x/=L;y/=L}this.joy={x,y};nub.style.transform=`translate(${x*R*.68}px,${y*R*.68}px)`};
-    st.addEventListener('pointerdown',e=>{id=e.pointerId;try{st.setPointerCapture(id)}catch{}const r=document.getElementById('ring').getBoundingClientRect();o={x:r.x+r.width/2,y:r.y+r.height/2};R=r.width/2;mv(e);e.preventDefault()});
+    const mv=e=>{const q=View.xy(e);let x=(q.x-o.x)/(R*.78),y=(q.y-o.y)/(R*.78);const L=Math.hypot(x,y);if(L>1){x/=L;y/=L}this.joy={x,y};nub.style.transform=`translate(${x*R*.68}px,${y*R*.68}px)`};
+    st.addEventListener('pointerdown',e=>{id=e.pointerId;try{st.setPointerCapture(id)}catch{}const r=View.rect(document.getElementById('ring'));o={x:r.left+r.width/2,y:r.top+r.height/2};R=r.width/2;mv(e);e.preventDefault()});
     st.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});for(const t of['pointerup','pointercancel'])st.addEventListener(t,e=>{if(e.pointerId===id){id=null;this.joy=null;nub.style.transform=''}});
     document.querySelectorAll('[data-pad]').forEach(b=>{const k=b.dataset.pad;b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('on');this.keys[k]=1;if(k in this)this[k]=true});for(const t of['pointerup','pointercancel'])b.addEventListener(t,()=>{b.classList.remove('on');delete this.keys[k]});if(k==='ball'||k==='skip')b.addEventListener('click',e=>{if(!e.detail)this[k]=true})});
     document.addEventListener('contextmenu',e=>{if(game())e.preventDefault()});

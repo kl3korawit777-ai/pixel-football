@@ -29,13 +29,14 @@ const TrainUI={
   setForm(){const s=this.setp,seg=(k,l,cur)=>`<div class="seg">${l.map(([v,n])=>btn(n,'tset:'+k+':'+v,'',`aria-pressed="${cur===v}"`)).join('')}</div>`;
     return seg('type',Object.entries(SETN),s.type)+(s.type==='fk'?'<span>ระยะ</span>'+seg('dist',[18,22,26,30].map(n=>[n,n+' ม.']),s.dist):'')+(s.type==='pen'?'':'<span>ฝั่ง</span>'+seg('side',(s.type==='fk'?[-1,0,1]:[-1,1]).map(n=>[n,SIDEN[n]]),s.side))},
   screen(){
-    const a=this.own(),w=this.who(),tab=UI.a.tab||(w?'drill':'tut'),need=`<div class="box"><h2>ยังไม่มีนักเตะของตัวเอง</h2><p>สร้างนักเตะก่อน แล้วจะกลับมาหน้านี้เอง ส่วนบทสอนปุ่มเล่นได้เลย</p>${btn('สร้างนักเตะ','tmk','go')}</div>`,diff=`<div><span>ความยากของคู่ซ้อม</span>${diffSeg()}</div>`;
-    const V={drill:()=>`<div class="box"><p>ด่านละ 60 วินาที เก็บแต้มให้ได้ 3 ดาว</p><div class="drills">${this.drills(w.p).map(d=>{const r=this.best(w.rec,d.k);return btn(`<b>${esc(d.name)}</b><span class="mut">${esc(d.desc)}</span><span class="dr"><em>${STATS.find(s=>s[0]===d.k)[1]} ${+w.p.st[d.k]}</em>${starsHTML(r?+r.stars:0)}<em>${r?'ดีที่สุด '+ +r.pts:'ยังไม่เคยเล่น'}</em></span>`,'tdrill:'+d.k,'drill')}).join('')}</div></div>`,
-      free:()=>`<div class="box"><p>ไม่มีเวลา ไม่มีคะแนน เรียกบอลกลับมาที่เท้าได้ตลอด</p>${this.freeForm()}${diff}${btn('เริ่มซ้อม','tfree','go')}</div>`,
-      set:()=>`<div class="box"><p>เตะซ้ำได้ไม่จำกัด นับจำนวนครั้งที่สำเร็จให้</p>${this.setForm()}${diff}${btn('เริ่มซ้อม','tsetgo','go')}</div>`,
-      tut:()=>`<div class="box"><h2>บทสอนปุ่มทีละขั้น</h2><p>7 ขั้น: วิ่ง วิ่งเร็ว ส่ง ทะลุ ยิง แย่งบอล และลูกกลางอากาศ ทำได้แล้วไปขั้นต่อไปเอง ข้ามได้ทุกขั้น</p>${btn(S.main.tut?'เล่นบทสอนอีกครั้ง':'เริ่มบทสอน','tut','go')}</div>`};
-    return`<div class="wrap">${top_('ฝึกซ้อม','home',btn('สร้างนักเตะ','tmk'))}<div class="tabs">${[['drill','ด่านฝึกทักษะ'],['free','สนามอิสระ'],['set','ลูกตั้งเตะ'],['tut','บทสอนปุ่ม']].map(([k,n])=>btn(n,'ttab:'+k,'',`aria-pressed="${tab===k}"`)).join('')}</div>
-    <div class="cols w">${w?`<div class="box whob"><h2>นักเตะที่ใช้ซ้อม</h2><div class="whos">${a.map(x=>`<button class="pl ${x===w||x.rec===w.rec?'on':''}" data-do="twho:${x.rec}" aria-pressed="${x.rec===w.rec}"><img src="${portraitURL(x.p,x.kit)}" alt="">${ovrTag(ovr(x.p))}<span class="g"><b>${esc(x.p.name)}</b><span class="mut">${POS[x.p.pos]}<br>${esc(x.tag)}</span></span></button>`).join('')}</div></div>`:tab==='tut'?'':need}<div>${w||tab==='tut'?V[tab]():''}</div></div></div>`},
+    const a=this.own(),w=this.who(),I=[['who','นักเตะที่ใช้'],['drill','ด่านฝึกทักษะ'],['free','สนามอิสระ'],['set','ลูกตั้งเตะ'],['tut','บทสอนปุ่ม']],tab=secOf(I,w?'drill':'tut'),diff=`<h2>ความยากของคู่ซ้อม</h2>${diffSeg()}`;let foot='';const go=d=>foot=`<span class="g"></span>${btn(d==='tut'&&S.main.tut?'เล่นบทสอนอีกครั้ง':'เริ่ม'+(d==='tut'?'บทสอน':'ซ้อม'),d,'go')}`;
+    const V={who:()=>a.map(x=>`<button class="pl ${x.rec===w.rec?'on':''}" data-do="twho:${x.rec}" ${pressed(x.rec===w.rec)}><img src="${portraitURL(x.p,x.kit)}" alt="">${ovrTag(ovr(x.p))}<span class="g"><b>${esc(x.p.name)}</b><span class="mut">${POS[x.p.pos]}, ${esc(x.tag)}</span></span></button>`).join(''),
+      drill:()=>`<p class="mut">ด่านละ 60 วินาที เก็บแต้มให้ได้ 3 ดาว</p><div class="drills">${this.drills(w.p).map(d=>{const r=this.best(w.rec,d.k);return btn(`<b>${esc(d.name)}</b><span class="mut">${esc(d.desc)}</span><span class="dr"><em>${STATS.find(s=>s[0]===d.k)[1]} ${+w.p.st[d.k]}</em>${starsHTML(r?+r.stars:0)}<em>${r?'ดีที่สุด '+ +r.pts:'ยังไม่เคยเล่น'}</em></span>`,'tdrill:'+d.k,'drill')}).join('')}</div>`,
+      free:()=>{go('tfree');return`<p class="mut">ไม่มีเวลา ไม่มีคะแนน เรียกบอลกลับมาที่เท้าได้ตลอด</p>${this.freeForm()}${diff}`},
+      set:()=>{go('tsetgo');return`<p class="mut">เตะซ้ำได้ไม่จำกัด นับจำนวนครั้งที่สำเร็จให้</p>${this.setForm()}${diff}`},
+      tut:()=>{go('tut');return'<h2>บทสอนปุ่มทีละขั้น</h2><p>7 ขั้น: วิ่ง วิ่งเร็ว ส่ง ทะลุ ยิง แย่งบอล และลูกกลางอากาศ ทำได้แล้วไปขั้นต่อไปเอง ข้ามได้ทุกขั้น</p>'}};
+    const body=w||tab==='tut'?V[tab]():(foot=`<span class="g"></span>${btn('สร้างนักเตะ','tmk','go')}`,'<h2>ยังไม่มีนักเตะของตัวเอง</h2><p>สร้างนักเตะก่อน แล้วจะกลับมาหน้านี้เอง ส่วนบทสอนปุ่มเล่นได้เลย</p>');
+    return shell({title:'ฝึกซ้อม',items:I,cur:tab,body,foot,x:tab==='who'&&w?btn('สร้างนักเตะ','tmk','sm go'):'',side:w?{p:w.p,kit:w.kit,team:esc(w.tag)}:null})},
   // ---------- เริ่มและจบ ----------
   // ส่งแต่สำเนาให้ Train เสมอ ของในเซฟจึงไม่เปลี่ยน
   start(q){
@@ -63,7 +64,7 @@ const TrainUI={
     const list=g.rec&&g.from!=='career'?this.drills(m.ctrl.ref):[],nx=list[(list.findIndex(d=>d.k===g.drill)+1)%(list.length||1)];
     modal(`<h2>${esc(this.name(g.drill))}</h2><div class="res"><span class="big">${pts}</span><span>แต้ม</span>${starsHTML(st)}</div>${neu?'<p class="note">สถิติใหม่!</p>':old?`<p>สถิติดีที่สุด ${+old.pts} แต้ม</p>`:''}<p class="mut">เกณฑ์ดาว: ${T.map((n,i)=>`${i+1} ดาว ${n} แต้ม`).join(', ')}</p>${msg?`<p class="note">${esc(msg)}</p>`:''}
     <div class="row">${g.from==='career'?btn('กลับไปโหมดอาชีพ','tcar','go'):btn('เล่นอีกครั้ง','tagain','go')+(nx&&nx.k!==g.drill?btn('ด่านต่อไป: '+esc(nx.name),'tdrill:'+nx.k):'')+btn('กลับ','tquit')}</div>`)},
-  toCareer(){stopMatch();closeModal();UI.tab='week';go('career')},
+  toCareer(){stopMatch();closeModal();go('career',{tab:'act'})},
   // ---------- เมนูหยุด ----------
   pause(){
     const g=G,car=g.from==='career',hard=g.mode==='free'||g.mode==='set'; // คู่ซ้อมในด่านเก่งเท่ากันเสมอ แต้มจึงเทียบกันได้
@@ -85,13 +86,13 @@ const TrainUI={
   hint(ids){for(const id of PAD_IDS)$(id).classList.toggle('hint',ids.includes(id))},
   // วางกรอบบทสอนในช่องว่างที่ไม่บังนักเตะ บอล และปุ่ม ย้ายเฉพาะเมื่อถูกบัง
   dock(){
-    const e=$('tut'),m=G.m,W=innerWidth,H=innerHeight,kx=W/Draw.W,ky=H/Draw.H,sa=Pad.safe(),X=x=>(Draw.sx(x)-Draw.cam.x)*kx,Y=y=>(Draw.sy(y)-Draw.cam.y)*ky,box=(x,y,l,t,r,b,w)=>[x-l*kx,y-t*ky,x+r*kx,y+b*ky,w],p=m.ctrl,b=m.b,R=q=>{const r=q.getBoundingClientRect();return r.width?[r.left,r.top,r.right,r.bottom,2]:null};
+    const e=$('tut'),m=G.m,W=View.w,H=View.h,kx=W/Draw.W,ky=H/Draw.H,sa=Pad.safe(),X=x=>(Draw.sx(x)-Draw.cam.x)*kx,Y=y=>(Draw.sy(y)-Draw.cam.y)*ky,box=(x,y,l,t,r,b,w)=>[x-l*kx,y-t*ky,x+r*kx,y+b*ky,w],p=m.ctrl,b=m.b,R=q=>{const r=View.rect(q);return r.width?[r.left,r.top,r.right,r.bottom,2]:null};
     const ob=[p&&box(X(p.x),Y(p.y),18,44,18,10,3),...[0,.08,.16].map(t=>box(X(b.x+b.vx*t),Y(b.y+b.vy*t)-Math.max(0,b.z+b.vz*t)*ZS*ky,7,9,7,6,3)),R($('me')),R($('pause'))];
     if(Inp.touch){const L=Pad.layout();for(const id of PAD_IDS){if(id==='b-sw')continue;const q=L[id],z=q.z/2+4;ob.push([q.x-z,q.y-z,q.x+z,q.y+z,2])}}
     const w=e.offsetWidth,h=e.offsetHeight,hit=([x,y])=>ob.reduce((s,o)=>s+(o?Math.max(0,Math.min(x+w,o[2])-Math.max(x,o[0]))*Math.max(0,Math.min(y+h,o[3])-Math.max(y,o[1]))*o[4]:0),0);
     if(this.pos&&this.pos[2]===W&&this.pos[3]===H&&!hit(this.pos))return;
     const g=msgT>0&&R($('msg'));if(g){g[4]=1;ob.push(g)} // เลี่ยงข้อความกลางจอเมื่อต้องย้ายอยู่แล้ว
-    const l=10+sa.l,r=W-10-sa.r-w,c=(W-w)/2,t=10+sa.t,bt=H-10-sa.b-h,xs=[c,Math.min(r,l+220),l,r],mb=$('me').getBoundingClientRect().bottom,ys=[t,(mb<H/2?Math.max(mb,t+50):t+50)+6,bt,(H-h)/2,t+124];let best=null,bv=1e12;
+    const l=10+sa.l,r=W-10-sa.r-w,c=(W-w)/2,t=10+sa.t,bt=H-10-sa.b-h,xs=[c,Math.min(r,l+220),l,r],mb=View.rect($('me')).bottom,ys=[t,(mb<H/2?Math.max(mb,t+50):t+50)+6,bt,(H-h)/2,t+124];let best=null,bv=1e12;
     for(const y of ys)for(const x of xs){if(x<l-1||x>r+1||y>bt+1)continue;const v=hit([x,y]);if(v<bv){bv=v;best=[x,y,W,H]}}
     if(!best)best=[c,t,W,H];this.pos=best;e.style.left=Math.round(best[0])+'px';e.style.top=Math.round(best[1])+'px'},
   // เหตุการณ์ในสนาม คืน true เมื่อจัดการแล้ว ไม่ต้องใช้ข้อความของนัดจริง
@@ -108,7 +109,7 @@ const TrainUI={
 SCR.train=()=>TrainUI.screen();
 // คำสั่งของปุ่ม รวมเข้ากับ DO ใน main.js
 const TDO={
- ttab:t=>{UI.a.tab=t;render()},twho:id=>{const x=document.querySelector('.whos').scrollLeft;TrainUI.pid=id;render();document.querySelector('.whos').scrollLeft=x},
+ twho:id=>{TrainUI.pid=id;render()},
  tmk:()=>openCreator({draft:fixDraft(S.main.draft),mode:'new',keep:1,back:{s:'train',a:{}},save:d=>{const p={...d,id:uid()};S.main.custom.unshift(p);S.main.draft=null;TrainUI.pid=p.id}}),
  tdrill:k=>TrainUI.start({mode:'drill',drill:k,from:'menu'}),tfree:()=>TrainUI.start({mode:'free',from:'menu'}),tsetgo:()=>TrainUI.start({mode:'set',from:'menu'}),
  tut:()=>TrainUI.start({mode:'tut',from:'menu',back:UI.scr}),tutno:()=>{S.main.tut=true;saveMain();render()},
