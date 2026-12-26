@@ -70,7 +70,7 @@ Object.assign(Match.prototype,{
   // ขอบอลได้เฉพาะตอนเพื่อนร่วมทีมครองบอล
   canCall(p){const o=this.b.owner;return !!(p&&o&&o!==p&&o.t===p.t&&this.phase==='play')},
   hasBall(p){return !!p&&(this.b.owner===p||(this.phase==='set'&&this.taker===p))},
-  // ---------- ผู้เล่นจริง ---------- คืน true เมื่อให้ปุ่มทิศทางคุมการเคลื่อนที่
+  // ---------- ผู้เล่นจริง ---------- คืน true เมื่อปุ่มทิศทางคุมการเคลื่อนที่, 'go' เมื่อตั้งจุดหมาย (tx,ty) ไว้แล้ว, false เมื่อให้ AI คุม
   control(p,dt,inp){
     const b=this.b,L=Math.hypot(inp.mx,inp.my),own=b.owner===p;this.callT-=dt;
     p.idle=L>.2||inp.pass||inp.shoot||inp.thru?0:(p.idle||0)+dt;
@@ -91,7 +91,7 @@ Object.assign(Match.prototype,{
     // ตัวช่วย: ผู้รับบอลวิ่งเข้าหาจุดรับเอง และดึงทิศเข้าหาบอล/คนครองบอลเมื่อกดไปทางนั้น
     if(!b.owner&&b.to===p&&!(b.off&&b.off.includes(p))){this.brain(p,dt);return false}
     if(L>.2){const q=!b.owner?p.it:foe&&dist(p,b.owner)<9?{x:b.owner.x+b.owner.vx*.25,y:b.owner.y+b.owner.vy*.25}:null;
-      if(q){const D=Math.hypot(q.x-p.x,q.y-p.y);if(D>.3&&((q.x-p.x)*inp.mx+(q.y-p.y)*inp.my)/D/L>.6){p.tx=q.x;p.ty=q.y;p.sprint=inp.sprint&&p.sta>.05;return false}}
+      if(q){const D=Math.hypot(q.x-p.x,q.y-p.y);if(D>.3&&((q.x-p.x)*inp.mx+(q.y-p.y)*inp.my)/D/L>.6){p.tx=q.x;p.ty=q.y;p.sprint=inp.sprint&&p.sta>.05;return'go'}}
       return true}
     if(!b.owner&&(b.to===p||(this.lock&&this.first&&this.first[p.t]===p&&p.idle>.4))){this.brain(p,dt);return false}
     if(this.lock&&p.idle>1.2){this.home(p);p.sprint=false;return false}

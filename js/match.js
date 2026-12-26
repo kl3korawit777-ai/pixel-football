@@ -105,12 +105,12 @@ class Match{
   move(p,dt,inp){
     p.cd-=dt;p.tk-=dt;p.hold-=dt;p.run-=dt;p.burst-=dt;p.bcd-=dt;if(p.actT>0){p.actT-=dt;if(p.actT<=0){if(p.act==='bicycle'){p.act='down';p.actT=.5}else p.act=''}}
     if(this.phase==='set'&&p===this.taker)return;
-    let dx=0,dy=0,v=0;const hum=p===this.ctrl&&inp&&this.phase!=='break';
+    let dx=0,dy=0,v=0;const hum=p===this.ctrl&&inp&&this.phase!=='break';let by=false;
     if(p.act==='slide'||p.act==='dive'||p.act==='down'||p.act==='bicycle'){p.vx*=1-2.2*dt;p.vy*=1-2.2*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return}
     if(p.act==='cheer'&&this.phase==='dead'){v=0}
-    else if(hum&&this.control(p,dt,inp)){const L=Math.hypot(inp.mx,inp.my);if(L>.2){dx=inp.mx/L;dy=inp.my/L;p.sprint=inp.sprint&&p.sta>.05;v=this.maxV(p,p.sprint)*Math.min(1,L)}}
+    else if(hum&&(by=this.control(p,dt,inp))===true){const L=Math.hypot(inp.mx,inp.my);if(L>.2){dx=inp.mx/L;dy=inp.my/L;p.sprint=inp.sprint&&p.sta>.05;v=this.maxV(p,p.sprint)*Math.min(1,L)}}
     else{
-      if(this.phase==='dead'||this.phase==='set')this.place(p),p.sprint=dist(p,{x:p.tx,y:p.ty})>8;else this.brain(p,dt);
+      if(this.phase==='dead'||this.phase==='set')this.place(p),p.sprint=dist(p,{x:p.tx,y:p.ty})>8;else if(by!=='go')this.brain(p,dt);
       const ex=p.tx-p.x,ey=p.ty-p.y,L=Math.hypot(ex,ey);if(L>.25){dx=ex/L;dy=ey/L;v=Math.min(this.maxV(p,p.sprint),L*4)}
     }
     if(!this.pl.includes(p))return;

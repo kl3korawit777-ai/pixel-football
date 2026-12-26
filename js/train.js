@@ -83,7 +83,7 @@ class Train extends Match{
     super.keeper(p,dt)}
   // หน้าที่ของคู่ซ้อม (job) ไม่มีหน้าที่ = AI ปกติ
   brain(p,dt){
-    const j=p.job,b=this.b,me=this.me;if(p===me&&this.assist)return;if(!j||p===me||(!b.owner&&b.to===p))return super.brain(p,dt);
+    const j=p.job,b=this.b,me=this.me;if(!j||p===me||(!b.owner&&b.to===p))return super.brain(p,dt);
     p.sprint=false;p.tx=p.x;p.ty=p.y;
     if(j.k==='hold'){if(b.owner!==p){p.tx=j.x+(j.r?Math.cos(this.t*.9+p.seed)*j.r:0);p.ty=j.y+(j.r?Math.sin(this.t*1.1+p.seed)*j.r:0);p.sprint=dist(p,{x:p.tx,y:p.ty})>4}}
     else if(j.k==='call'){if(b.owner===p){if(this.callT>0){this.callT=0;this.pass(p,me)}else this.face(p,me.x,me.y)}}
@@ -98,8 +98,6 @@ class Train extends Match{
     else if(j.k==='stroll'&&b.owner===p){const a=this.t*.5+p.seed;p.tx=p.x+Math.cos(a)*.35;p.ty=clamp(p.y+Math.sin(a)*.35,5,63)}}
 
   // ---------- จุดเชื่อมกับ Match ----------
-  // Match.move เรียก brain ทับจุดหมายที่ตัวช่วยใน control ตั้งไว้ (คนที่บังคับจะวิ่งกลับตำแหน่งแทนเข้าหาคนครองบอล) ในสนามซ้อมจึงกันไว้
-  control(p,dt,inp){const r=super.control(p,dt,inp);this.assist=!r&&!!this.b.owner&&Math.hypot(inp.mx,inp.my)>.2;return r}
   // ลูกโยน: ผู้เล่นขยับไปดักบอลตั้งแต่ระดับหัว ไม่รอให้ตกถึงพื้น
   reach(p){if(p===this.me&&this.b.kind==='pass'&&this.b.to===p&&(this.kind==='phy'||this.kind==='tut')){const s=this.maxV(p,true);for(const q of this.pred)if(q.z<2.1&&Math.hypot(q.x-p.x,q.y-p.y)<=s*q.t+.5)return q}return super.reach(p)}
   predict(){if(this.nob){this.pred=[];this.first=[null,null];for(const p of this.pl)p.it=null;this.lines();return}super.predict()}
