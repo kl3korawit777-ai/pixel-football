@@ -8,7 +8,7 @@ for(const pos of Object.keys(X.POS)){const C=mk(pos),mean=[[],[]];for(const k of
 A.equal(Object.keys(mk().world).length,0,'ดูเควสแล้วต้องไม่สร้างลีกลงเซฟ');
 // การนับ
 {const C=mk('GK');C.stage='week';const b={g:1,a:1,mins:90,rate:8.6,sv:5,tk:2,pc:7,on:3,ag:1};Car.finishWeek(C,{gf:1,ga:0,me:{...b}});const s=C.stat;A.deepEqual([s.ap,s.g,s.a,s.cs,s.sv,s.tk,s.pc,s.on,s.ag,s.mvp,s.gd],[1,1,1,1,5,2,7,3,1,1,1]);
-  const o=mk();for(const k of['sv','tk','pc','on','ag','gd'])delete o.stat[k];delete o.fol;delete o.base;delete o.m.st;delete o.m.bonus;delete o.daily;A.equal(Quest.state(o,'t3').length,3);Car.finishWeek(o,{gf:0,ga:0,me:{...b}});A.equal(o.stat.sv,5);A(o.daily.length===1)}
+  const o=mk();for(const k of['sv','tk','pc','on','ag','gd'])delete o.stat[k];delete o.fol;delete o.base;delete o.m.st;delete o.m.bonus;delete o.daily;A.equal(Quest.state(o,'t3').length,3);Car.finishWeek(o,{gf:0,ga:0,me:{...b}});A.equal(o.stat.sv,5);A(o.daily.length>=1)}
 // ลงเล่นจริง: สถิติต้องตรงกับในสนาม
 {const T=X.baseTeams(),C=Car.create(T,'t3',null,T[3].players.find(p=>p.pos==='GK').id),m=new X.Match({teams:[Car.lineup(C,Car.team(C),true),T[1]],mins:3});m.runOut();const r=Car.fromMatch(C,m,0),e=m.all.find(p=>p.ref.id===C.meId&&p.t===0);A.equal(r.me.sv,e.s.sv);A.equal(r.me.pc,e.s.pc)}
 // ผลของเป้าหมายในสัญญา: บังคับจำนวนข้อที่ทำได้

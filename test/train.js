@@ -103,13 +103,13 @@ const PART={
     for(let n=0;n<50;n++)for(let s=0;s<4;s++){const C=make();C.m.morale=rnd(0,100);C.m.energy=rnd(10,100);if(n%2)C.m.items.boots=1;if(n%3)C.m.items.trainer=1;C.m.xp.sho=rnd(0,10);const x0=C.m.xp.sho,D=X.clone(C),e=C.m.energy,t=C.m.trust,a=C.acts;Car.takeFresh();
       Car.act(D,'t_sho');const full=total(D,'sho',60)-x0;const r=Car.drillStart(C,'sho');assert(r.tok&&typeof r.msg==='string');assert.equal(r.tok.k,'sho');assert(Math.abs(r.tok.g-full)<1e-9);assert(Math.abs(total(C,'sho',60)-x0-full*.6)<1e-9,'ออกกลางคัน = 60%');
       assert.equal(C.acts,a-1);assert.equal(C.acts,D.acts);assert.equal(C.m.energy,D.m.energy);assert(Math.abs(C.m.energy-Math.max(0,e-15))<1e-9);assert.equal(C.m.trust,D.m.trust);assert(C.m.trust>=t);
-      const c=X.clone(C),msg=Car.drillEnd(C,r.tok,s);assert(msg.length>3);assert(Math.abs(total(C,'sho',60)-x0-full*Mth[s])<1e-9,'ดาว '+s);assert.equal(C.acts,c.acts);assert.equal(C.m.energy,c.m.energy);assert.equal(C.m.inj,c.m.inj);assert.equal(C.m.trust,c.m.trust);
+      const c=X.clone(C),msg=Car.drillEnd(C,r.tok,s);assert(msg.length>3);assert(Math.abs(total(C,'sho',60)-x0-full*Mth[s])<1e-9,'ดาว '+s);assert.equal(C.acts,c.acts);assert.equal(C.m.energy,c.m.energy);assert.equal(C.m.injTo,c.m.injTo);assert.equal(C.m.trust,c.m.trust);
       const z=JSON.stringify(C);Car.drillEnd(C,r.tok,3);assert.equal(JSON.stringify(C),z,'รับซ้ำไม่ได้')}
     const no=(f,re)=>{const C=make();f(C);const z=JSON.stringify(C),r=Car.drillStart(C,'sho');assert(re.test(r.err),r.err);assert(!r.tok);assert.equal(JSON.stringify(C),z)};
-    no(C=>C.m.inj=2,/บาดเจ็บ/);no(C=>C.m.energy=9,/เหนื่อย/);no(C=>C.acts=0,/ไม่มีกิจกรรม/);no(C=>C.stage='event',/ไม่มีกิจกรรม/);
-    {const C=make();assert(Car.drillStart(C,'gk').err)}{const C=make('GK');assert(Car.drillStart(C,'gk').tok)}{const C=make();C.m.inj=1;assert.equal(Car.act(C,'t_sho'),'ยังบาดเจ็บ ซ้อมหนักไม่ได้');assert.equal(C.acts,2)}
+    no(C=>C.m.injTo=C.day+20,/บาดเจ็บ/);no(C=>C.m.energy=9,/เหนื่อย/);no(C=>C.acts=0,/ไม่มีกิจกรรม/);no(C=>C.stage='event',/ไม่มีกิจกรรม/);
+    {const C=make();assert(Car.drillStart(C,'gk').err)}{const C=make('GK');assert(Car.drillStart(C,'gk').tok)}{const C=make();C.m.injTo=C.day+20;assert.equal(Car.act(C,'t_sho'),'ยังบาดเจ็บ ซ้อมหนักไม่ได้');assert.equal(C.acts,2)}
     // โอกาสเจ็บเท่ากับซ้อมอัตโนมัติ
-    {let a=0,b=0;const N=12000,C=make(),z=C.m;for(let i=0;i<N;i++){z.energy=30;z.inj=0;C.acts=2;z.xp={};C.news=[];Car.drillStart(C,'pas');if(z.inj)a++;z.energy=30;z.inj=0;C.acts=2;z.xp={};Car.act(C,'t_pas');if(z.inj)b++}assert(Math.abs(a-b)/N<.02&&a/N>.09&&a/N<.15,a/N+' '+b/N)}
+    {let a=0,b=0;const N=12000,C=make(),z=C.m;for(let i=0;i<N;i++){z.energy=30;z.injTo=0;C.acts=2;z.xp={};C.news=[];Car.drillStart(C,'pas');if(z.injTo)a++;z.energy=30;z.injTo=0;C.acts=2;z.xp={};Car.act(C,'t_pas');if(z.injTo)b++}assert(Math.abs(a-b)/N<.02&&a/N>.09&&a/N<.15,a/N+' '+b/N)}
     // ปลดล็อกทักษะ ไม่ว่าจะเกิดตอนเริ่มหรือตอนจบ ต้องอยู่ในข้อความตอนจบ
     for(const left of[.1,8]){const C=make(),p=Car.me(C);p.st.sho=74;C.m.xp.sho=Car.need(74,'sho')-left;Car.takeFresh();const r=Car.drillStart(C,'sho'),m=Car.drillEnd(C,r.tok,3);assert.equal(p.st.sho,75);assert(/เท้าสังหาร สีเงิน/.test(m),m);assert.equal(Car.takeFresh().length,0)}
     // ใช้ทีมอาชีพจริงกับ Train

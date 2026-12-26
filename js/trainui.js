@@ -59,7 +59,7 @@ const TrainUI={
     if(g.mode==='tut'){S.main.tut=true;saveMain();return modal(`<h2>จบบทสอนแล้ว</h2><p>ลองด่านฝึกทักษะต่อ หรือลงแข่งได้เลย ปุ่มทั้งหมดดูซ้ำได้ในหน้าตั้งค่า</p><div class="row">${btn('ไปหน้าฝึกซ้อม','tquit:'+(this.who()?'drill':'tut'),'go')}${btn('หน้าแรก','thome')}</div>`)}
     const pts=quit?0:Math.round(m.pts)||0,st=quit?0:clamp(+m.stars||0,0,3),old=this.best(g.rec,g.drill),neu=pts>0&&(!old||pts>old.pts),T=Train.STARS[g.drill];
     if(!quit&&g.rec){const R=S.main.train||(S.main.train={}),r=R[g.rec]||(R[g.rec]={});r[g.drill]={pts:Math.max(pts,old?+old.pts:0),stars:Math.max(st,old?+old.stars:0)};saveMain()}
-    let msg='';if(g.from==='career'){const C=C_();msg=(Car.drillEnd(C,g.tok,st)||'')+(C.m.inj>0?' แต่ได้รับบาดเจ็บ ต้องพัก '+C.m.inj+' สัปดาห์':'');UI.msg=msg;saveC();if(quit){Snd.up();return this.toCareer()}}
+    let msg='';if(g.from==='career'){const C=C_();msg=(Car.drillEnd(C,g.tok,st)||'')+(g.tok&&g.tok.h||'');UI.msg=msg;saveC();if(quit){Snd.up();return this.toCareer()}}
     if(st)Snd.up();
     const list=g.rec&&g.from!=='career'?this.drills(m.ctrl.ref):[],nx=list[(list.findIndex(d=>d.k===g.drill)+1)%(list.length||1)];
     modal(`<h2>${esc(this.name(g.drill))}</h2><div class="res"><span class="big">${pts}</span><span>แต้ม</span>${starsHTML(st)}</div>${neu?'<p class="note">สถิติใหม่!</p>':old?`<p>สถิติดีที่สุด ${+old.pts} แต้ม</p>`:''}<p class="mut">เกณฑ์ดาว: ${T.map((n,i)=>`${i+1} ดาว ${n} แต้ม`).join(', ')}</p>${msg?`<p class="note">${esc(msg)}</p>`:''}

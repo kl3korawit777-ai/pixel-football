@@ -147,9 +147,9 @@ function drawCheer(g,img,c,x,y,dir=1){
   g.save();g.translate(x+(c.x||0)*(c.fwd?dir:1),y-(c.y||0)-15);if(c.v==='s'&&dir<0)g.scale(-1,1);if(c.flip)g.scale(-1,1);if(c.r)g.rotate(c.r);g.drawImage(img,-12,-16);g.restore();
   if(c.heart)heartAt(g,x,y-40-(c.y||0))}
 // ธงชาติแบบพิกเซล 18x12
-const flagCache=new Map();
-function flagURL(code){
-  let u=flagCache.get(code);if(u)return u;const B=new Buf(18,12),[k,l]=natRow(code)[5].split(':'),c=(l||'').split(',');
+const flagCache=new Map(),flagURL=code=>{let u=flagCache.get(code);if(!u)flagCache.set(code,u=flagCv(code).toDataURL());return u};
+function flagCv(code){
+  const B=new Buf(18,12),[k,l]=natRow(code)[5].split(':'),c=(l||'').split(',');
   if(k==='h')for(let y=0;y<12;y++)B.r(0,y,18,1,c[Math.floor(y*c.length/12)]);
   else if(k==='v')for(let x=0;x<18;x++)B.r(x,0,1,12,c[Math.floor(x*c.length/18)]);
   else if(k==='cross'){B.r(0,0,18,12,c[0]);B.r(8,0,2,12,c[1]);B.r(0,5,18,2,c[1])}
@@ -158,11 +158,12 @@ function flagURL(code){
   else if(k==='star'){B.r(0,0,18,12,c[0]);B.r(8,3,2,6,c[1]);B.r(6,5,6,1,c[1]);B.p(7,8,c[1]);B.p(10,8,c[1])}
   else if(k==='br'){B.r(0,0,18,12,'#2f9e44');for(let i=0;i<5;i++)B.r(8-i*1.5|0,1+i,2+i*3,1,'#ffd23c'),B.r(8-i*1.5|0,10-i,2+i*3,1,'#ffd23c');B.r(7,4,4,4,'#1f3f9e');B.r(7,5,4,1,'#ffffff')}
   else{B.r(0,0,18,12,'#ffffff');const f=k==='kr'?['#d92b2b','#1f3f9e']:[c[1],c[1]];if(k==='dot')B.r(0,0,18,12,c[0]);B.r(7,3,4,3,f[0]);B.r(6,4,6,2,f[0]);B.r(6,6,6,2,f[1]);B.r(7,8,4,1,f[1]);if(k==='kr')for(const[x,y]of[[2,2],[14,2],[2,8],[14,8]])B.r(x,y,2,2,'#1c1428')}
-  u=B.canvas().toDataURL();flagCache.set(code,u);return u}
+  return B.canvas()}
 const portraitCache=new Map();
 function portraitURL(p,kit){const L=lookOf(p),K=kit||L.shirt,k=JSON.stringify([L,K]);let u=portraitCache.get(k);if(!u){u=portrait(L,K).toDataURL();if(portraitCache.size>400)portraitCache.clear();portraitCache.set(k,u)}return u}
 const bodyURL=(L,K,view='f',pose='idle',gk)=>bodySprite(L,K,view,pose,gk).toDataURL();
-function badgeURL(t){const B=new Buf(18,20),a=t.kit.c1,b=t.kit.c2===a?'#ffffff':t.kit.c2,n=t.badge||0;
+const badgeURL=t=>badgeCv(t).toDataURL();
+function badgeCv(t){const B=new Buf(18,20),a=t.kit.c1,b=t.kit.c2===a?'#ffffff':t.kit.c2,n=t.badge||0;
   for(let y=0;y<18;y++){const w=n%3===1?(y<3||y>14?5+Math.min(y,17-y):8):n%3===2?Math.min(8,2+y*1.2,18-y+1):y<9?8:8-(y-9);for(let x=-w;x<w;x++){let c=x<0?a:dark(a,.14);if(Math.abs(x+.5)>w-2)c=b;B.p(9+x,1+y,c)}}
   const m=n%6;if(m===0){B.r(6,7,6,4,b);B.r(7,6,4,6,b);B.r(8,8,2,2,a)}else if(m===1){B.r(8,4,2,9,b);B.r(5,7,8,2,b)}else if(m===2){B.r(5,6,8,2,b);B.r(5,10,8,2,b)}else if(m===3){for(let i=0;i<5;i++)B.r(8-i,4+i,2+i*2,1,b);B.r(6,9,6,3,b)}else if(m===4){B.r(5,5,2,5,b);B.r(8,4,2,6,b);B.r(11,5,2,5,b);B.r(5,10,8,2,b)}else{for(let i=0;i<8;i++)B.r(5+i,12-i,2,2,b)}
-  return B.outline().canvas().toDataURL()}
+  return B.outline().canvas()}

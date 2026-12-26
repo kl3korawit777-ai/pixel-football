@@ -1,5 +1,5 @@
 // บาดเจ็บ: node test/injury.js logic | freq [คู่] [นัด] | career
-const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js','train.js'],'Match,Train,Car,INJ,frail,injRoll,injLong,baseTeams,genPlayer,clone,WEEKS');
+const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js','train.js'],'Match,Train,Car,Cal,INJ,frail,injRoll,injLong,baseTeams,genPlayer,clone,WEEKS');
 const T=X.baseTeams(),mode=process.argv[2]||'logic',mk=o=>new X.Match({teams:[X.clone(T[4]),X.clone(T[5])],mins:6,...o});
 const same=m=>{const s=new Set(m.pl.map(p=>p.ref.id));A.equal(s.size,m.pl.length,'ผู้เล่นซ้ำ');for(const t of[0,1])A.equal(m.pl.filter(p=>p.t===t&&p.gk).length,1,'ต้องมีผู้รักษาประตูทีมละคน')};
 const force=(p,h)=>{p.inj=h?2:1;p.hurt=X.injRoll('foul',h)};
@@ -36,12 +36,12 @@ if(mode==='freq'){const[i,j]=(process.argv[3]||'4,5').split(',').map(Number),N=+
   console.log(JSON.stringify({คู่:i+','+j,N,...s}))}
 if(mode==='career'){
   for(const pos of['ST','CM','CB','GK']){let hurt=0,ap=0,miss=0,wk=0,mx=0,n=0;for(let c=0;c<14;c++){const p=X.genPlayer(pos,70);p.age=22;const C=X.Car.create(X.baseTeams(),T[4].id,p);
-    for(let g=0;g<400&&C.season<4;g++){if(C.stage==='week'){const r=X.Car.role(C),w0=C.m.inj;wk++;if(r==='out')miss++;const R=X.Car.sim(C,X.Car.lineup(C,X.Car.team(C),r!=='out'),X.Car.next(C).opp,r);if(R.me)ap++;if(R.me&&R.me.inj)hurt++;X.Car.finishWeek(C,R);A(C.m.inj>=0&&C.m.inj<=16);mx=Math.max(mx,C.m.inj)}
+    for(let g=0;g<400&&C.season<4;g++){if(C.stage==='week'){const r=X.Car.role(C),w0=C.m.injTo;wk++;if(r==='out')miss++;const R=X.Car.sim(C,X.Car.lineup(C,X.Car.team(C),r!=='out'),X.Car.next(C).opp,r);if(R.me)ap++;if(R.me&&R.me.inj)hurt++;X.Car.finishWeek(C,R);A(C.m.injTo>=w0&&C.m.injTo<=Math.max(w0,C.day+16*7+1));mx=Math.max(mx,X.Car.hurt(C)?X.Car.missN(C):0)}
       else if(C.stage==='event')X.Car.answer(C,1);else if(C.stage==='nat')X.Car.skipNat(C);else if(C.stage==='offers')C.stage='week';else if(C.stage==='season'){n++;X.Car.nextSeason(C)}else break}}
     A(ap>200);console.log(pos,'เจ็บต่อนัด',(hurt/ap*100).toFixed(1)+'%','พักต่อฤดูกาล',(miss/wk*X.WEEKS).toFixed(1),'พักนานสุด',mx)}
   // ผลหลังนัด
   const C=X.Car.create(X.baseTeams(),T[4].id,X.genPlayer('ST',70)),me=(inj)=>({g:0,a:0,mins:90,rate:6.5,inj});
-  let r={gf:0,ga:0,me:me({n:'กระดูกเท้าร้าว',h:true,w:8})};X.Car.gain(C,r);A.equal(C.m.inj,8);A.equal(X.Car.role(C),'out');A(/8 สัปดาห์ \(ราว 2 เดือน\)/.test(r.hurtText));A(/กระดูกเท้าร้าว/.test(X.Car.injName(C)));
-  C.m.inj=0;let w=0;for(let i=0;i<4000;i++){C.m.inj=0;X.Car.gain(C,r={gf:0,ga:0,me:me({n:'ตะคริว',h:false,w:0})});if(C.m.inj)w++}A(w>1000&&w<1400);
-  C.m.inj=0;X.Car.gain(C,{gf:0,ga:0,me:me(null)});A.equal(C.m.inj,0);X.Car.gain(C,{gf:0,ga:0,red:true,me:me(null)});A.equal(C.m.inj,1);A.equal(X.Car.injName(C),'ติดโทษแบน');
+  let r={gf:0,ga:0,me:me({n:'กระดูกเท้าร้าว',h:true,w:8})};X.Car.gain(C,r);A.equal(C.m.injTo,C.day+57);A.equal(X.Car.role(C),'out');A(/กลับมาได้ \d+ \S+ 2026 พลาด \d นัด/.test(r.hurtText));A(/8 สัปดาห์ \(ราว 2 เดือน\)/.test(r.hurtText));A(/กระดูกเท้าร้าว/.test(X.Car.injName(C)));
+  let w=0;for(let i=0;i<4000;i++){C.m.injTo=0;X.Car.gain(C,r={gf:0,ga:0,me:me({n:'ตะคริว',h:false,w:0})});if(X.Car.hurt(C))w++}A(w>1000&&w<1400);
+  C.m.injTo=0;X.Car.gain(C,{gf:0,ga:0,me:me(null)});A(!X.Car.hurt(C));X.Car.gain(C,{gf:0,ga:0,red:true,me:me(null)});A.equal(C.m.ban,1);A(!X.Car.hurt(C));A.equal(X.Car.role(C),'out');
   delete C.m.injN;A.equal(X.Car.injName(C),'บาดเจ็บ');console.log('PASS injury career')}
