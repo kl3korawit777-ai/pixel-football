@@ -143,7 +143,7 @@ const ageFx=a=>a>31?{pac:-Math.round((a-31)*1.3),phy:-Math.round((a-31)*.8)}:{};
 // ---------- ปรับ OVR อิสระ ----------
 const PASS_BAND=.1; // ครึ่งความกว้างของแถบแรงพอดีตอนส่งบอล
 const PASS_T=D=>.85+D*.026; // เวลาลอยของลูกโด่งที่ผู้เล่นส่ง (วินาที)
-const VERSION=22; // ต้องตรงกับ ?v= ใน index.html
+const VERSION=22.5; // ต้องตรงกับ ?v= ใน index.html
 const OVR_MIN=40,OVR_MAX=90,OVR_CAR=70; // OVR_CAR = เพดานตอนสร้างนักเตะใหม่ในอาชีพ
 // เลื่อนค่าพลังทั้งชุดให้ได้ OVR ตามเป้า โดยคงจุดเด่นเดิม
 function fitOvr(st,pos,target){

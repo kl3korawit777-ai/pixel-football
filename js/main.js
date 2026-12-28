@@ -33,7 +33,7 @@ function demo(){const t=teamsAll(),a=pick(t);let b=pick(t);while(b===a)b=pick(t)
 function say(x,t=1.6,sub='',top=false){$('msg').classList.toggle('top',top);$('msg').innerHTML=esc(x)+(sub?`<small>${esc(sub)}</small>`:'');msgT=t}
 // กล่องโค้ช: รูป ชื่อ คำพูด และคำสั่งที่กำลังทำ
 let coT=0,coK='';function coachOff(){coT=0;coK='';$('coach').hidden=true}
-function coachBox(d){if(!G||G.kind==='demo'||G.fast||G.scene)return;const c=d.c,m=G.m;G.co={img:portraitURL({id:c.id},m.kits[d.t]),n:c.name,x:d.x,k:d.k,i:(G.co?G.co.i:0)+1};coT=4.5;coachDraw();if(d.k==='order')Snd.tone(700,.1,'triangle',.05)}
+function coachBox(d){if(!G||G.kind==='demo'||G.fast||G.scene)return;const c=d.c,m=G.m;G.co={img:portraitURL({id:c.id},c.id==='mgr'?null:m.kits[d.t]),n:c.name,x:d.x,k:d.k,i:(G.co?G.co.i:0)+1};coT=4.5;coachDraw();if(d.k==='order')Snd.tone(700,.1,'triangle',.05)}
 function coachDraw(){const m=G.m,e=$('coach'),q=G.co,o=m.ord&&m.ctrl?m.ord:null,on=coT>0&&q,left=o?Math.max(0,Math.ceil(o.end-m.clock)):0,k=on?'s'+q.i:o?'o'+o.k+o.v+left:'';if(k===coK)return;coK=k;e.hidden=!k;if(!k)return;
   e.className=on?q.k:'mini';e.innerHTML=on?`<img src="${q.img}" alt=""><p><b>โค้ช${esc(q.n)}</b>${esc(q.x)}</p>`:`<p><b>คำสั่งโค้ช</b>${esc(m.orderText(o))}${o.n?` <b class="f">${o.v}/${o.n}</b>`:''} เหลือ ${left}'</p>`}
 const fresh=()=>{const f=Car.takeFresh();if(f.length)Snd.up();return f.length?`<p class="note">${f.join('<br>')}</p>`:''};
@@ -147,7 +147,7 @@ kpat:d=>chg(()=>{const k=teamE()[UI.st.kit||'kit'];k.pat=LOOKS.pat[cyc(LOOKS.pat
  pt:(k,s)=>{const d=DR(),o=ovr(d),v=d.st[k];for(const n of[2,1]){d.st[k]=clamp(v+s*n,5,99);if(s<0||ovr(d)<=capOf(UI.a)||!WEIGHT[d.pos][STATS.findIndex(x=>x[0]===k)])return dr();d.st[k]=v}Hold.stop();toast('OVR ตั้งได้ไม่เกิน '+capOf(UI.a)+(o>capOf(UI.a)?' นักเตะคนนี้เกินแล้วจากการพัฒนา จึงลดได้อย่างเดียว':''))},
  streset:()=>{const d=DR();d.st=resetSt(d,UI.a.base);UI.a.snap=null;dr()},
  cback:()=>{const b=UI.a.back;go(b.s,b.a)},
- csave:()=>{const a=UI.a,d=a.draft;if(!splitName(d.name)[0]){UI.a.tab='name';rr();return toast('ใส่ชื่อนักเตะก่อน')}if(!okCel(d.cel)){UI.a.tab='cel';rr();return toast('เลือกท่าดีใจให้ครบ 3 ท่าก่อน')}if(ovr(d)>a.max)d.st=fitOvr(d.st,d.pos,capOf(a));const o={name:d.name.trim(),num:clamp(+d.num||1,1,99),pos:d.pos,foot:d.foot,ft:a.mode==='career'?footSet(d.foot,3,1):{...feetOf(d)},age:clamp(Math.round(+d.age)||17,16,45),bd:bornOf(d),...bodyOf(d),look:clone(d.look),st:clone(d.st),cel:d.cel.slice(),tr:fixTraits((d.tr||[]).filter(k=>a.mode==='look'||ageOk(k,d)&&(a.mode!=='career'||k!=='lead')),d.pos,a.mode==='career'?1:TRAIT_MAX)};a.save(o);saveMain();if(!a.noBack)go(a.back.s,a.back.a)},
+ csave:()=>{const a=UI.a,d=a.draft;if(!splitName(d.name)[0]){UI.a.tab='name';rr();return toast(a.mode==='mgr'?'ใส่ชื่อผู้จัดการก่อน':'ใส่ชื่อนักเตะก่อน')}if(a.mode==='mgr')return a.save(d);if(!okCel(d.cel)){UI.a.tab='cel';rr();return toast('เลือกท่าดีใจให้ครบ 3 ท่าก่อน')}if(ovr(d)>a.max)d.st=fitOvr(d.st,d.pos,capOf(a));const o={name:d.name.trim(),num:clamp(+d.num||1,1,99),pos:d.pos,foot:d.foot,ft:a.mode==='career'?footSet(d.foot,3,1):{...feetOf(d)},age:clamp(Math.round(+d.age)||17,16,45),bd:bornOf(d),...bodyOf(d),look:clone(d.look),st:clone(d.st),cel:d.cel.slice(),tr:fixTraits((d.tr||[]).filter(k=>a.mode==='look'||ageOk(k,d)&&(a.mode!=='career'||k!=='lead')),d.pos,a.mode==='career'?1:TRAIT_MAX)};a.save(o);saveMain();if(!a.noBack)go(a.back.s,a.back.a)},
  // อาชีพ
  cnew:i=>{UI.slot=+i;openCreator({draft:newDraft(),mode:'career',title:'สร้างนักเตะของคุณ',ok:'ไปเลือกสโมสร',noBack:1,save:d=>{UI.newP=d;go('club',{})}})},
  cpick:i=>{UI.slot=+i;go('club',{pick:1})},
@@ -216,7 +216,7 @@ document.addEventListener('contextmenu',e=>{if(Hold.t)e.preventDefault()});
 const Upd={
   has:0,busy:0,auto:0,
   label(){return this.busy?'กำลังเช็ก...':this.has?'มีเวอร์ชันใหม่ แตะเพื่ออัปเดต':'อัปเดตเกม'},
-  async latest(){const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);const m=/js\/main\.js\?v=(\d+)/.exec(await r.text());if(!m)throw Error('v');return+m[1]},
+  async latest(){const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);const m=/js\/main\.js\?v=([\d.]+)"/.exec(await r.text());if(!m)throw Error('v');return+m[1]},
   draw(){if(UI.scr==='home'&&$('modal').hidden)render()},
   async check(){if(this.auto)return;this.auto=1;try{this.has=await this.latest()>VERSION?1:0;if(this.has)this.draw()}catch{}},
   async run(){if(this.busy)return;this.busy=1;this.draw();try{const v=await this.latest();this.busy=0;if(v>VERSION){await fetch(location.pathname,{cache:'reload'}).catch(()=>{});return location.replace(location.pathname+'?u='+Date.now())}this.has=0;this.draw();toast('เป็นเวอร์ชันล่าสุดแล้ว (เวอร์ชัน '+VERSION+')')}catch{this.busy=0;this.draw();toast('เช็กเวอร์ชันไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่')}}

@@ -48,12 +48,12 @@ const Mgr={
   budget(C){const f=C.fin,R=Mgr.R(C);f.tb=nice(Math.max(0,Math.min(f.bank*.7,R*.55))*M_BUD[Mgr.df()]*(.75+C.bd.tr/240));f.tb=Math.min(f.tb,Math.max(0,f.bank));f.wb=nice(Math.max(R*.92,Mgr.bill(C)*1.06))},
   val:(C,p,land=C.land)=>valueOf(p,land,C.sq[p.id]?C.sq[p.id].u-C.season+(C.stage==='season'?0:1):yrsOf(p,C.season)),
   // ---------- เริ่มงาน ----------
-  // mg = {name, look, style}
+  // mg = {name, look, nat, h, w, age, style}, y0 = ฤดูกาลที่อายุเท่ากับ age
   create(teams,clubId,land,mg){
     const own=teams.find(t=>t.id===clubId&&!t.div),ts=clone(land==='TH'?teams:World.base(land).concat(own?[own]:[])),club=ts.find(t=>t.id===clubId);
     if(own){const weak=ts.filter(t=>t.div===2).sort((a,b)=>teamOvr(a)-teamOvr(b))[0];weak.div=0;club.div=2}
     const C={v:1,mgr:1,sx:{},s0:0,land,world:{},teams:ts.filter(t=>t.div),club:null,season:1,week:1,stage:'week',day:Cal.from(1,1),scorers:{},hist:[],trophies:[],box:[],gone:[],free:[],off:[],jobs:[],rp:[],nq:[],res:[],
-      mg:{name:mg.name,look:mg.look,style:STYLES[mg.style]?mg.style:'bal',rep:0,until:3},as:{tac:0,tr:1,sc:0},sq:{},ac:{lv:1,kids:[]},sc:[],plans:[null,null,null],cap:null,neg:null,lv:{},fin:{bank:0,tb:0,wb:0,led:{},hist:[]},bd:{tr:60,tgt:1,warn:0,ask:0,time:0},rep:60};
+      mg:{...mg,y0:1,style:STYLES[mg.style]?mg.style:'bal',rep:0,until:3},as:{tac:0,tr:1,sc:0},sq:{},ac:{lv:1,kids:[]},sc:[],plans:[null,null,null],cap:null,neg:null,lv:{},fin:{bank:0,tb:0,wb:0,led:{},hist:[]},bd:{tr:60,tgt:1,warn:0,ask:0,time:0},rep:60};
     C.teams.forEach(t=>C.lv[t.id]=teamOvr(t));C.mg.rep=clamp(Math.round((teamOvr(club)-50)*1.4),8,60);Mgr.join(C,clubId);Mgr.newSeason(C);return C},
   // เข้ารับงานที่สโมสรในลีกปัจจุบัน
   join(C,id){

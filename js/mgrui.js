@@ -3,6 +3,12 @@ Mgr.df=()=>cfg().diff;
 const M_=()=>S['m'+UI.ms],saveM=()=>Save.save('m'+UI.ms);
 const mb=(t,d,c='',x='')=>btn(t,'mg:'+d,c,x);
 const mFace=C=>lookCache.set('mgr',C.mg.look); // รูปผู้จัดการใช้รหัสเดียวกันทั้งเกม
+// ข้อมูลตัวละครผู้จัดการ เซฟเก่ามีแค่ชื่อกับหน้าตา อายุเดินตามฤดูกาล
+const M_AGE=[30,70],mAge=C=>C.mg.age?C.mg.age+C.season-C.mg.y0:0;
+const mLine=C=>C.mg.nat?`อายุ ${mAge(C)}, ${bodyLine(C.mg)}`:'';
+const mPick=d=>({name:d.name.trim(),look:clone(d.look),nat:d.nat,h:d.h,w:d.w,age:clamp(+d.age||45,...M_AGE)});
+const mDraft=(g,age)=>({...newDraft(),fresh:false,h:176,w:74,name:'',...(g?mPick({nat:'TH',h:176,w:74,...clone(g)}):{}),age:clamp(age||45,...M_AGE)});
+const mMake=(d,style)=>openCreator({draft:d,style,mode:'mgr',make:1,title:'สร้างผู้จัดการ',ok:'ต่อไป: เลือกสโมสร',back:{s:'mslots',a:{}},save:d=>go('mnew',{me:d,style:UI.a.style,tab:'TH'})});
 const pBar=(v,c='#1f5fd0')=>`<i class="mb"><b style="width:${clamp(v,0,100)}%;background:${c}"></b></i>`;
 const relC=v=>v>=60?'#3aa655':v>=40?'#ffb52e':'#d92b2b',enC=v=>v>=65?'#3aa655':v>=45?'#ffb52e':'#d92b2b';
 const M_AGES=[[16,20],[16,24],[21,28],[25,34],[16,40]],ageT=([a,b])=>a===16&&b===40?'ทุกอายุ':a+'-'+b+' ปี';
@@ -21,13 +27,12 @@ Object.assign(SCR,{
 // ---------- ช่องเซฟ ----------
 mslots(){const I=[1,2,3].map(i=>{const C=S['m'+i];return['s'+i,'ช่อง '+i+(C?'<small>'+esc(C.mg.name)+'</small>':'<small>ว่าง</small>')]}),cur=secOf(I,'s'+(UI.ms||1)),i=+cur[1],C=S['m'+i];
   if(!C)return shell({title:'ผู้จัดการทีม',items:I,cur,body:`<h2>ช่อง ${i} ยังว่าง</h2><p>คุมสโมสรทั้งทีม จัดแทคติก ซื้อขายนักเตะ ปั้นเด็ก และรับมือกับบอร์ดบริหาร</p><p class="mut">วันแข่งดูและสั่งจากข้างสนาม หรือกดจำลองผลก็ได้</p>`,foot:`<span class="g"></span>${mb('เริ่มอาชีพผู้จัดการ','new:'+i,'go')}`});
-  mFace(C);const t=Mgr.team(C);return shell({title:'ผู้จัดการทีม',items:I,cur,body:`<div class="two"><div class="stage"><img class="h" src="${portraitURL({id:'mgr'},t.kit)}" alt=""></div><div class="g1"><h2>${esc(C.mg.name)}</h2><p>${C.stage==='jobs'?'กำลังหางานใหม่':esc(t.name)}<br>${landTag(C.land)} ดิวิชัน ${+t.div}<br>ฤดูกาล ${Cal.sName(C.season)}<br>${Cal.full(C.day)}</p></div></div>`,foot:`<span class="g">${mb('ลบช่องนี้','del:'+i)}</span>${mb('เล่นต่อ','open:'+i,'go')}`})},
+  mFace(C);const t=Mgr.team(C);return shell({title:'ผู้จัดการทีม',items:I,cur,body:`<div class="two"><div class="stage"><img class="h" src="${portraitURL({id:'mgr'})}" alt=""></div><div class="g1"><h2>${esc(C.mg.name)}</h2>${mLine(C)?`<p class="mut">${mLine(C)}</p>`:''}<p>${C.stage==='jobs'?'กำลังหางานใหม่':esc(t.name)}<br>${landTag(C.land)} ดิวิชัน ${+t.div}<br>ฤดูกาล ${Cal.sName(C.season)}<br>${Cal.full(C.day)}</p></div></div>`,foot:`<span class="g">${mb('ลบช่องนี้','del:'+i)}</span>${mb('แก้ไขตัวละคร','edit:'+i)}${mb('เล่นต่อ','open:'+i,'go')}`})},
 // ---------- สร้างผู้จัดการและเลือกสโมสร ----------
-mnew(){const a=UI.a,I=[['me','1. ผู้จัดการ'],...LANDS.map(k=>[k,landTag(k)]),['own','ทีมของฉัน']],cur=secOf(I),own=cur==='own';
-  if(cur==='me')return shell({title:'สร้างผู้จัดการ',cls:'lands',back:'go:mslots',items:I,cur,body:`<div class="two"><div class="stage"><img class="h" src="${portrait(a.look,{...a.look.shirt}).toDataURL()}" alt="หน้าตาผู้จัดการ"></div><div class="g1"><label>ชื่อผู้จัดการ<input type="text" id="mname" maxlength="28" value="${esc(a.name)}" data-in="mname"></label>${mb('สุ่มหน้าตาใหม่','face')}</div></div><h2>สไตล์ที่ถนัด</h2><p class="mut">ใช้สไตล์นี้แล้วทีมคิดเร็วและแม่นขึ้นตามชื่อเสียงของคุณ</p>${styleGrid(a.style,'mg:nsty')}`,foot:`<span class="g"></span>${btn('ต่อไป: เลือกสโมสร','sec:TH','go')}`});
-  if(own&&a.club)return shell({title:'เลือกลีก',cls:'lands',back:'go:mslots',items:I,cur,body:`<div class="row">${mb('เลือกทีมอื่น','club','sm')}<h2>${esc(teamBy(a.club).name)}</h2></div><p class="mut">ทีมของคุณจะเข้าร่วมดิวิชัน 2 ของประเทศไหน</p>${landGrid('mg:nland')}`});
+mnew(){const a=UI.a,I=[...LANDS.map(k=>[k,landTag(k)]),['own','ทีมของฉัน']],cur=secOf(I),own=cur==='own';
+  if(own&&a.club)return shell({title:'เลือกลีก',cls:'lands',back:'mg:redo',items:I,cur,body:`<div class="row">${mb('เลือกทีมอื่น','club','sm')}<h2>${esc(teamBy(a.club).name)}</h2></div><p class="mut">ทีมของคุณจะเข้าร่วมดิวิชัน 2 ของประเทศไหน</p>${landGrid('mg:nland')}`});
   const L=()=>{const[d,seg]=subOf('cdiv',DIV2,'1');return`${seg}<p class="mut">แตะสโมสรเพื่อดูงบและเป้าหมายของบอร์ดก่อนรับงาน</p>${teamGrid(inLand(cur,d),'mg:club')}`};
-  return shell({title:'เลือกสโมสร',cls:'lands',back:'go:mslots',items:I,cur,body:own?teamGrid(inDiv(0),'mg:club'):L()})},
+  return shell({title:'เลือกสโมสร',cls:'lands',back:'mg:redo',items:I,cur,body:own?teamGrid(inDiv(0),'mg:club'):L()})},
 // ---------- หน้าหลักของโหมด ----------
 mgr(){
   const C=M_();mFace(C);if(C.stage==='jobs')return SCR.mjobs(C);if(C.stage==='season')return SCR.mseason(C);
@@ -87,7 +92,7 @@ mv:{
  table(C,t){const[s,seg]=subOf('table',[['1','ดิวิชัน 1'],['2','ดิวิชัน 2'],['top','ดาวซัลโว']],String(t.div)),d=+s,eu=Ucl.big(C.land);return{body:`<p>ลีก ${landTag(C.land)}</p>${seg}${s==='top'?SCR.scorers(C,t.div):`<table><tr><th>#</th><th>ทีม</th><th>แข่ง</th><th>ช</th><th>ส</th><th>พ</th><th>+/-</th><th>แต้ม</th></tr>${Car.table(C,d).map((r,i)=>`<tr class="${r.t.id===C.club?'on':''} ${d===2&&i<2?'up':d===1&&i>7?'dn':d===1&&i<4&&eu?'eu':''}"><td>${i+1}</td><td>${esc(r.t.name)}</td><td>${+r.p}</td><td>${+r.w}</td><td>${+r.d}</td><td>${+r.l}</td><td>${r.gf-r.ga}</td><td><b>${+r.pts}</b></td></tr>`).join('')}</table>`}`}},
  ucl:C=>({body:SCR.ucl(C)}),
  hist:C=>({body:`${kv([[C.hist.filter(h=>!h.end).length,'ฤดูกาล'],[C.trophies.length,'ถ้วย'],[Math.round(C.mg.rep),'ชื่อเสียง']])}${C.trophies.length?`<p>${C.trophies.map(x=>esc(x.x)+' ('+Cal.sName(x.s)+')').join(', ')}</p>`:''}${C.hist.length?`<table><tr><th>ฤดูกาล</th><th>ทีม</th><th>อันดับ</th><th>เป้า</th><th>OVR</th></tr>${C.hist.map(h=>`<tr><td>${Cal.sName(h.s)}</td><td>${flagImg(h.land)} ${esc(h.club)}${h.end?' ('+h.end+')':''}</td><td>${+h.div}/${+h.rank}</td><td>${+h.tgt}</td><td><b>${+h.ovr}</b></td></tr>`).join('')}</table>`:'<p class="mut">จบฤดูกาลแรกแล้วจะมีประวัติที่นี่</p>'}`}),
- set:C=>({body:`<h2>ระดับความยาก</h2>${diffSeg()}<p class="mut">ในโหมดนี้มีผลกับความอดทนของบอร์ด งบ และการต่อรอง ไม่เพิ่มพลังคู่แข่ง</p><h2>เวลาแข่งจริงต่อนัด</h2>${minsSeg()}<h2>งานของคุณ</h2>${mb('ลาออกจากสโมสร','quit')}`})
+ set:C=>({body:`<h2>ระดับความยาก</h2>${diffSeg()}<p class="mut">ในโหมดนี้มีผลกับความอดทนของบอร์ด งบ และการต่อรอง ไม่เพิ่มพลังคู่แข่ง</p><h2>เวลาแข่งจริงต่อนัด</h2>${minsSeg()}<h2>ผู้จัดการ</h2><div class="row">${mb('แก้ไขชื่อและตัวละคร','edit')}</div><h2>งานของคุณ</h2>${mb('ลาออกจากสโมสร','quit')}`})
 },
 // โปรแกรมซ้อมของคนเดียว ใช้ทั้งชุดใหญ่และอะคาเดมี
 mtrain(C,p,s){const[f,n]=s.t||['pas',1],B=(k,x)=>mb(x,`tr:${p.id}:${k}:${n}`,'',pressed(f===k));return`<h2>โปรแกรมซ้อม: ${Mgr.trName(f)}</h2><div class="acts">${M_TR.filter(([k])=>k!=='gk'||p.pos==='GK').map(([k,x])=>B(k,`${x}<small>${k==='rest'?'ฟื้นพลังงานเร็วที่สุด':k==='fit'?'พลังงานและร่างกาย':'ตอนนี้ '+p.st[k]}</small>`)).join('')}</div>${f==='rest'?'':`<h2>ความหนัก</h2><div class="seg">${M_INT.map((x,i)=>mb(x,`tr:${p.id}:${f}:${i}`,'',pressed(n===i))).join('')}</div><p class="mut">หนักพัฒนาเร็วขึ้น แต่เสียพลังงานและเสี่ยงเจ็บ</p>`}${p.pos==='GK'||!C.sq[p.id]?'':`<h2>ฝึกตำแหน่งใหม่</h2><div class="posb">${Object.keys(POS).filter(k=>k!=='GK'&&Mgr.mal(p,k)>0).map(k=>mb(k,`tr:${p.id}:p_${k}:${n}`,'sm',`${pressed(f==='p:'+k)} aria-label="${POS[k]}"`)).join('')}</div>${f.slice(0,2)==='p:'?`<p>คืบหน้า ${Math.round(((s.xp||{})[f.replace(':','_')]||0)/60*100)}%</p>`:''}`}`},
@@ -135,11 +140,12 @@ const MDay={
 // ---------- คำสั่ง ----------
 const mSay=x=>{UI.a.msg=x?esc(x):'';saveM();render()},mPct=(v,p)=>Math.max(1,Math.round(v*(1+p/100)));
 const MDO={
- new:i=>{UI.ms=+i;go('mnew',{name:'',look:randLook(),style:'bal',tab:'me'})},open:i=>{UI.ms=+i;go('mgr')},del:i=>ask('ลบช่อง '+(+i)+' ถาวร?','ลบ',()=>{S['m'+i]=null;Save.save('m'+i);render()}),
- face:()=>{UI.a.look=randLook();render()},nsty:k=>{UI.a.style=k;render()},
+ new:i=>{UI.ms=+i;mMake(mDraft(),'bal')},redo:()=>mMake(UI.a.me,UI.a.style),
+ edit:i=>{const from=i?{s:'mslots',a:{tab:'s'+(+i)}}:{s:'mgr',a:{tab:'set'}};if(i)UI.ms=+i;const C=M_();openCreator({draft:mDraft(C.mg,mAge(C)),mode:'mgr',title:'แก้ไขผู้จัดการ',back:from,save:d=>{Object.assign(C.mg,mPick(d),{y0:C.season});const t=C.teams.find(t=>t.coach&&t.coach.id==='mgr');if(t)t.coach.name=C.mg.name;saveM();go(from.s,from.a)}})},open:i=>{UI.ms=+i;go('mgr')},del:i=>ask('ลบช่อง '+(+i)+' ถาวร?','ลบ',()=>{S['m'+i]=null;Save.save('m'+i);render()}),
+ nsty:k=>{UI.a.style=k;render()},
  club:id=>{const a=UI.a;if(!id){a.club=null;return render()}const t=teamBy(id);if(!t)return;if(!t.div){a.club=id;return render()}MDO.offer(id,World.landOf(id)||'TH')},nland:k=>MDO.offer(UI.a.club,k),
- offer:(id,land)=>{const a=UI.a,t=teamBy(id);if(!a.name.trim()){a.tab='me';render();return toast('ใส่ชื่อผู้จัดการก่อน')}const T=(land==='TH'?teamsAll().filter(x=>x.div):World.base(land)).filter(x=>x!==t),P=Mgr.peek(t.div?t:{...t,div:2},t.div?T.concat(t):T,land);
-  ask(`รับงานคุม ${esc(t.name)}?<br><small>เป้าของบอร์ด: จบไม่ต่ำกว่าอันดับ ${P.tgt}<br>งบซื้อตัวราว ${money(P.tb,land)}<br>งบค่าเหนื่อย ${money(P.wb,land)} ต่อฤดูกาล</small>`,'รับงาน',()=>{S['m'+UI.ms]=Mgr.create(teamsAll(),id,land,{name:a.name.trim(),look:a.look,style:a.style});saveM();go('mgr')})},
+ offer:(id,land)=>{const a=UI.a,t=teamBy(id);const T=(land==='TH'?teamsAll().filter(x=>x.div):World.base(land)).filter(x=>x!==t),P=Mgr.peek(t.div?t:{...t,div:2},t.div?T.concat(t):T,land);
+  ask(`รับงานคุม ${esc(t.name)}?<br><small>เป้าของบอร์ด: จบไม่ต่ำกว่าอันดับ ${P.tgt}<br>งบซื้อตัวราว ${money(P.tb,land)}<br>งบค่าเหนื่อย ${money(P.wb,land)} ต่อฤดูกาล</small>`,'รับงาน',()=>{S['m'+UI.ms]=Mgr.create(teamsAll(),id,land,{...mPick(a.me),style:a.style});saveM();go('mgr')})},
  sel:id=>{UI.a.sel=id||null;UI.a.msg='';render()},
  swap:id=>{const C=M_(),s=UI.a.sel;UI.a.msg='';if(!s||s===id){UI.a.sel=s===id?null:id;return render()}if(Mgr.swap(C,s,id)){UI.a.sel=null;C.as.tac=0;saveM()}else UI.a.sel=id;render()},
  form:f=>{const C=M_();Mgr.setForm(C,f);UI.a.sel=null;mSay('')},sty:k=>{if(STYLES[k])Mgr.team(M_()).style=k;mSay('')},auto:()=>{Mgr.auto(M_());UI.a.sel=null;mSay('')},cap:id=>{const C=M_();C.cap=C.cap===id?null:id;mSay('')},
@@ -160,4 +166,4 @@ const MDO={
  onf:id=>{const m=G.m,s=G.side,o=UI.sub,F=i=>m.pl.find(p=>p.t===s&&p.ref.id===i),B=i=>m.bench[s].find(p=>p.id===i);if(!o||o===id){UI.sub=o===id?null:id;return MDay.pause()}const a=F(o),b=F(id),x=B(o),y=B(id);if(a&&b)m.swapPos(a,b);else if(a&&y||b&&x){if(!m.sub(s,a||b,y||x)){UI.sub=null;return toast('เปลี่ยนตัวครบ 5 คนแล้ว')}}else{UI.sub=id;return MDay.pause()}UI.sub=null;MDay.bar(1);MDay.pause()},
  ht:k=>{const x=G.m.teamTalk(G.side,k);modal(`<h2>ปฏิกิริยาของทีม</h2><p>${x}</p><div class="row">${mb('จัดทีม','bench')}${btn('เริ่มครึ่งหลัง','resume','go')}</div>`)}
 };
-DO.mg=(f,...a)=>MDO[f](...a);IN.mname=v=>UI.a.name=v;
+DO.mg=(f,...a)=>MDO[f](...a);
