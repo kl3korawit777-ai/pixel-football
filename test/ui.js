@@ -26,7 +26,7 @@ X.go('roster');both('นักเตะ');X.go('train');both('ฝึก');
 DO.newteam();for(const id of[UI.a.id,X.teamsAll()[0].id]){X.go('team',{id});both('จัดทีม');DO.sec('squad');const t=X.teamsAll().find(x=>x.id===id);DO.psel(t.xi[3]);for(const v of[0,1]){X.cfg().side=!!v;X.render();check(ui.innerHTML,'เลือกนักเตะ')}
   const b=t.players.find(p=>!t.xi.includes(p.id)),x=t.xi[3];if(b){DO.psel(b.id);A(t.xi[3]===b.id&&!t.xi.includes(x),'สลับตัว')}else DO.psel(x);
   DO.sec('add');DO.sub('add','other');DO.addfrom(X.teamsAll()[2].id);check(ui.innerHTML,'ดึงจากทีมอื่น');const n=t.players.length;run(dos(ui.innerHTML,'addp')[0]);A.equal(t.players.length,Math.min(26,n+1));DO.sec('coach');const c=dos(ui.innerHTML,'chired')[0];run(c);check(ui.innerHTML,'จ้างโค้ช')}
-X.go('roster');DO.mk();both('สร้าง');IN.cname('ใหม่');for(const f of['cnat:TH','cpos:GK','cfoot:L','cpos:ST'])run(f);DO.csave();A(S.main.custom[0].name==='ใหม่');DO.medit(old.id);both('แก้ไขเก่า');DO.cback();A.equal(UI.scr,'roster');
+X.go('roster');DO.mk();both('สร้าง');IN.cfn('ใหม่');for(const f of['cnat:TH','cpos:GK','cfoot:L','cpos:ST'])run(f);DO.csave();A(S.main.custom[0].name==='ใหม่');DO.medit(old.id);both('แก้ไขเก่า');DO.cback();A.equal(UI.scr,'roster');
 // อาชีพ
 DO.cpick(2);walk('เลือกนักเตะ');DO.sec('TH');DO.cclub(X.teamsAll()[3].id);check(ui.innerHTML,'รายชื่อ');run(dos(ui.innerHTML,'cstart')[0]);A.equal(UI.scr,'career');
 UI.slot=1;UI.newP={...X.clone(d)};X.go('club',{});walk('สโมสร');A.equal(dos(ui.innerHTML,'sec').length,11);

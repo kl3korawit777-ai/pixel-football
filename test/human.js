@@ -11,7 +11,7 @@ for(let i=0;i<n;i++){const side=i%2,ts=side?[T[6],T[5]]:[T[5],T[6]];let D=diff;c
      if(m.xg(p)>.22){hold=18;I.mx=m.dir[p.t]*.6;I.my=R()<.5?-.8:.8}
      else if(q.v>(pr<1.8?1:pr<4?2.2:3)){dirTo(q.p.x,q.p.y);R()<.8?I.pass=true:I.thru=true}
      else{let bv=-99;const G=Math.atan2(34-p.y,gx-p.x);for(let k=-4;k<=4;k++){const a=G+k*.38,x=p.x+Math.cos(a)*6,y=p.y+Math.sin(a)*6;let v=-Math.abs(k)*.42;if(y<2||y>66||x<1||x>104)v-=5;for(const e of m.pl)if(e.t!==p.t){const d=Math.hypot(e.x-p.x-Math.cos(a)*3.5,e.y-p.y-Math.sin(a)*3.5);if(d<4.5)v-=(4.5-d)*.8}if(v>bv){bv=v;I.mx=Math.cos(a);I.my=Math.sin(a)}}}}
-   else if(b.owner&&b.owner.t!==p.t&&Math.hypot(b.x-p.x,b.y-p.y)<1.7)R()<.85?I.pass=true:I.thru=true;else if(b.owner&&b.owner!==p&&R()<.1)I.pass=true;if(m.phase==='set'&&R()<.4)I.pass=true;if(R()<.01)I.sw=true}
+   else if(b.owner&&b.owner.t!==p.t&&Math.hypot(b.x-p.x,b.y-p.y)<1.7){if(R()<.15)I.thru=true;I.sprint=true}else if(b.owner&&b.owner!==p&&R()<.1)I.pass=true;if(m.phase==='set'&&R()<.4)I.pass=true;if(R()<.01)I.sw=true}
   I.shoot=hold>0;if(hold>0)hold--;
   const ph=m.phase;m.step(1/60,I);if(m.phase==='set'){set+=1/60;maxSet=Math.max(maxSet,set)}else set=0;
   for(const q of m.pl)if(!isFinite(q.x+q.y))throw Error('nan');if(!isFinite(m.b.x+m.b.z))throw Error('nan ball');

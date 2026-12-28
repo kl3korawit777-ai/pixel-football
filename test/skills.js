@@ -25,3 +25,7 @@ for(const[v,sec]of[[74,0],[75,3],[84,3],[85,5]]){const{m,p}=mk();p.st.pac=v;p.bu
 // ปลดล็อกในอาชีพ
 {const me=X.genPlayer('ST',60);me.age=17;const C=X.Car.create(X.baseTeams(),'t14',me),p=X.Car.me(C);p.st.pac=74;X.Car.xp(C,'pac',X.Car.need(74,'pac')+.1);assert.equal(p.st.pac,75);const f=X.Car.takeFresh();assert(f.length===1&&/สปีดระเบิด สีเงิน/.test(f[0]));assert(C.news.some(n=>n.x===f[0]))}
 console.log('skills ok');
+// กดวิ่งค้าง: ถึงตัวแล้วแย่งเอง ไม่ต้องกดปุ่มอื่น ปุ่มส่งไม่แย่ง และไม่แย่งจากด้านหลังในเขตโทษ
+{const go=(o,box,back)=>{const{m,p,foe}=mk();let n=0,t0=m.tackle;m.tackle=function(q,s){if(q===p){n++;assert(!s)}};const d=m.dir[0],x=box?(d>0?10:95):50;for(let i=0;i<30;i++){foe.x=x;foe.y=34;foe.fx=1;foe.fy=0;foe.hold=0;foe.think=9;p.x=x+(back?-1:1);p.y=34;p.act='';p.tk=0;own(m,foe);foe.hold=0;m.step(1/60,I(o))}m.tackle=t0;return n};
+ assert(go({sprint:true})>20);assert.equal(go({}),0);assert.equal(go({pass:true}),0);assert(go({sprint:true},1,0)>20);assert.equal(go({sprint:true},1,1),0);assert(go({sprint:true},0,1)>20)}
+console.log('poke ok');

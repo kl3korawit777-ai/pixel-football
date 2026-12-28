@@ -71,7 +71,7 @@ Object.assign(Match.prototype,{
       const m=this.bestPass(p),call=this.callT>0&&m.p===this.ctrl;
       if(call&&m.safe>-.5){this.callT=0;return this.pass(p,m.p,m.loft)}
       if(ax<24&&pr<2.6&&m.v<1.1&&p.slot[1]<.3)return this.clear(p);
-      const need=(pr<1.6?1.2:pr<4?2.3:3)+S.nd-(quick?.5:0);
+      const need=(p.tt.includes('solo')&&pr<5&&this.duel(p)?.5:0)+(pr<1.6?1.2:pr<4?2.3:3)+S.nd-(quick?.5:0);
       if(m.v>need-(ax<40?.3:0)){if(m.p.run>0&&this.atk(p.t,m.p.x)>ax&&dist(p,m.p)<30&&Math.random()<.7*S.th)return this.through(p,m.p);return this.pass(p,m.p,m.loft)}
       // เลือกทิศเลี้ยงที่โล่งที่สุด
       let ba=0,bv=-99;const goal=Math.atan2(34-p.y,g-p.x);for(let i=-4;i<=4;i++){const a=goal+i*.38,cx=p.x+Math.cos(a)*6,cy=p.y+Math.sin(a)*6;let v=-Math.abs(i)*.42;if(cy<2||cy>66||cx<1||cx>104)v-=5;for(const q of this.pl)if(q.t!==p.t){const e=Math.hypot(q.x-p.x-Math.cos(a)*3.5,q.y-p.y-Math.sin(a)*3.5);if(e<4.5)v-=(4.5-e)*.8}if(v>bv){bv=v;ba=a}}
@@ -108,7 +108,7 @@ Object.assign(Match.prototype,{
       return true}
     this.charge=0;this.aim=null;if(inp.shoot)this.shBlock=true; // กดค้างก่อนได้บอล ต้องปล่อยแล้วกดใหม่จึงยิง
     const foe=b.owner&&b.owner.t!==p.t;
-    if(foe){if(inp.thru)this.tackle(p,true);else if(inp.pass)this.tackle(p,false)}
+    if(foe){if(inp.thru)this.tackle(p,true);else if(inp.sprint&&this.canPoke(p,b.owner))this.tackle(p,false)}
     else if((inp.pass||this.shNew)&&this.canCall(p)){this.callT=2.2;this.on('call',{p})}
     if(p.gk&&L<=.2){this.keeper(p,dt);return false}
     // ตัวช่วย: ผู้รับบอลวิ่งเข้าหาจุดรับเอง และดึงทิศเข้าหาบอล/คนครองบอลเมื่อกดไปทางนั้น
@@ -119,6 +119,8 @@ Object.assign(Match.prototype,{
     if(!b.owner&&(b.to===p||(this.lock&&this.first&&this.first[p.t]===p&&p.idle>.4))){this.brain(p,dt);return false}
     if(this.lock&&p.idle>1.2){this.home(p);p.sprint=false;return false}
     return true},
+  // กดวิ่งค้าง: เข้าระยะแล้วแย่งเอง ยกเว้นเข้าจากด้านหลังในเขตโทษตัวเอง
+  canPoke(p,o){return p.tk<=0&&!p.act&&!o.hands&&o.hold<=0&&dist(p,this.b)<1.55&&!(this.inBox(p.t,o)&&(p.x-o.x)*o.fx+(p.y-o.y)*o.fy<-.3)},
   aimDir(p,inp){const L=Math.hypot(inp.mx,inp.my);return L>.2?[inp.mx/L,inp.my/L]:[p.fx,p.fy]},
   addCharge(dt){if(!this.charge)this.side=(Math.random()<.5?-1:1)*rand(.2,.6);this.charge=Math.min(1,this.charge+dt*1.25)}, // มุมยิงถูกเลือกตั้งแต่เริ่มกด
   // กดส่ง/ทะลุ: เส้นขึ้นทันที คืนค่าเมื่อปล่อย แตะสั้นได้ pow=null (แรงอัตโนมัติ) และรอให้เห็นเส้นครบ .15 วินาที

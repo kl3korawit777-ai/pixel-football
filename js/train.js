@@ -115,7 +115,7 @@ class Train extends Match{
     if(p!==this.me)return super.tackle(p,slide);const n=p.s.tk,f=this.stat[0].fo,a=p.act;super.tackle(p,slide);if(!this.live)return;
     const win=p.s.tk>n,foul=this.stat[0].fo>f;
     if(this.kind==='def'){if(win)this.end(3,'แย่งได้!');else if(slide&&a!=='slide'&&p.act==='slide'&&!foul)this.pt(-1,'สไลด์พลาด')}
-    else if(this.mode==='tut'&&this.tut.id==='defend'&&win){if((this.tut.sub==='slide')===!!slide&&(this.tut.sub==='tackle'||slide))this.stepOk();else{this.on('msg',this.tut.sub==='second'?'คราวนี้กดปุ่มแนวรับที่ 2 ค้าง':slide?'คราวนี้ใช้ปุ่มแย่ง':'คราวนี้ใช้ปุ่มสไลด์');this.done(.8)}}}
+    else if(this.mode==='tut'&&this.tut.id==='defend'&&win){if((this.tut.sub==='slide')===!!slide&&(this.tut.sub==='tackle'||slide))this.stepOk();else{this.on('msg',this.tut.sub==='second'?'คราวนี้กดปุ่มแนวรับที่ 2 ค้าง':slide?'คราวนี้กดวิ่งค้างแล้วเข้าไปแย่ง':'คราวนี้ใช้ปุ่มสไลด์');this.done(.8)}}}
   // ฟาวล์ในสนามซ้อม: เป่าแล้วเริ่มใหม่ ไม่มีใบ
   foul(p,o){
     this.stat[p.t].fo++;o.act='down';o.actT=.9;const b=this.b;b.owner=null;b.vx=b.vy=0;this.on('whistle',{});if(!this.live){this.kill();return}

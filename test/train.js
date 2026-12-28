@@ -20,7 +20,7 @@ const bot=(m,q)=>{
     else if(kind==='sho'){if(own){if(m.t<s.th){go(105,34,false);return out}const up=p.y>34?-1:1,sd=R()<.75?up:-up;out.mx=.63;out.my=sd*(.78+rnd(-mis,mis)*.6);out.sprint=false;s.hold=Math.round(60*(R()<.3?.68:.12)+rnd(-14,14)*(1-q))+3;out.shoot=true}else{out.mx=out.my=0}}
     else if(kind==='pas'){if(own){const a=m.lit,D=Math.hypot(a.x-p.x,a.y-p.y);go(a.x,a.y,false,mis*.6);const l=m.pl.some(e=>{if(!e.t)return false;const u=((e.x-p.x)*(a.x-p.x)+(e.y-p.y)*(a.y-p.y))/D;return u>0&&u<D&&Math.abs((e.x-p.x)*(a.y-p.y)-(e.y-p.y)*(a.x-p.x))/D<1.6});if(m.t<s.th)return out;if(l&&R()<q&&m.age<3)return out;R()<.1?out.thru=true:out.pass=true}else out.mx=out.my=0}
     else if(kind==='dri'){if(!own){go(b.x,b.y);return out}let bv=-99,ba=0;for(let k=-5;k<=5;k++){const a=k*.3;let v=-Math.abs(k)*.3;const y=p.y+Math.sin(a)*5;if(y<19||y>49)v-=6;for(const e of m.pl)if(e.t&&e.x>p.x-1)for(const r of[2,4,6]){const d=Math.hypot(e.x+e.vx*r/12-p.x-Math.cos(a)*r,e.y+e.vy*r/12-p.y-Math.sin(a)*r);if(d<3.4)v-=(3.4-d)*(.5+.7*q)}v+=rnd(-mis,mis);if(v>bv){bv=v;ba=a}}out.mx=Math.cos(ba);out.my=Math.sin(ba);out.sprint=true}
-    else if(kind==='def'){const o=b.owner;if(!o||own){go(b.x,b.y);return out}const D=Math.hypot(b.x-p.x,b.y-p.y);D>6?go(o.x-3,o.y+o.vy*.3,true):go(b.x+o.vx*.15,b.y+o.vy*.15,true);if(D<1.45+.1*q&&p.tk<=0){R()<.12?out.thru=true:out.pass=true}else if(R()<(1-q)*.03)out.thru=true}
+    else if(kind==='def'){const o=b.owner;if(!o||own){go(b.x,b.y);return out}const D=Math.hypot(b.x-p.x,b.y-p.y);D>6?go(o.x-3,o.y+o.vy*.3,true):go(b.x+o.vx*.15,b.y+o.vy*.15,true);if(D<1.45+.1*q&&p.tk<=0){if(R()<.12)out.thru=true;else out.sprint=true}else if(R()<(1-q)*.03)out.thru=true}
     else if(kind==='phy'){out.mx=.75;out.my=(R()<.5?-1:1)*.6;if(!b.owner&&!m.air&&b.kind==='pass'&&b.vy&&s.k!==b.kid){if(s.ck!==b.kid){s.ck=b.kid;s.tm=.2+rnd(-1,1)*(.04+.4*(1-q))}const t=(p.y-b.y)/b.vy;if(t>0&&t<=s.tm){s.k=b.kid;s.hold=5;out.shoot=true}}}
     else if(kind==='gk'){let y=34,x=1.8;if(b.shot){if(!s.sa||s.sk!==b.kid){s.sk=b.kid;s.sa=m.t+lag;s.e=rnd(-1,1)*mis*2}if(m.t>s.sa)y=b.y+b.vy*(p.x-b.x)/b.vx+s.e;else y=p.y}else{const e=b.owner;if(e)y=34+(e.y-34)*.12+(q>.7?e.fy*1.5:0)}Math.abs(y-p.y)<.35&&Math.abs(p.x-x)<1?(out.mx=out.my=0):go(x,y,true,0)}
     return out}};
@@ -87,7 +87,7 @@ const PART={
         else if(U.id==='shoot'){to(105,34,.5);if(own&&m.age>.3){h++;g.shoot=h<20;if(h>30)h=0}}
         else if(U.sub==='second'){g=I({shoot:m.age>.3})}
         else if(U.sub==='call'){g=I();if(m.age>.3&&h++%30===0)R()<.5?g.pass=true:g.shoot=true}
-        else if(U.id==='defend'){const o=b.owner||b;to(o.x,o.y);if(Math.hypot(b.x-p.x,b.y-p.y)<1.4&&p.tk<=0)U.sub==='slide'?g.thru=true:g.pass=true}
+        else if(U.id==='defend'){const o=b.owner||b;to(o.x,o.y);if(Math.hypot(b.x-p.x,b.y-p.y)<1.4&&p.tk<=0)g.sprint=U.sub!=='slide',U.sub==='slide'&&(g.thru=true)}
         else{g.mx=.7;g.my=.3;const t=(p.y-b.y)/b.vy;g.shoot=!b.owner&&b.kind==='pass'&&t>.05&&t<.22}
         m.step(DT,g);ok(m)}
       worst=Math.max(worst,n/60);assert.deepEqual(ev.filter(e=>e[0]==='step').map(e=>e[1].id),ids)}
