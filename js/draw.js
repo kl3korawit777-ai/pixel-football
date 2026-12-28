@@ -104,7 +104,7 @@ const Draw={
     if(m.human>=0&&!sc)this.radar(g,m);if(m.fade>0){g.fillStyle='rgba(28,20,40,'+Math.min(1,m.fade*3)+')';g.fillRect(0,0,W,H)}
   },
   // หลอดแรงเตะบนหัวนักเตะที่บังคับ ขีดขาวคือแรงที่พอดี
-  bar(g,x,y,a){const w=32,l=x-w/2;g.fillStyle='#1c1428';g.fillRect(l-1,y-1,w+2,7);g.fillStyle='#5a4f70';g.fillRect(l,y,w,5);g.fillStyle=this.powCol(a);g.fillRect(l,y,Math.max(1,Math.round(w*a.bar)),5);if(a.best!=null){g.fillStyle='#ffffff';g.fillRect(l+Math.round((w-2)*a.best),y-2,2,9)}},
+  bar(g,x,y,a){const w=32,l=x-w/2;g.fillStyle='#1c1428';g.fillRect(l-1,y-1,w+2,7);g.fillStyle='#5a4f70';g.fillRect(l,y,w,5);g.fillStyle=this.powCol(a);g.fillRect(l,y,Math.max(1,Math.round(w*a.bar)),5);if(a.best!=null){const k=a.shot?0:PASS_BAND,q=l+Math.round((w-2)*Math.max(0,a.best-k)),r=l+Math.round((w-2)*Math.min(1,a.best+k))+2;g.fillStyle='#ffffff';if(k){g.fillRect(q,y-2,r-q,2);g.fillRect(q,y+5,r-q,2)}else g.fillRect(q,y-2,2,9)}},
   powCol(a){const v=a.bar;if(a.best!=null){const q=v-a.best;return Math.abs(q)<.12?'#9be15d':q>.3?'#ff4b3e':'#ffd23c'}return v>.85?'#ff4b3e':v>.5?'#ffd23c':'#9be15d'},
   // ทิศที่หัน: คนที่บังคับเป็นวงแหวนกับหัวลูกศร คนอื่นเป็นขีดเล็กสีทีม
   face(g,x,y,p,col){

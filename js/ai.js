@@ -16,8 +16,11 @@ Object.assign(Match.prototype,{
     if(p.gk)return this.keeper(p,dt);
     if(p===this.sec)return this.press2(p,dt);
     if(!o){
-      if(this.first&&this.first[p.t]===p&&!(b.off&&b.off.includes(p))){const q=p.it||b;p.tx=clamp(q.x,.5,PW-.5);p.ty=clamp(q.y,.5,PH-.5);p.sprint=true;return}
-      this.home(p);p.sprint=dist(p,{x:p.tx,y:p.ty})>9;return}
+      if((this.first&&this.first[p.t]===p||b.help&&b.to===p)&&!(b.off&&b.off.includes(p))){const q=p.it||b;p.tx=clamp(q.x,.5,PW-.5);p.ty=clamp(q.y,.5,PH-.5);p.sprint=true;return}
+      this.home(p);p.sprint=dist(p,{x:p.tx,y:p.ty})>9;
+      // บอลที่ผู้เล่นส่งกำลังไปหาเพื่อน: คู่แข่งสองคนที่ใกล้สุดวิ่งไปดักฝั่งประตูรอ ไม่ตัดบอล แต่ไม่ปล่อยให้พลิกตัวง่าย
+      if(b.help&&b.to&&b.to.t!==p.t&&b.to.it&&this.atk(b.to.t,b.to.it.x)>45){const q=b.to.it,D=dist(p,q);if(D<22&&this.pl.filter(z=>z.t===p.t&&!z.gk&&z!==p&&dist(z,q)<D).length<2){const gx=PW-this.goalX(p.t),L=Math.hypot(gx-q.x,34-q.y)||1;p.tx=q.x+(gx-q.x)/L*1.8;p.ty=q.y+(34-q.y)/L*1.8;p.sprint=true}}
+      return}
     this.home(p);
     if(o.t===p.t){ // บุก: หาช่องและวิ่งตัดหลัง
       const ax=this.atk(p.t,p.x);
@@ -41,7 +44,7 @@ Object.assign(Match.prototype,{
   keeper(p,dt){
     const b=this.b,s=b.shot;this.home(p);
     // ตัดสินใจครั้งเดียวต่อจังหวะว่าจะออกมาหรือไม่ ค่ารักษาประตูสูงออกมาบ่อยกว่า
-    if(p.ck!==b.kid){p.ck=b.kid;p.out=b.lastT!==p.t&&Math.random()<clamp(.08+p.st.gk*.006,.1,.68)}
+    if(p.ck!==b.kid){p.ck=b.kid;p.out=b.lastT!==p.t&&Math.random()<clamp(.08+p.st.gk*.006,.1,.68)*(b.help?.6:1)}
     if(s&&s.t!==p.t){const tt=(p.x-b.x)/(b.vx||.01);if(tt>0&&tt<1.6){if(p.rk!==b.kid){p.rk=b.kid;p.rt=clamp(.31-p.st.gk*.0025,.07,.28)}if((p.rt-=dt)<=0){p.tx=p.x;p.ty=clamp(b.y+b.vy*tt,28.5,39.5);p.sprint=true}else{p.tx=p.x;p.ty=p.y}return}}
     if(!b.owner&&this.first&&this.first[p.t]===p){const q=p.it;const op=this.first[1-p.t];if(this.inBox(p.t,q)&&(!op||q.t<op.it.t+.25)){p.tx=q.x;p.ty=q.y;p.sprint=true;return}}
     // ออกมาตัดลูกทะลุและลูกโยน ประเมินพลาดได้ คนเก่งพลาดน้อยกว่า
@@ -126,11 +129,11 @@ Object.assign(Match.prototype,{
   // กดส่ง/ทะลุ: เส้นขึ้นทันที คืนค่าเมื่อปล่อย แตะสั้นได้ pow=null (แรงอัตโนมัติ) และรอให้เห็นเส้นครบ .15 วินาที
   holdPass(dt,inp){
     if(!this.aim){if(this.charge>0||!(inp.pass||inp.thru))return null;this.aim={thru:!!inp.thru,t:0,pow:null}}
-    const a=this.aim;a.t+=dt;const held=!a.rel&&(a.thru?inp.thruH:inp.passH);if(!held)a.rel=1;if(held||a.t<.15){if(held&&a.t>=.18)a.pow=clamp((a.t-.18)/.95,0,1);const r=this.aimPass(this.ctrl,inp,a.thru,a.pow,a.m,a.up);if(!r.thru)a.up=r.m===a.m||a.up===undefined?!!r.loft:undefined;a.m=r.m;return null}
+    const a=this.aim;a.t+=dt;const held=!a.rel&&(a.thru?inp.thruH:inp.passH);if(!held)a.rel=1;if(held||a.t<.15){if(held&&a.t>=.18){const k=a.best!=null&&Math.abs((a.pow||0)-a.best)<PASS_BAND+.03?.4:1;a.pow=Math.min(1,(a.pow||0)+dt/.95*k)}const r=this.aimPass(this.ctrl,inp,a.thru,a.pow,a.m,a.up);if(!r.thru)a.up=r.m===a.m||a.up===undefined?!!r.loft:undefined;a.m=r.m;a.best=r.best;if(r.thru&&held)r.m.run=Math.max(r.m.run,.4);return null}
     this.aim=null;return a},
   aimPass(p,inp,thru,pow=null,keep,up){ // keep = เป้าที่เล็งอยู่ ให้แต้มเพิ่มเพื่อไม่ให้เส้นกระโดดไปมา
     const [ax,ay]=this.aimDir(p,inp);let b=null,bs=-9;
-    for(const m of this.mates(p)){const d=dist(p,m);if(d<2||d>50)continue;const c=((m.x-p.x)*ax+(m.y-p.y)*ay)/d;if(c<.34)continue;const f=this.passScore(p,m,true),s=-Math.acos(Math.min(1,c))*2-d*.025+(f?clamp(f.safe,-1,4)*.16:-.3)-(m.gk?.8:0)+(thru&&m.slot[1]>.5?.3:0)+(m===keep?.35:0);if(s>bs){bs=s;b=m}}
+    for(const m of this.mates(p)){const d=dist(p,m);if(d<2||d>50)continue;const c=((m.x-p.x)*ax+(m.y-p.y)*ay)/d;if(c<.34)continue;const f=this.passScore(p,m,true),s=-Math.acos(Math.min(1,c))*2-d*.025+(f?clamp(f.safe,-1,4)*.16:-.3)-(m.gk?.8:0)+(thru&&m.slot[1]>.5?.3:0)-(this.offLine&&this.o.offside!==false&&this.phase==='play'&&this.atk(p.t,m.x)>this.offLine[p.t]+.3?.8:0)+(m===keep?.35:0);if(s>bs){bs=s;b=m}}
     if(!b){const v=pow===null?15:6+pow*20;return{m:null,a:Math.atan2(ay,ax),v,vz:0,D:Math.max(3,(v-6.5)/.64),best:null,sd:0}}
     if(thru&&!b.gk)return this.thruPlan(p,b,pow,.4);
     if(up!==undefined&&b===keep)return this.passHelp(p,b,up,pow); // กดค้างอยู่ ไม่สลับลูกเรียดกับลูกโด่งไปมา

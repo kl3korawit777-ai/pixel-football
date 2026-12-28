@@ -8,7 +8,21 @@ Object.assign(Match.prototype,{
   coachReview(){
     const min=REVIEW[this.revI];if(min===undefined||this.clock<min||(min===45&&this.half<2))return;this.revI++;
     for(const t of[0,1]){const c=coachOf(this.teams[t]);if(Math.random()>.5+c.lv*.1)continue;const k=this.coachWant(t,min);if(k===this.style[t])continue;
-      if(t===this.human&&!this.lock)this.on('advise',{t,k,c});else{this.setStyle(t,k);this.on('style',{t,k,c})}}}
+      if(t===this.human&&!this.lock||t===this.boss2&&!this.auto)this.on('advise',{t,k,c});else{this.setStyle(t,k);this.on('style',{t,k,c})}}}
+});
+// ---------- คำสั่งข้างสนามของผู้จัดการ ----------
+const MENT_N={atk:'บุก',bal:'สมดุล',def:'ตั้งรับ',press:'เพรสสูง'};
+Object.assign(Match.prototype,{
+  setMent(t,k){if(!(k in MENT)||this.ment[t]===k)return false;this.ment[t]=k;this.useStyle();return true},
+  // สลับตำแหน่งสองคนในสนาม
+  swapPos(a,b){if(a===b||a.t!==b.t||!this.pl.includes(a)||!this.pl.includes(b))return false;for(const k of['slot','i','gk'])[a[k],b[k]]=[b[k],a[k]];this.predT=0;return true},
+  // พูดกับทีมช่วงพักครึ่ง ใช้ได้ครั้งเดียว ผลขึ้นกับสกอร์ คืนข้อความ (talkR = ผลต่อความสัมพันธ์หลังนัด)
+  teamTalk(t,k){
+    if(this.talked)return'';this.talked=k;const d=this.score[t]-this.score[1-t],L=this.pl.filter(p=>p.t===t),up=(v,s)=>{for(const p of L){p.sta=clamp(p.sta+s,.05,1);this.rate(p,v)}};
+    if(k==='calm'){up(0,.08);return'ทีมใจเย็นลงและพักได้เต็มที่'}
+    if(k==='push'){if(d<=0){up(.05,.1);this.talkR=1;return'ทีมฮึกเหิม พร้อมสู้ต่อ'}up(0,.03);return'ทีมนำอยู่แล้ว จึงได้ผลเล็กน้อย'}
+    if(k==='praise'){if(d>=0){up(.1,.06);this.talkR=2;return'ทีมมั่นใจขึ้น'}this.talkR=-1;return'ทีมตามอยู่ คำชมฟังไม่ขึ้น'}
+    if(d<=-2){up(0,.12);this.talkR=Math.random()<.5?-2:1;return this.talkR>0?'ทีมตื่นตัวและอยากแก้ตัว':'ทีมตื่นตัว แต่บางคนไม่พอใจ'}this.talkR=-3;return'ทีมรู้สึกว่าไม่ยุติธรรม'}
 });
 // ภารกิจ: [คีย์, ข้อความ, จำนวนฐานต่อนัด 6 นาที (0 = ไม่นับจำนวน), ตำแหน่งที่ใช้, ค่าพลังที่ได้ XP, วัดผล]
 const MISSIONS=[

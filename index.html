@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="แข้งพิกเซล">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20">
+<link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
 <canvas id="cv" aria-label="สนามแข่ง"></canvas>
@@ -27,6 +27,7 @@
   <div id="tut" hidden><p id="tutx" role="status"></p><button id="tskip" data-pad="skip" class="sm">ข้าม</button></div>
   <div id="msg" role="status"></div>
   <div id="coach" role="status" hidden></div>
+  <div id="tl" hidden></div>
   <div id="help">WASD วิ่ง, มีบอล: J ส่ง, L ทะลุช่อง, K ยิง (กดค้างเพื่อเล็งและเพิ่มแรง) Shift ค้าง วิ่งเร็วและแย่งบอลเมื่อถึงตัว ไม่มีบอล: J ขอบอล, L สไลด์, K ลูกกลางอากาศ หรือกดค้างเรียกแนวรับที่ 2, Q สลับตัว, Esc หยุด</div>
 </div>
 <div id="pad">
@@ -36,30 +37,32 @@
 <div id="scene"><div id="scenec"></div><button data-do="skips" class="sm">ข้าม</button></div>
 <div id="padbar" class="box" hidden></div>
 <div id="modal" hidden></div>
-<script src="js/view.js?v=20"></script>
-<script src="js/data.js?v=20"></script>
-<script src="js/cal.js?v=20"></script>
-<script src="js/world.js?v=20"></script>
-<script src="js/sprites.js?v=20"></script>
-<script src="js/match.js?v=20"></script>
-<script src="js/ai.js?v=20"></script>
-<script src="js/coach.js?v=20"></script>
-<script src="js/venue.js?v=20"></script>
-<script src="js/scene.js?v=20"></script>
-<script src="js/career.js?v=20"></script>
-<script src="js/ucl.js?v=20"></script>
-<script src="js/eco.js?v=20"></script>
-<script src="js/quest.js?v=20"></script>
-<script src="js/news.js?v=20"></script>
-<script src="js/paper.js?v=20"></script>
-<script src="js/train.js?v=20"></script>
-<script src="js/save.js?v=20"></script>
-<script src="js/draw.js?v=20"></script>
-<script src="js/input.js?v=20"></script>
-<script src="js/screen.js?v=20"></script>
-<script src="js/pad.js?v=20"></script>
-<script src="js/ui.js?v=20"></script>
-<script src="js/trainui.js?v=20"></script>
-<script src="js/main.js?v=20"></script>
+<script src="js/view.js?v=21"></script>
+<script src="js/data.js?v=21"></script>
+<script src="js/cal.js?v=21"></script>
+<script src="js/world.js?v=21"></script>
+<script src="js/sprites.js?v=21"></script>
+<script src="js/match.js?v=21"></script>
+<script src="js/ai.js?v=21"></script>
+<script src="js/coach.js?v=21"></script>
+<script src="js/venue.js?v=21"></script>
+<script src="js/scene.js?v=21"></script>
+<script src="js/career.js?v=21"></script>
+<script src="js/ucl.js?v=21"></script>
+<script src="js/eco.js?v=21"></script>
+<script src="js/mgr.js?v=21"></script>
+<script src="js/quest.js?v=21"></script>
+<script src="js/news.js?v=21"></script>
+<script src="js/paper.js?v=21"></script>
+<script src="js/train.js?v=21"></script>
+<script src="js/save.js?v=21"></script>
+<script src="js/draw.js?v=21"></script>
+<script src="js/input.js?v=21"></script>
+<script src="js/screen.js?v=21"></script>
+<script src="js/pad.js?v=21"></script>
+<script src="js/ui.js?v=21"></script>
+<script src="js/trainui.js?v=21"></script>
+<script src="js/main.js?v=21"></script>
+<script src="js/mgrui.js?v=21"></script>
 </body>
 </html>

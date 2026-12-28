@@ -61,8 +61,8 @@ const FORMS={
 const DIFF=[
 {name:'ง่าย',react:.58,acc:1.8,press:.47,spd:.91,gk:-.17},
 {name:'ปกติ',react:.31,acc:1.08,press:.9,spd:.985,gk:-.03},
-{name:'ยาก',react:.2,acc:.76,press:1.32,spd:1.03,gk:.08},
-{name:'ตำนาน',react:.125,acc:.55,press:1.8,spd:1.085,gk:.13}];
+{name:'ยาก',react:.18,acc:.69,press:1.5,spd:1.037,gk:.09},
+{name:'ตำนาน',react:.125,acc:.52,press:2.15,spd:1.1,gk:.15}];
 // ฝ่ายตรงข้ามเข้มขึ้นเมื่อทีมผู้เล่นยิงครบ 3 ลูก: k = ขั้น 1-5
 const surgeAI=(a,k)=>({...a,react:a.react*(1-.07*k),acc:a.acc*(1-.06*k),press:a.press*(1+.15*k),gk:a.gk+.06*k});
 const surgeSty=(s,k)=>({...s,up:s.up-1.4*k,dn:s.dn-1.8*k,mk:s.mk+.05*k,rn:s.rn*(1-.06*k)});
@@ -118,7 +118,9 @@ function bornOf(p){const b=p.bd;if(Array.isArray(b)&&b[1]>=1&&b[1]<=12&&b[0]>=1&
 function bodyFx(h,w){const a=h-178,b=w-72*(h/178)**2,f=v=>clamp(Math.round(v),-6,6)||0;return{pac:f(-a*.2-b*.22),dri:f(-a*.17-b*.06),phy:f(a*.22+b*.32),gk:f(a*.22)}}
 const ageFx=a=>a>31?{pac:-Math.round((a-31)*1.3),phy:-Math.round((a-31)*.8)}:{};
 // ---------- ปรับ OVR อิสระ ----------
-const VERSION=20; // ต้องตรงกับ ?v= ใน index.html
+const PASS_BAND=.1; // ครึ่งความกว้างของแถบแรงพอดีตอนส่งบอล
+const PASS_T=D=>.85+D*.026; // เวลาลอยของลูกโด่งที่ผู้เล่นส่ง (วินาที)
+const VERSION=21; // ต้องตรงกับ ?v= ใน index.html
 const OVR_MIN=40,OVR_MAX=90,OVR_CAR=70; // OVR_CAR = เพดานตอนสร้างนักเตะใหม่ในอาชีพ
 // เลื่อนค่าพลังทั้งชุดให้ได้ OVR ตามเป้า โดยคงจุดเด่นเดิม
 function fitOvr(st,pos,target){
@@ -182,7 +184,7 @@ const styleOf=t=>STYLES[t.style]?t.style:t.div?coachOf(t).style:'bal';
 const coachFit=(t,style=styleOf(t))=>{const c=coachOf(t);return c.style===style?clamp(+c.lv||1,1,5):0};
 const byId=(t,id)=>t.players.find(p=>p.id===id);
 // กัปตันทีม = OVR สูงสุดในตัวจริง ถ้าเท่ากันคนอายุมากกว่าได้ก่อน
-const capCmp=(a,b)=>ovr(b)-ovr(a)||(b.age||0)-(a.age||0)||(a.id<b.id?-1:1);
+const capCmp=(a,b)=>(b.capt||0)-(a.capt||0)||ovr(b)-ovr(a)||(b.age||0)-(a.age||0)||(a.id<b.id?-1:1);
 // ---------- บาดเจ็บ ----------
 // l = เจ็บเบา, h = เจ็บหนัก [ชื่อ, พักน้อยสุด, มากสุด (สัปดาห์ตามปฏิทิน), น้ำหนักการสุ่ม]
 const INJ={foul:{p:.14,hv:.45,l:['ฟกช้ำที่หน้าแข้ง','ข้อเท้าเคล็ด'],h:[['ข้อเท้าพลิก',2,3,45],['เอ็นเข่าอักเสบ',3,6,30],['กระดูกเท้าร้าว',6,9,17],['เอ็นไขว้หน้าเข่าฉีก',12,16,8]]},

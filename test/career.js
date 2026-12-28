@@ -19,3 +19,5 @@ for(const pos of['ST','CB','GK','LW']){
  console.log('  lvl',[1,2].map(d=>f(Car.mates(C,d).reduce((s,t)=>s+X.teamOvr(t),0)/10)).join(' '));
 }
 function pick(pos){const k={ST:['sho','sho','pac','dri'],CB:['def','def','phy','pac'],GK:['gk'],LW:['dri','pac','sho','pas']}[pos];return't_'+k[Math.floor(Math.random()*k.length)]}
+// เท้าถนัดล็อกหลังลงเล่นนัดแรก
+{const me=X.genPlayer('ST',62);me.num=9;me.age=17;const C=Car.create(X.baseTeams(),'t13',me);if(Car.footLock(C))throw Error('ยังไม่ลงเล่นต้องแก้ได้');C.tot.ap=1;if(!Car.footLock(C))throw Error('ลงเล่นแล้วต้องล็อก')}

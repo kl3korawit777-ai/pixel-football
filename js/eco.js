@@ -5,6 +5,18 @@ const money=(n,land)=>{const[s,r]=CUR[land]||CUR.TH,v=Math.round(n/r),a=Math.abs
 const cash=(C,n)=>money(n,C.land||'TH');
 const wageOf=(o,f=0)=>Math.round(8000*Math.pow(1.075,o-55)*(1+f/250)/100)*100;
 
+// ---------- ค่าตัว ----------
+// ศักยภาพ: ที่ตั้งไว้ หรือคำนวณจากรหัสและอายุ (ค่าเดิมทุกครั้ง)
+const potOf=p=>{const o=ovr(p);return p.pot?Math.max(o,Math.round(+p.pot)):Math.min(96,o+Math.round(Math.max(0,26-(+p.age||17))*(.25+1.1*seeded(hash(p.id+'pot'))())))};
+// ปีที่เหลือในสัญญาของนักเตะที่เกมไม่ได้เก็บสัญญาไว้
+const yrsOf=(p,season=1)=>1+(((hash(p.id+'yr')-season)%4)+4)%4;
+const V_AGE=[[17,1.3],[20,1.35],[23,1.25],[27,1],[29,.82],[31,.55],[33,.34],[35,.18],[38,.07]];
+const ageVal=a=>{const L=V_AGE;if(a<=L[0][0])return L[0][1];for(let i=1;i<L.length;i++)if(a<=L[i][0]){const[x,y]=L[i-1],[u,v]=L[i];return y+(v-y)*(a-x)/(u-x)}return L[L.length-1][1]};
+const V_POS={GK:.8,CB:.95,LB:.9,RB:.9,DM:.95,CM:1,AM:1.08,LW:1.1,RW:1.1,ST:1.15},V_YR=[.45,.62,.88,1,1.08,1.14];
+const nice=v=>{if(v<1000)return Math.round(v);const k=10**(Math.floor(Math.log10(v))-1);return Math.round(v/k)*k}; // ปัดเหลือ 2 หลักนำหน้า
+// ค่าตัวตลาด หน่วยกลาง (บาท): OVR อายุ ศักยภาพ ตำแหน่ง ลีก และปีที่เหลือในสัญญา
+function valueOf(p,land='TH',yrs=3){const o=ovr(p),a=+p.age||17,up=a<27?Math.max(0,potOf(p)-o)*.028:0;return nice(16e5*Math.pow(1.18,o-55)*(LEAGUES[land]||LEAGUES.TH).w*ageVal(a)*(1+up)*(V_POS[p.pos]||1)*V_YR[clamp(Math.round(yrs),0,5)])}
+
 // ของใช้: [รหัส, ชื่อ, ราคาเป็นเท่าของค่าเหนื่อยต่อนัด, ผล]
 const USE=[['salt','เครื่องดื่มเกลือแร่',.15,'พลังงาน +15'],['massage','นวดฟื้นตัว',.35,'พลังงาน +28'],['trip','ตั๋วพักร้อน',.8,'กำลังใจ +25 พลังงาน +10'],
  ['tutor','โค้ชส่วนตัวรายครั้ง',1,'ได้ XP ค่าพลังหลักของตำแหน่ง ไม่เสียพลังงาน'],['doctor','แพทย์เฉพาะทาง',2.5,'หายเจ็บเร็วขึ้น 2 สัปดาห์']];

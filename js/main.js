@@ -28,7 +28,7 @@ const playCup=(venue,b,after)=>playCut('cup',{a:b,venue},after);
 function drawCard(){const sc=G.scene,k=sc.card||sc.kind+'-'+sc.step;if(k===G.cardK)return;G.cardK=k;$('scenec').innerHTML=SceneUI.html(sc,G)}
 function endScene(){const g=G,f=g.after;g.scene.end();g.scene=g.after=null;Snd.hush();document.body.classList.remove('scene');$('scenec').innerHTML='';Inp.reset();g.m.shBlock=true;Draw.cam.x=1e4;accu=0;f()}
 const skipScene=()=>{if(G&&G.scene&&performance.now()-G.at>350){endScene();return true}return false};
-function stopMatch(){Snd.hush();coachOff();document.body.classList.remove('scene');G=null;TrainUI.leave();paused=false;document.body.classList.remove('playing','lock');$('hud').hidden=true;Snd.level(0,.2);Inp.reset()}
+function stopMatch(){Snd.hush();coachOff();document.body.classList.remove('scene');G=null;TrainUI.leave();paused=false;document.body.classList.remove('playing','lock','tline');$('tl').hidden=true;$('hud').hidden=true;Snd.level(0,.2);Inp.reset()}
 function demo(){const t=teamsAll(),a=pick(t);let b=pick(t);while(b===a)b=pick(t);const v=Venue.quick(a);G={kind:'demo',m:new Match({teams:[a,b],mins:6,hurt:false,wx:v.wx,on(){}}),side:0};G.m.venue=v;Draw.key=''}
 function say(x,t=1.6,sub='',top=false){$('msg').classList.toggle('top',top);$('msg').innerHTML=esc(x)+(sub?`<small>${esc(sub)}</small>`:'');msgT=t}
 // กล่องโค้ช: รูป ชื่อ คำพูด และคำสั่งที่กำลังทำ
@@ -44,8 +44,8 @@ function onEv(k,d){
   if(k==='kick')Snd.kick(d.v);else if(k==='burst'){Snd.tone(300,.25,'sawtooth',.03,0,900)}else if(k==='msg')say(d);else if(k==='aerial'){if(d.p===G.m.ctrl||(d.s==='bicycle'&&G.kind!=='demo'))say(AIRN[d.s]+'!',1)}else if(k==='whistle')Snd.whistle(d.end===2?3:d.end?2:1);
   else if(k==='goal'){Snd.goal(FEST-.5);say(d.own?'เข้าประตูตัวเอง!':d.bend?TRAITS[d.bend].n+' ประตู!!!':'ประตู!!!',FEST-.5,d.p.ref.name+(d.a?' (ส่งโดย '+d.a.ref.name+')':'')+(G.sur?' '+G.sur:''));G.sur=''}
   else if(k==='save')say(d.sup?'ซุปเปอร์เซฟ!':'เซฟ!',d.sup?1.5:.9,d.sup?d.p.ref.name:'');else if(k==='trait'){if(d.p===G.m.ctrl)say(TRAITS[d.k].n+'!',.9)}else if(k==='post'){say('ชนเสา!',1);Snd.tone(320,.3,'triangle',.12)}
-  else if(k==='style'){coachBox({...d,k:'say',x:G.m.teams[d.t].short+' เปลี่ยนไปเล่นแบบ'+STYLES[d.k].n})}else if(k==='coach')coachBox(d);else if(k==='advise'){G.adv=d.k;coachBox({...d,k:'say',x:'ลองใช้สไตล์'+STYLES[d.k].n+' เปลี่ยนได้ในเมนูหยุดเกม'})}
-  else if(k==='half'){const go=()=>{say('ครึ่งหลัง สลับแดน',1.8);Snd.whistle()};if(G.kind==='demo'||G.fast)return;G.notes=[];G.talk='';G.grab=1;G.m.coachReview();G.grab=0;playScene('half',go)}else if(k==='sub')say('เปลี่ยนตัว',1.4,d.n+' แทน '+d.o);else if(k==='hurt'){if(G.kind!=='demo'){Snd.tone(220,.25,'triangle',.08);say(d.msg||'บาดเจ็บ!',2.4,d.p.ref.name+' '+d.h.n+(d.h.h?' ต้องเปลี่ยนตัวออก':' เล่นต่อได้'));hud(true)}}else if(k==='call')Snd.tone(880,.08);else if(k==='second')Snd.tone(520,.08);
+  else if(k==='style'){coachBox({...d,k:'say',x:G.m.teams[d.t].short+' เปลี่ยนไปเล่นแบบ'+STYLES[d.k].n})}else if(k==='coach')coachBox(d);else if(k==='advise'){G.adv=d.k;if(G.kind==='mgr')say('ผู้ช่วยแนะนำสไตล์'+STYLES[d.k].n,2,'',true);else coachBox({...d,k:'say',x:'ลองใช้สไตล์'+STYLES[d.k].n+' เปลี่ยนได้ในเมนูหยุดเกม'})}
+  else if(k==='half'){const go=()=>{say('ครึ่งหลัง สลับแดน',1.8);Snd.whistle()};if(G.kind==='demo'||G.fast)return;G.notes=[];G.talk='';G.grab=1;G.m.coachReview();G.grab=0;playScene('half',G.kind==='mgr'?()=>{go();MDay.talk()}:go)}else if(k==='sub')say('เปลี่ยนตัว',1.4,d.n+' แทน '+d.o);else if(k==='hurt'){if(G.kind!=='demo'){Snd.tone(220,.25,'triangle',.08);say(d.msg||'บาดเจ็บ!',2.4,d.p.ref.name+' '+d.h.n+(d.h.h?' ต้องเปลี่ยนตัวออก':' เล่นต่อได้'));hud(true)}}else if(k==='call')Snd.tone(880,.08);else if(k==='second')Snd.tone(520,.08);
   else if(k==='sentoff'){const g=G;setTimeout(()=>{if(G===g&&!g.done){if(g.scene)endScene();closeModal();paused=false;g.fast=1;g.m.runOut();endMatch()}},d&&d.sub?4200:d&&d.hurt?2600:1600)}
   else if(k==='surge'){if(G.kind!=='demo'&&!G.fast)G.sur=d.p&&d.p===G.m.ctrl?'คู่แข่งส่งคนตามประกบคุณ':'คู่แข่งถอยตั้งรับแน่นขึ้น'}
   else if(k==='set'&&d.type==='corner'&&G.kind!=='demo'&&!G.fast&&!G.scene)say(d.t===G.side?'แผนเตะมุม':'คู่แข่งเตะมุม',1.8,SETP[G.m.style[d.t]].n,true)
@@ -57,7 +57,7 @@ let hudT=0;function hud(force){
   $('me').hidden=!p;if(p){if(p.tt.length){const v=m.human>=0?m.preview():null,q=v&&v.bend;$('me').querySelectorAll('[data-tr]').forEach(e=>e.classList.toggle('on',!!q&&e.dataset.tr===(q.k||'triv')))}const e=$('me').querySelector('[data-k=pac]');if(e){e.classList.toggle('on',p.burst>0);e.textContent=p.burst>0?SKILLS.pac[1]+' '+Math.ceil(p.burst):SKILLS.pac[1]}$('me').querySelector('i b').style.width=p.sta*100+'%';$('me').querySelector('small').textContent=m.lock&&!tr?'ฟอร์ม '+p.s.rate.toFixed(1):p.slot[0]+' '+ovrAt(p.ref,p.slot[0])}}
 // ป้ายปุ่มสัมผัสตามการครองบอล
 let padKey='';function pad(){const m=G.m,p=m.ctrl,own=m.hasBall(p),call=m.canCall(p),foe=!!(p&&!own&&m.b.owner&&m.b.owner.t!==p.t),k=own?'own':call?'call':m.airReady(p)?'air':m.canSecond(p)?'sec':'def';if(k+foe===padKey)return;padKey=k+foe;$('btns').className=own?'':'def';$('b-ps').classList.toggle('no',!own&&!call);$('b-sp').innerHTML=foe?'วิ่ง+<br>แย่ง':'วิ่งเร็ว';$('b-th').textContent=own?'ทะลุ':'สไลด์';$('b-sh').innerHTML=own?'ยิง':k==='air'?'ลูกกลาง<br>อากาศ':k==='call'?'ขอบอล':'แนวรับ<br>ที่ 2';$('b-sh').classList.toggle('air',k==='air');$('b-sh').classList.toggle('no',k==='def');$('b-sh').setAttribute('aria-disabled',k==='def')}
-function pauseMenu(){if(!G||G.scene||G.kind==='demo'||G.m.over)return;paused=true;Snd.level(0,.1);if(G.kind==='train')return TrainUI.pause();const car=G.kind!=='quick',m=G.m,t=m.human;UI.mf=pauseMenu;
+function pauseMenu(){if(!G||G.scene||G.kind==='demo'||G.m.over)return;paused=true;Snd.level(0,.1);if(G.kind==='train')return TrainUI.pause();if(G.kind==='mgr')return MDay.pause();const car=G.kind!=='quick',m=G.m,t=m.human;UI.mf=pauseMenu;
   const I=[['game','เกม'],...(m.ctrl?[['me','นักเตะ']]:[]),['diff','ความยาก'],...(car?[]:[['style','สไตล์ทีม',!!G.adv],['subs','เปลี่ยนตัว']]),['opt','ปุ่มและเสียง']],cur=I.some(i=>i[0]===UI.m)?UI.m:'game',o=UI.sub;
   const V={game:()=>`<div class="mid"><b class="big">${m.score[0]}-${m.score[1]}</b><p>${esc(m.teams[0].name)} พบ ${esc(m.teams[1].name)} นาทีที่ ${Math.floor(m.clock)}</p></div>${G.kind==='career'&&C_().mis?`<p class="note">ภารกิจ: ${Mission.text(C_().mis.k,m.mins,m.o.startMin>0)}</p>`:''}`,
    me:()=>{const p=m.ctrl;return`<div class="row">${ovrTag(ovr(p.ref))}<b class="f">${esc(p.ref.name)}</b><span class="mut">แรง ${Math.round(p.sta*100)}% ฟอร์ม ${p.s.rate.toFixed(1)}</span></div>${trBox(p.ref)+skillBox(p.ref)}`},
@@ -68,14 +68,14 @@ function pauseMenu(){if(!G||G.scene||G.kind==='demo'||G.m.over)return;paused=tru
   modal(dlg({title:'หยุดเกม',items:I,cur,body:V[cur](),foot:`<span class="g">${car?btn('จำลองจนจบนัด','fastend'):btn('ออกจากการแข่ง','quitm')}</span>${btn('เล่นต่อ','resume','go')}`}),'dl')}
 function endMatch(){
   if(G&&G.kind==='train')return TrainUI.end();const g=G,m=g.m,s=g.side;if(!g||g.done)return;g.done=1;const st=m.stat,ps=m.poss[0]/(m.poss[0]+m.poss[1])*100,best=bestOf(m);let mine='',champ=false;
-  if(g.kind!=='quick'){const r=Car.fromMatch(C_(),m,s);if(g.pre){r.gf+=0}if(r.me)mine=`<p class="note">ฟอร์มของคุณ ${r.me.rate.toFixed(1)}, ${r.me.g} ประตู ${r.me.a} แอสซิสต์ ใน ${r.me.mins} นาที</p>`;const hurtNote=()=>r.hurtText?`<p class="note">${r.hurtText}</p>`:'';const C=C_();if(g.kind==='nat')Car.finishNat(C,r);else if(g.kind==='ucl'){Ucl.finish(C,r);champ=r.u.champ;mine=uclRes(C,r)+mine}else Car.finishWeek(C,r);if(r.misText&&g.kind==='career')mine+=`<p class="note">${r.misText}</p>`;if(r.ordText)mine+=`<p class="note">${r.ordText}</p>`;mine+=hurtNote()+fresh();UI.msg='';saveC()}
+  if(g.kind==='mgr'){const e=MDay.end(g);mine=e.html;champ=e.champ}else if(g.kind!=='quick'){const r=Car.fromMatch(C_(),m,s);if(g.pre){r.gf+=0}if(r.me)mine=`<p class="note">ฟอร์มของคุณ ${r.me.rate.toFixed(1)}, ${r.me.g} ประตู ${r.me.a} แอสซิสต์ ใน ${r.me.mins} นาที</p>`;const hurtNote=()=>r.hurtText?`<p class="note">${r.hurtText}</p>`:'';const C=C_();if(g.kind==='nat')Car.finishNat(C,r);else if(g.kind==='ucl'){Ucl.finish(C,r);champ=r.u.champ;mine=uclRes(C,r)+mine}else Car.finishWeek(C,r);if(r.misText&&g.kind==='career')mine+=`<p class="note">${r.misText}</p>`;if(r.ordText)mine+=`<p class="note">${r.ordText}</p>`;mine+=hurtNote()+fresh();UI.msg='';saveC()}
   const row=(a,n,b)=>`<tr><td style="text-align:left"><b>${a}</b></td><td style="text-align:center">${n}</td><td><b>${b}</b></td></tr>`;
   const ev=m.log.filter(l=>l.k!=='sub').map(l=>`<p>${l.m}' ${esc(m.teams[l.t].short)} ${({goal:'ประตู',own:'ประตู (เข้าประตูตัวเอง)',yel:'ใบเหลือง',red:'ใบแดง',inj:'บาดเจ็บ'})[l.k]} <b>${esc(l.n)}</b>${l.i?' '+l.i+(l.h2?' ออกจากสนาม':''):''}${l.h?' ('+AIRN[l.h]+')':''}${l.a?' ส่งโดย '+esc(l.a):''}</p>`).join('');
   const V={res:()=>`<div class="vs"><div><img src="${badgeURL(m.teams[0])}" alt=""><b>${esc(m.teams[0].name)}</b></div><span class="big">${m.score[0]}-${m.score[1]}</span><div><img src="${badgeURL(m.teams[1])}" alt=""><b>${esc(m.teams[1].name)}</b></div></div>${mine}<p class="mid">ยอดเยี่ยมประจำนัด: <b>${esc(best.ref.name)}</b> ${best.s.rate.toFixed(1)}</p>`,
    ev:()=>`<div class="log">${ev||'<p>ไม่มีเหตุการณ์สำคัญ</p>'}</div>`,
    stat:()=>`<table>${row(ps.toFixed(0)+'%','ครองบอล',(100-ps).toFixed(0)+'%')}${row(st[0].sh,'ยิง',st[1].sh)}${row(st[0].on,'เข้ากรอบ',st[1].on)}${row(st[0].co,'เตะมุม',st[1].co)}${row(st[0].fo,'ฟาวล์',st[1].fo)}</table>`};
   UI.m='res';const show=UI.mf=()=>modal(dlg({title:'จบการแข่งขัน',items:[['res','ผลการแข่ง'],['ev','เหตุการณ์'],['stat','สถิติ']],cur:UI.m,body:V[UI.m](),foot:`<span class="g"></span>${btn('ไปต่อ','done','go')}`}),'dl');
-  if(g.fast)show();else{if(champ)m.star=m.pl.find(p=>p.ref.id===C_().meId)||null;playScene(champ?'cup':'end',show)}}
+  if(g.fast)show();else{if(champ)m.star=g.kind==='mgr'?m.cap[s]:m.pl.find(p=>p.ref.id===C_().meId)||null;playScene(champ?'cup':'end',show)}}
 function careerMatch(play){
   const C=C_(),t=Car.team(C),n=Car.next(C),role=Car.role(C),a=Car.lineup(C,t,role!=='out'),b=clone(n.opp);UI.msg='';
   if(!play||role==='out'){const r=Car.sim(C,a,b,role);Car.finishWeek(C,r);saveC();playBye(()=>{render();toast(`<b class="big">${r.gf}-${r.ga}</b><br>${esc(t.name)} พบ ${esc(b.name)}${r.me?`<br>ฟอร์มของคุณ ${r.me.rate.toFixed(1)}, ${r.me.g} ประตู ${r.me.a} แอสซิสต์${r.hurtText?'<br>'+r.hurtText:''}`:'<br>คุณไม่ได้ลงสนาม'}${fresh()}`)});return}
@@ -103,7 +103,7 @@ const DO={...TDO,
  skips:()=>skipScene(),sec:k=>{Object.assign(UI.a,{tab:k,sel:null,from:null,club:null,land:null,lp:0,peek:null,ask:0,neg:null,nd:null,nm:'',nq:'',lm:'',qc:null,ql:null,cm:0,nday:null,tm:''});rr()},
  sub:(k,v)=>{UI.st[k]=v;if(k==='add')UI.a.from=null;rr()},side:()=>{cfg().side=!sideOn();UI.a.peek=null;saveMain();rr()},peek:id=>{UI.a.peek=id;if(!sideOn()){cfg().side=true;saveMain()}rr()},
  msec:k=>{UI.m=k;UI.mf();const b=$('modal').querySelector('[data-do="msec:'+k+'"]');b&&b.focus()},mst:k=>{if(G&&G.m.setStyle(G.side,k)&&G.adv===k)G.adv=null;pauseMenu()},
- cnat:v=>{DR().nat=v;dr()},cpos:v=>IN.cpos(v),cfoot:v=>{const d=DR();if(d.foot===v)return;d.foot=v;const f=d.ft;if((f[v]-f[v==='L'?'R':'L'])<0)d.ft={L:f.R,R:f.L};dr()},cft:(k,n)=>{const d=DR();if(UI.a.mode==='career'||UI.a.mode==='look'||!FOOTN[k])return;d.ft={...d.ft,[k]:clamp(+n,1,5)};if(d.ft.L!==d.ft.R)d.foot=d.ft.L>d.ft.R?'L':'R';dr()},
+ cnat:v=>{DR().nat=v;dr()},cpos:v=>IN.cpos(v),cfoot:v=>{const d=DR();if(d.foot===v||UI.a.mode==='look'&&Car.footLock(C_()))return;d.foot=v;const f=d.ft;if((f[v]-f[v==='L'?'R':'L'])<0)d.ft={L:f.R,R:f.L};dr()},cft:(k,n)=>{const d=DR();if(UI.a.mode==='career'||UI.a.mode==='look'||!FOOTN[k])return;d.ft={...d.ft,[k]:clamp(+n,1,5)};if(d.ft.L!==d.ft.R)d.foot=d.ft.L>d.ft.R?'L':'R';dr()},
  cel:i=>{const d=DR();i=+i;const j=d.cel.indexOf(i);if(j>=0)d.cel.splice(j,1);else{if(d.cel.length>2)d.cel.shift();d.cel.push(i)}dr()},
  ctr:k=>{const a=UI.a,d=DR(),n=a.mode==='career'?1:TRAIT_MAX,i=d.tr.indexOf(k);if(i>=0)d.tr.splice(i,1);else if(traitOk(k,d.pos)&&ageOk(k,d)&&(k!=='lead'||a.mode!=='career')){if(d.tr.length>=n)d.tr.shift();d.tr.push(k)}dr()},
  ctu:k=>{UI.a.tm=Car.useTrait(C_(),k);saveC();rr()},
@@ -119,8 +119,8 @@ const DO={...TDO,
  qplay:()=>{UI.last=UI.a;const[a,b]=UI.a.t.map(teamBy),u=UI.a.ucl&&Ucl.quickOk(a,b);startMatch({kind:'quick',side:0,venue:u?Venue.cup(a,World.landOf(a.id),randi(1,12),Math.random()):Venue.quick(a),...(u?{title:UCLN,ucl:{rn:'นัดพิเศษ',fin:false,sub:'แข่งนัดเดียว'}}:{}),opt:{teams:UI.a.t.map(i=>clone(teamBy(i))),human:0}})},
  pause:()=>{UI.m='game';pauseMenu()},resume:()=>{UI.m=UI.sub=null;closeModal();paused=false;Snd.level(.05);Inp.reset()},subout:id=>{UI.sub=id;pauseMenu()},
  subin:id=>{const m=G.m,o=m.pl.find(p=>p.ref.id===UI.sub),r=m.bench[m.human].find(p=>p.id===id);if(o&&r)m.sub(m.human,o,r);UI.sub=null;pauseMenu()},
- quitm:()=>{stopMatch();go('quick',UI.last)},fastend:()=>{closeModal();paused=false;G.fast=1;G.m.runOut();endMatch()},
- done:()=>{const q=G&&G.kind==='quick';stopMatch();closeModal();if(q)go('quick',UI.last);else playBye(()=>go('career'))},
+ quitm:()=>{stopMatch();go('quick',UI.last)},fastend:()=>{closeModal();paused=false;G.fast=1;G.m.auto=1;G.m.runOut();endMatch()},
+ done:()=>{const q=G&&G.kind==='quick',g=G&&G.kind==='mgr';stopMatch();closeModal();if(g)return go('mgr');if(q)go('quick',UI.last);else playBye(()=>go('career'))},
  // ทีม
  newteam:()=>{const t=newTeam('ทีมใหม่ของฉัน');t.badge=randi(0,5);teamsAll().push(t);saveMain();go('team',{id:t.id})},team:id=>go('team',{id}),
  form:f=>chg(()=>{teamE().form=f;autoXI(teamE())}),sty:k=>chg(()=>{if(STYLES[k])teamE().style=k}),
@@ -184,7 +184,7 @@ kpat:d=>chg(()=>{const k=teamE()[UI.st.kit||'kit'];k.pat=LOOKS.pat[cyc(LOOKS.pat
  unbye:()=>{const C=C_();if(!Car.unBye(C))return;UI.msg='ยกเลิกประกาศแล้ว เล่นต่อได้ตามปกติ';saveC();rr()},
  fin:()=>{const C=C_();if(C.stage!=='season'||C.bye!==C.season)return;Car.retire(C);UI.a={};saveC();render()},
  retire:()=>ask('แขวนสตั๊ดและดูบทสรุปอาชีพ? ย้อนกลับไม่ได้','แขวนสตั๊ด',()=>{Car.retire(C_());UI.a={};saveC();render()}),
- clook:()=>{const C=C_(),p=Car.me(C);openCreator(editP(p,{mode:'look',title:'แก้ไขนักเตะของคุณ',kit:Car.team(C).kit,back:{s:'career',a:{tab:'set'}},save:d=>{p.look=d.look;p.name=d.name;p.num=d.num;p.foot=d.foot;p.ft={...d.ft};p.cel=d.cel;saveC()}}))}
+ clook:()=>{const C=C_(),p=Car.me(C);openCreator(editP(p,{mode:'look',title:'แก้ไขนักเตะของคุณ',kit:Car.team(C).kit,back:{s:'career',a:{tab:'set'}},save:d=>{p.look=d.look;p.name=d.name;p.num=d.num;if(!Car.footLock(C)){p.foot=d.foot;p.ft={...d.ft}}p.cel=d.cel;saveC()}}))}
 };
 // ชื่อเก็บช่องเดียว คั่นชื่อกับนามสกุลด้วยช่องว่างแรก
 function setName(f,l){const d=DR(),n=splitName(d.name);f=f===null?n[0]:f.replace(/\s+/g,'');l=l===null?n[1]:l.replace(/^\s+/,'');d.name=f+(l||!f?' '+l:'');if(UI.a.keep)saveMain()}
@@ -235,9 +235,9 @@ function frame(now){
   if(UI.scr==='home'&&!G)demo();if(G&&G.kind==='demo'&&UI.scr!=='home')G=null;if(!G)return;
   Draw.resize(cv);const m=G.m,live=G.kind!=='demo';
   if(G.scene){const kind=G.scene.kind;if(!document.hidden)G.scene.tick(dt);if(G.scene.done)endScene();else drawCard();if(G)Draw.render(gx,G.m,dt);return}
-  if(!paused&&!(still&&!live&&m.t>4)){accu=Math.min(accu+dt,.1);const inp=live?Inp.poll():null;while(accu>=1/60){if(G.kind==='train')TrainUI.keys(inp);m.step(1/60,inp);if(live)Inp.clear();accu-=1/60;if(m.over||G.scene)break}
+  if(!paused&&!(still&&!live&&m.t>4)){accu=Math.min(accu+dt,.1);const mgr=G.kind==='mgr',inp=live&&!mgr?Inp.poll():null;while(accu>=1/60){if(G.kind==='train')TrainUI.keys(inp);for(let i=mgr?G.spd:1;i-->0&&!m.over&&!G.scene;)m.step(1/60,inp);if(live)Inp.clear();accu-=1/60;if(m.over||G.scene)break}
     if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent='';if(coT>0)coT-=dt;if(m.over){if(live){paused=true;endMatch()}else demo()}}
-  if(!G)return;Draw.render(gx,G.m,dt);if(live){hud();pad();if(G.kind!=='train')coachDraw()}}
+  if(!G)return;Draw.render(gx,G.m,dt);if(live){hud();if(G.kind==='mgr')MDay.bar();else pad();if(G.kind!=='train')coachDraw()}}
 for(const t of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(t,()=>{const live=G&&G.kind!=='demo';if(live&&!G.m.over&&(!Scr.el()||document.querySelector('#modal [data-do=fs]')))pauseMenu();else if(!live&&UI.scr==='home')render()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.kind!=='demo'&&!paused)pauseMenu()});
 Save.load();addEventListener('keydown',e=>{if(G&&G.scene&&['Space','Enter','Escape','NumpadEnter'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)skipScene()}},true);

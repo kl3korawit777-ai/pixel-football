@@ -9,6 +9,12 @@ const WXFX={clear:{roll:1,err:1,tire:1},rain:{roll:.8,err:1.05,tire:1},snow:{rol
 const AIR={header:.4,volley:.35,bicycle:.7}; // ระยะเวลาท่ากลางอากาศ
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const FKP=.62,FKE=.9; // ฟรีคิก: แรงที่พอดี และตัวคูณความคลาด
+// คำสั่งข้างสนามของผู้จัดการ ปรับทับสไตล์ของทีม: f รับสไตล์ คืนสไตล์ที่ใช้จริง
+const MENT={
+ atk:{n:'บุก',f:s=>({...s,up:s.up+4,dn:s.dn+3,rn:s.rn*1.2,st:s.st*1.08,mk:s.mk-.15})},
+ bal:null,
+ def:{n:'ตั้งรับ',f:s=>({...s,up:s.up-5,dn:s.dn-5,dw:s.dw*.93,rn:s.rn*.75,mk:s.mk+.12})},
+ press:{n:'เพรสสูง',f:s=>({...s,dn:s.dn+3,pr:s.pr*1.3,cp:s.cp+3,mk:s.mk-.08})}};
 class Match{
   // o: {teams:[A,B], human:0|1|-1, lock:playerId, mins, offside, diff:()=>n, startMin, score, on:(type,data)=>{}}
   constructor(o){
@@ -17,7 +23,7 @@ class Match{
     this.dir=this.half===1?[1,-1]:[-1,1];this.t=0;this.log=[];this.poss=[1,1];this.over=false;this.subs=[0,0];this.stat=[{sh:0,on:0,co:0,fo:0},{sh:0,on:0,co:0,fo:0}];
     const [A,B]=o.teams;this.teams=[A,B];this.kits=[A.kit,colorDist(A.kit.c1,B.kit.c1)<130?B.away:B.kit];
     this.style=[A,B].map(styleOf);this.base=this.style.slice();this.revI=this.clock>=60?1:0;this.turnT=-99;this.useStyle();
-    this.wx=WXFX[o.wx]||WXFX.clear;this.pl=[];this.all=[];this.bench=[[],[]];
+    this.boss2=o.boss??-1;this.ment=['bal','bal'];this.wx=WXFX[o.wx]||WXFX.clear;this.pl=[];this.all=[];this.bench=[[],[]];
     this.teams.forEach((T,t)=>{FORMS[T.form].forEach((s,i)=>{const p=this.mk(byId(T,T.xi[i]),t,s,i);this.pl.push(p)});this.bench[t]=T.players.filter(p=>!T.xi.includes(p.id)&&!p.inj).slice(0,9)});
     this.b={x:52.5,y:34,z:0,vx:0,vy:0,vz:0,owner:null,last:null,lastT:0,kid:0,to:null,shot:null,off:null,spin:0,curl:null};
     this.pred=[];this.predT=0;this.ctrl=null;this.swT=0;this.callT=0;this.charge=0;this.aim=null;this.side=.5;this.airT=0;this.airAt=0;this.inp=null;this.sec=null;this.shake=0;
@@ -33,7 +39,7 @@ class Match{
   tr(p,k,v,no=0){return p.tt.includes(k)?v:no}
   mk(ref,t,s,i){const st=ref.st,p={ref,ft:feetOf(ref),tt:traitsOf(ref),t,slot:s,i,gk:s[0]==='GK',st,x:52,y:34,vx:0,vy:0,fx:1,fy:0,sta:1,cd:0,tk:0,act:'',actT:0,think:rand(.3),tx:52,ty:34,spr:0,yel:0,red:false,roll:-1,hold:0,run:0,seed:rand(9),anim:0,burst:0,bcd:0,ck:-1,out:false,got:-1,inj:0,hurt:null,fall:0,s:{g:0,a:0,sh:0,on:0,pa:0,pc:0,tk:0,sv:0,in:this.clock,out:null,rate:6},img:{}};this.all.push(p);return p}
   // สไตล์ของแต่ละทีม และตัวคูณเวลาคิด/ความคลาดเมื่อโค้ชได้ใช้สไตล์ที่ถนัด
-  useStyle(){this.sty=this.style.map((k,t)=>{const s=STYLES[k]||STYLES.bal;return this.sg&&t!==this.mine?surgeSty(s,this.sg):s});this.cb=this.teams.map((T,t)=>1-coachFit(T,this.style[t])*.02)}
+  useStyle(){this.sty=this.style.map((k,t)=>{const s=STYLES[k]||STYLES.bal;const q=this.ment&&MENT[this.ment[t]];return q?q.f(s):this.sg&&t!==this.mine?surgeSty(s,this.sg):s});this.cb=this.teams.map((T,t)=>1-coachFit(T,this.style[t])*.02)}
   setStyle(t,k){if(!STYLES[k]||this.style[t]===k)return false;this.style[t]=k;this.useStyle();return true}
   ai(p){const a=this.human<0||p.t===this.human?TEAMAI:DIFF[this.diff()];if(!this.sg||p.t===this.mine)return a;if(this.sgA!==a||this.sgK!==this.sg){this.sgA=a;this.sgK=this.sg;this.sgO=surgeAI(a,this.sg)}return this.sgO}
   // กันสกอร์เฟ้อ: ทีมผู้เล่นยิงครบ 3 ลูก คู่แข่งเข้มขึ้นทีละขั้น คนที่ยิงครบ 3 ลูกถูกตามประกบ
@@ -209,14 +215,17 @@ class Match{
   // ระยะที่คู่แข่งอยู่ห่างจากแนวส่งน้อยที่สุด
   lane(p,g){const d=dist(p,g)||1,ux=(g.x-p.x)/d,uy=(g.y-p.y)/d;let s=9;for(const q of this.pl)if(q.t!==p.t){const x=q.x-p.x,y=q.y-p.y,l=x*ux+y*uy;if(l>.8&&l<d-1)s=Math.min(s,Math.abs(x*uy-y*ux)-l*.06)}return s}
   // help = คนที่ผู้เล่นบังคับ: คลาดน้อยลง แรงถูกดึงเข้าหาค่าพอดี และเล็งไปจุดนัดพบ
-  assist(best,pow){if(pow===null)return null;const x=best-pow,k=.45;return Math.abs(x)>=k?pow:pow+x*.85*(1-(x/k)**2)}
+  // ปล่อยในแถบพอดี (±PASS_BAND) ได้แรงที่พอดีเป๊ะ นอกแถบยังถูกดึงเข้าหามากน้อยตามระยะ
+  assist(best,pow){if(pow===null)return null;const x=best-pow,y=(Math.abs(x)-PASS_BAND)/.6;return y<=0?best:y>=1?pow:pow+x*(1-y*y)}
+  // เวลาที่บอลเรียดผ่านก่อนคู่แข่งคนที่ใกล้แนวที่สุด (วินาที) ติดลบ = โดนตัด
+  slack(p,g,v){const d=dist(p,g)||1,ux=(g.x-p.x)/d,uy=(g.y-p.y)/d;let s=9;for(const q of this.pl)if(q.t!==p.t){const x=q.x+q.vx*.2-p.x,y=q.y+q.vy*.2-p.y,l=clamp(x*ux+y*uy,0,d);if(l<1.2)continue;s=Math.min(s,Math.max(0,Math.hypot(x-l*ux,y-l*uy)-1)/this.maxV(q,true)+.12-l/(v*.88))}return s}
   // ความคลาดของคนที่ผู้เล่นบังคับ: น้อยกว่า AI แต่ค่าส่งยังเห็นผลชัด (60 ราว 2.6 องศา, 85 ราว 0.6)
   passHelp(p,m,loft,pow){
     const D0=dist(p,m)||1,V=d=>Math.min(26,7.4+d*.67);let d=D0,x=m.x,y=m.y,t=0;
-    for(let i=0;i<4;i++){if(loft)t=.95+d*.03;else{const v=V(d);t=0;for(let s=0,w=v;s<d&&t<3;t+=.05){s+=w*.05;w-=(w*.6+.5)*.05*this.wx.roll}}
-      x=clamp(m.x+m.vx*t*.8,1.5,PW-1.5);y=clamp(m.y+m.vy*t*.8,1.5,PH-1.5);d=Math.hypot(x-p.x,y-p.y)||1}
-    const r={m,loft:!!loft,a:Math.atan2(y-p.y,x-p.x),sd:Math.max(.03,(1-p.st.pas/100)*.8)*(loft?.17:.14)*this.sk(p,'pas',[1,.8,.6])*this.far(p,loft,D0),help:.4};
-    if(loft){r.best=clamp((d-8)/42,0,1);r.D=pow===null?d:8+this.assist(r.best,pow)*42;const T=.95+r.D*.03;r.v=r.D/T;r.vz=4.9*T}
+    for(let i=0;i<4;i++){if(loft)t=PASS_T(d);else{const v=V(d);t=0;for(let s=0,w=v;s<d&&t<3;t+=.05){s+=w*.05;w-=(w*.6+.5)*.05*this.wx.roll}}
+      const k=loft?.5:.8;x=clamp(m.x+m.vx*t*k,1.5,PW-1.5);y=clamp(m.y+m.vy*t*k,1.5,PH-1.5);d=Math.hypot(x-p.x,y-p.y)||1}
+    const r={m,loft:!!loft,a:Math.atan2(y-p.y,x-p.x),sd:Math.max(.03,(1-p.st.pas/100)*.8)*(loft?.12:.13)*this.sk(p,'pas',[1,.8,.6])*this.far(p,loft,D0),help:.4};
+    if(loft){r.best=clamp((d-8)/42,0,1);r.D=pow===null?d:8+this.assist(r.best,pow)*42;const T=PASS_T(r.D);r.v=r.D/T;r.vz=4.9*T}
     else{r.best=clamp((V(d)-6)/20,0,1);const q=this.assist(r.best,pow);r.v=pow===null?V(d):6+q*20;r.D=pow===null?d:Math.max(3,(r.v-7.4)/.67);r.vz=0}
     return r}
   // เท้าชั่งทอง: บอลยาว ลูกโยน และลูกทะลุคลาดน้อยลง
@@ -228,12 +237,20 @@ class Match{
     else{const auto=Math.min(26,6.5+d*.64);r.v=pow===null?auto:6+pow*20;r.D=pow===null?d:Math.max(3,(r.v-6.5)/.64);r.vz=0;r.best=clamp((auto-6)/20,0,1)}
     return r}
   thruPlan(p,m,pow=null,help=1){
-    const d=this.dir[p.t],at=a=>({x:clamp(m.x+d*a,4,PW-4),y:clamp(m.y+(34-m.y)*.12,2,PH-2)});let g=at(clamp(6+m.st.pac*.07,6,13)),up=false;
-    if(help<1){let bs=-99;for(let a=2;a<=14;a+=2){const c=at(a),tm=dist(m,c)/this.maxV(m,true);let to=9;for(const q of this.pl)if(q.t!==p.t)to=Math.min(to,dist(q,c)/this.maxV(q,true));const v=Math.min(to-tm,.8)+a*.035;if(v>bs){bs=v;g=c}}up=dist(p,g)>11&&this.lane(p,g)<1.1} // ตัวช่วย: วางบอลในช่องที่เพื่อนไปถึงก่อนคู่แข่ง
-    const D=dist(p,g),auto=Math.min(26,5+D*.62),q=help<1?this.assist(clamp((auto-6)/20,0,1),pow):pow,v=pow===null?auto:6+q*20;
+    const d=this.dir[p.t],at=a=>({x:clamp(m.x+d*a,4,PW-4),y:clamp(m.y+(34-m.y)*.12,2,PH-2)});if(help<1)return this.thruHelp(p,m,pow,help,at);const g=at(clamp(6+m.st.pac*.07,6,13)),up=false;
+    const D=dist(p,g),auto=Math.min(26,5+D*.62),v=pow===null?auto:6+pow*20;
     const bend=D>26||up?null:this.bendPass(p,g,D,v);
-    return{m,thru:true,bend,loft:D>26||up,a:Math.atan2(g.y-p.y,g.x-p.x),v,vz:D>26||up?4:0,D:pow===null?D:Math.max(3,(v-5)/.62),best:clamp((auto-6)/20,0,1),sd:(help<1?Math.max(.03,(1-p.st.pas/100)*.8):1.12-p.st.pas/100)*.14*this.sk(p,'pas',[1,.8,.6])*this.far(p,1),help}}
-  doPass(p,r){const a=r.a+(r.sd?this.err(p,r.sd)*FOOT_E[p.ft[this.footFor(p,r.a)]]*(1-.06*this.led(p.t)):0)+(r.bend?r.bend.a:0),v=r.v*(r.loft&&!r.thru?1+this.err(p,.1)*(r.help||1)*this.far(p,1):1);p.s.pa++;if(r.thru)r.m.run=2;this.kick(p,Math.cos(a)*v,Math.sin(a)*v,r.vz,'pass',r.m);this.b.help=!!r.help&&r.help<1;if(r.bend){const q=a-r.bend.a,c=r.bend.c;this.b.curl={x:-Math.sin(q)*c,y:Math.cos(q)*c,t:r.bend.t,kid:this.b.kid};this.on('trait',{p,k:'triv'})}}
+    return{m,thru:true,bend,loft:D>26||up,a:Math.atan2(g.y-p.y,g.x-p.x),v,vz:D>26||up?4:0,D:pow===null?D:Math.max(3,(v-5)/.62),best:clamp((auto-6)/20,0,1),sd:(1.12-p.st.pas/100)*.14*this.sk(p,'pas',[1,.8,.6])*this.far(p,1),help}}
+  // ลูกทะลุของคนที่ผู้เล่นบังคับ: ลองทั้งเรียดและยกข้าม เลือกจุดที่เพื่อนไปถึงก่อนคู่แข่งและทางไม่ถูกตัด
+  thruHelp(p,m,pow,help,at){
+    let b=null;for(let a=1;a<=15;a+=2){const c=at(a),D=dist(p,c),tm=dist(m,c)/this.maxV(m,true);let to=9;for(const q of this.pl)if(q.t!==p.t)to=Math.min(to,(dist(q,c)-(q.gk?4:.8))/this.maxV(q,true));
+      const lead=Math.min(to-tm-.15,.9)+a*.022,G=Math.min(25,6+D*.62),s=this.slack(p,c,G),v=lead+Math.min(0,s-.35)*3;if(!b||v>b.s)b={s:v,c,D,up:false,v:G};
+      if(D>10){const T=PASS_T(D),w=Math.min(lead,(to-T)*1.2+.4)-Math.max(0,tm+.3-T)*2-.4;if(w>b.s)b={s:w,c,D,up:true,v:D/T}}}
+    const g=b.c,D=b.D,up=b.up,best=clamp(up?(D-8)/42:(b.v-6)/20,0,1),q=this.assist(best,pow);let v=b.v,vz=0,L=D;
+    if(up){if(pow!==null)L=8+q*42;const T=PASS_T(L);v=L/T;vz=4.9*T}else if(pow!==null&&q!==best){v=6+q*20;L=Math.max(3,(v-6)/.62)}
+    return{m,thru:true,bend:up?null:this.bendPass(p,g,D,v),loft:up,a:Math.atan2(g.y-p.y,g.x-p.x),v,vz,D:L,best,sd:Math.max(.03,(1-p.st.pas/100)*.7)*(up?.12:.1)*this.sk(p,'pas',[1,.8,.6])*this.far(p,1),help}}
+  doPass(p,r){const a=r.a+(r.sd?this.err(p,r.sd)*FOOT_E[p.ft[this.footFor(p,r.a)]]*(1-.06*this.led(p.t)):0)+(r.bend?r.bend.a:0),v=r.v*(r.loft&&!r.thru?1+this.err(p,.1)*(r.help||1)*this.far(p,1):1);p.s.pa++;if(r.thru)r.m.run=2;this.kick(p,Math.cos(a)*v,Math.sin(a)*v,r.vz,'pass',r.m);this.b.help=!!r.help&&r.help<1;this.b.free=this.b.help&&r.loft?this.t+r.vz/4.9+.35:0; // ลูกโด่ง: เพื่อนได้จังหวะพักบอลก่อนถ้าไปถึงจุดตก
+   if(r.bend){const q=a-r.bend.a,c=r.bend.c;this.b.curl={x:-Math.sin(q)*c,y:Math.cos(q)*c,t:r.bend.t,kid:this.b.kid};this.on('trait',{p,k:'triv'})}}
   // ---------- ลูกโค้ง ----------
   // ทิศที่บอลโค้งไปเมื่อเตะด้วยเท้าด้านใน (+1 = ทางขวาของคนเตะ) ด้านนอกกลับกัน
   inFoot(p,f=p.ref.foot){return f==='L'?1:-1}
@@ -323,7 +340,7 @@ class Match{
         if(win){this.aerial(c,{inp:this.inp,u:this.airU,q:.7+.5*q});return}}}
     let best=null,bd=9;
     for(const p of this.pl){if(p.gk&&b.shot&&b.shot.t!==p.t&&sp>9)continue; // ลูกยิงต้องผ่านการสุ่มเซฟด้านบนเท่านั้น
-      if(p===wait||p.cd>0||p.act==='bicycle'||p.act==='slide'||p.act==='down'||p.act==='dive')continue;const d=Math.hypot(p.x-b.x,p.y-b.y);if(b.help&&b.vz>0&&b.z>.5&&b.from&&b.from.t!==p.t)continue;const hands=p.gk&&this.inBox(p.t,p);const wl=this.tr(p,'wall',1),ct=this.tr(p,'cut',1)&&b.kind==='pass'&&!b.shot,R=hands?1.5:1.05+((wl||ct)&&b.lastT!==p.t&&sp>8?.3:0),Z=hands?2.6:2.35;if(d>R||b.z>Z||(p.roll===b.kid&&sp>3))continue;const e=d-p.st.phy*.004-(wl&&b.z>1?.35:0)-(b.z>1?this.tr(p,'head',.45):0)-rand(.3)-(b.help&&p===b.to?.9:0);if(e<bd){bd=e;best=p}}
+      if(p===wait||p.cd>0||p.act==='bicycle'||p.act==='slide'||p.act==='down'||p.act==='dive')continue;const d=Math.hypot(p.x-b.x,p.y-b.y);if(b.help&&b.from&&b.from.t!==p.t&&(b.z>(b.vz>0?.5:1.2)||this.t<b.free&&b.to&&dist(b.to,b)<3.2))continue;const hands=p.gk&&this.inBox(p.t,p);const wl=this.tr(p,'wall',1),ct=this.tr(p,'cut',1)&&b.kind==='pass'&&!b.shot,R=hands?1.5:(b.help&&p===b.to?1.7:1.05)+((wl||ct)&&b.lastT!==p.t&&sp>8?.3:0),Z=hands?2.6:2.35;if(d>R||b.z>Z||(p.roll===b.kid&&sp>3))continue;const e=d-p.st.phy*.004-(wl&&b.z>1?.35:0)-(b.z>1?this.tr(p,'head',.45):0)-rand(.3)-(b.help&&p===b.to?b.z>.3?1.3:.9:0);if(e<bd){bd=e;best=p}}
     if(!best)return;const p=best,hands=p.gk&&this.inBox(p.t,p)&&!(b.lastT===p.t&&b.from&&b.kind==='pass');p.roll=b.kid;
     const mate=b.from&&b.from.t===p.t;
     if(b.shot&&b.shot.t===p.t&&p!==b.shot.p)return;
@@ -332,13 +349,14 @@ class Match{
     if(b.z>1.15&&!hands){ // บอลระดับหัว
       if(b.off&&b.off.includes(p))return this.gain(p);
       if(!me&&Math.hypot(this.goalX(p.t)-p.x,34-p.y)<15){this.aerial(p);return}
+      if(b.help&&p===b.to&&b.z<2.2)return this.gain(p); // รับลูกโด่งที่ผู้เล่นส่งมา พักบอลลงเท้าได้เลย
       this.touchFrom(p);
       if(!me&&this.atk(p.t,p.x)<25){const d=this.dir[p.t];this.kick(p,d*rand(8,13),rand(-6,6),rand(2,5),'clear');return}
       b.vx=p.vx*.6+this.dir[p.t]*2;b.vy=p.vy*.6;b.vz=-1;b.z=1.1;b.last=p;b.lastT=p.t;b.kid++;b.to=p;return}
     if(!hands&&sp>11&&!(mate&&p===b.to)){ // บอลแรง อาจแค่สะกิดโดน
       const c=mate?.75:(.2+p.st.def*.005)*(b.shot?.75:b.help?.6:1)*(this.ai(p).spd)+this.tr(p,'wall',.15)+(b.shot?0:this.tr(p,'cut',.15));if(Math.random()>c)return;
       if(b.shot||(!mate&&Math.random()<.4)){const k=rand(.2,.45);b.vx=b.vx*k*(Math.random()<.6?-1:1);b.vy=b.vy*k+rand(-5,5);b.vz=rand(0,3);b.last=p;b.lastT=p.t;b.kid++;b.to=null;b.shot=null;b.off=null;b.from=null;this.predT=0;this.rate(p,.06);return}}
-    if(mate&&Math.random()>.9+p.st.dri*.001&&sp>9){b.vx*=.35;b.vy=b.vy*.35+rand(-2,2);b.kid++;p.cd=.25;b.last=p;return}
+    if(mate&&!(b.help&&p===b.to)&&Math.random()>.9+p.st.dri*.001&&sp>9){b.vx*=.35;b.vy=b.vy*.35+rand(-2,2);b.kid++;p.cd=.25;b.last=p;return}
     this.gain(p,hands&&!mate);
   }
   tackle(p,slide){
@@ -401,7 +419,7 @@ class Match{
     this.surge();this.on('goal',{t,p,own,a,bend:!own&&sh&&sh.t===t?sh.bend:null});this.restart('kick',1-t,52.5,34,FEST);this.phase='dead';
   }
   sub(t,outP,ref){const i=this.pl.indexOf(outP);if(i<0||this.subs[t]>=5)return false;outP.s.out=this.clock;const n=this.mk(ref,t,outP.slot,outP.i);n.x=outP.x;n.y=outP.y;n.gk=outP.gk;this.pl[i]=n;if(this.b.owner===outP)this.b.owner=n;if(this.taker===outP)this.taker=n;if(this.ctrl===outP)this.ctrl=n;if(this.b.to===outP)this.b.to=null;this.subs[t]++;this.bench[t]=this.bench[t].filter(p=>p!==ref);this.log.push({m:Math.floor(this.clock),t,k:'sub',n:ref.name,a:outP.ref.name});this.predT=0;this.captains();return true}
-  autoSub(){if(this.phase!=='dead'||this.clock<58)return;for(const t of[0,1]){if(t===this.human&&!this.lock)continue;if(this.subs[t]>=Math.min(3,Math.floor((this.clock-50)/9)))continue;
+  autoSub(){if(this.phase!=='dead'||this.clock<58)return;for(const t of[0,1]){if(t===this.human&&!this.lock||t===this.boss2&&!this.auto)continue;if(this.subs[t]>=Math.min(3,Math.floor((this.clock-50)/9)))continue;
     const out=this.pl.filter(p=>p.t===t&&!p.gk&&p.ref.id!==this.lock&&p.s.in===(this.o.startMin||0)).sort((a,c)=>c.inj-a.inj||a.sta-c.sta)[0];if(!out)continue;
     const r=this.bench[t].filter(p=>p.pos!=='GK'&&p.id!==this.lock).sort((a,c)=>ovrAt(c,out.slot[0])-ovrAt(a,out.slot[0]))[0];if(r&&this.sub(t,out,r))this.on('sub',{t,n:r.name,o:out.ref.name})}}
 }

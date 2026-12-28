@@ -235,3 +235,20 @@ tr.eu td:first-child{box-shadow:inset 5px 0 0 #1d4fd6}.euk{display:inline-block;
 .ucard{display:flex;align-items:center;gap:16px;background:#0f2a8c;color:#fff;border:3px solid var(--ink);box-shadow:inset 0 0 0 3px #4f8cff;padding:14px 22px;max-width:min(560px,100%)}.ucard h2{margin:0;color:#ffd23c;font-size:clamp(22px,calc(var(--w)*0.045),38px);line-height:1.1}
 .ufs{display:flex;gap:10px;justify-content:center}.ufs>div{background:#0f2a8c;color:#fff;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #4f8cff;padding:6px 10px;display:grid;justify-items:center;line-height:1.2;text-align:center;width:min(170px,30vw);min-width:0}.ufs img{width:64px;height:64px;image-rendering:pixelated}.ufs b{overflow-wrap:anywhere;font-size:14px}.ufs span{font-size:13px;color:#ffd23c}
 .short .ucl{padding:8px 12px;gap:4px}.short .ucl .ulg{width:36px;height:43px}.short .ucard{padding:8px 16px}.short .ucard .ulg{width:60px;height:72px}.short .ufs img{width:48px;height:48px}
+
+/* ค่าตัว */
+.rt{text-align:right;flex:none;line-height:1.2;font-size:14px}.rt small{display:block;font-weight:500;color:var(--mute);font-size:12px}.val .dif{padding:0 5px;font-size:14px}.vbar{display:grid;gap:6px}.vbar div{display:grid;grid-template-columns:78px minmax(0,1fr) 110px;gap:8px;align-items:center;font-size:14px}.vbar i{height:16px;background:var(--line);border:2px solid var(--ink)}.vbar i b{display:block;height:100%;background:#3aa655}.vbar span:last-child{text-align:right;font-weight:700}
+/* ผู้จัดการทีม */
+.posb{display:flex;flex-wrap:wrap;gap:6px}.posb button{box-shadow:none;padding:2px 9px;min-width:46px}.posb button[aria-pressed=true]{background:var(--sun)}
+.mbs{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:6px 10px;align-items:center;font-size:15px}.mb{height:14px;background:var(--line);border:2px solid var(--ink);display:block}.mb b{display:block;height:100%}
+.mface{width:44px;height:44px;background:var(--sky);flex:none}.pl.new{background:#fff;border-left:5px solid var(--red)}.pl .ovr{flex:none}.pitch em.bad{color:#ffb3a8}
+.tacb{display:grid;gap:6px}.nbid{display:flex;gap:6px;align-items:center}.nbid output{flex:1;text-align:center;font:700 24px/1.2 'Chakra Petch',monospace;background:#fff;border:3px solid var(--ink);padding:6px 4px}.nbid button{padding:4px 8px}
+.led td:first-child{text-align:left}.led td:last-child,.led th:last-child{text-align:right}.box h2 small{display:block;font-size:15px;font-weight:500;line-height:1.5}
+#tl{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto;max-width:calc(100% - 20px)}#tl[hidden],.scene #tl{display:none}#tl div{display:flex;border:3px solid var(--ink);background:var(--ink);gap:3px}#tl button{border:0;box-shadow:none;padding:4px 12px;font-size:15px;white-space:nowrap}#tl button[aria-pressed=true]{background:var(--sun)}#tl button:active{transform:none}
+.tline #pad,.tline #help{display:none!important}.tab #tl button{font-size:20px;min-height:60px;padding:6px 18px}
+.short .posb button{min-height:36px;padding:1px 7px;min-width:40px;font-size:14px}.short .tacb{gap:4px}.short .nbid output{font-size:20px;padding:3px}
+.mkv .kv{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr)}.mkv .kv b{font-size:22px;white-space:nowrap}
+.short .menu{grid-template-columns:repeat(5,1fr)}.short .menu .go{grid-column:span 3}.short .menu .go+button{grid-column:span 2}.short .menu button:last-child{grid-column:auto}
+button[data-do^="mg:as:"][aria-pressed=true]{background:var(--sun)}
+.short .posb{flex-wrap:nowrap;gap:3px}.short .posb button{flex:1;padding:0 2px;min-width:0;font-size:13px}.short .posb button:first-child{flex:1.4}
+.slim .posb,.narrow .posb{flex-wrap:wrap}.slim .posb button,.narrow .posb button{flex:0 0 auto;padding:1px 7px}

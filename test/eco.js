@@ -1,8 +1,10 @@
 // เศรษฐกิจในอาชีพ: กติกาเงิน เซฟเก่า และจำลองทั้งอาชีพ
-const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Car,Ucl,Eco,Cal,World,LANDS,LEAGUES,CUR,USE,GEAR,ASSETS,BIZ,LED,TOP,SELL,WEEKS,EVENTS,money,cash,wageOf,baseTeams,ovr,teamOvr,genPlayer,clone,EVENTS');
+const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Car,Ucl,Eco,Cal,World,LANDS,LEAGUES,CUR,USE,GEAR,ASSETS,BIZ,LED,TOP,SELL,WEEKS,EVENTS,money,cash,wageOf,baseTeams,ovr,teamOvr,genPlayer,clone,EVENTS,valueOf,seeded');
 const {Car,Eco}=X,mk=(o=62,land='TH',pos='ST')=>{const me=X.genPlayer(pos,o);me.num=9;me.age=17;const T=X.baseTeams();return Car.create(T,(land==='TH'?T[13]:X.World.base(land)[13]).id,me,null,land)};
 const rich=(...a)=>{const C=mk(...a);C.m.money=1e9;return C};
 if(!process.argv[2]){
+// ค่าตัว: OVR สูงขึ้น อายุน้อย และสัญญายาว ทำให้แพงขึ้น ค่าคงที่ทุกครั้งที่ดู
+{const v=(o,age,land='TH',y=3)=>{const p=X.genPlayer('ST',o,X.seeded(7),'v1');p.age=age;p.pot=90;return X.valueOf(p,land,y)};A(v(85,24)>v(75,24)&&v(75,24)>v(65,24));A(v(80,22)>v(80,31)&&v(80,31)>v(80,35));A(v(80,24,'TH',4)>v(80,24,'TH',1));A(v(80,24,'EN')>v(80,24,'TH'));A.equal(v(80,24),v(80,24));for(const l of X.LANDS)for(const a of[15,20,30,40])A(v(70,a,l)>0&&Number.isFinite(v(70,a,l)));const C=mk();A(Car.val(C)>0&&C.v0>0)}
 // สกุลเงินครบทุกลีก และแสดงผลไม่พัง
 for(const k of X.LANDS){A(X.CUR[k],k);for(const n of[0,99,11500,1.2e6,3e9,-500])A(!/NaN|undefined/.test(X.money(n,k)))}
 A.equal(X.money(44000,'EN'),'£1,000');A.equal(X.money(-900,'SA'),'-SAR 100');A.equal(X.money(2.5e6,'TH'),'฿2.5 ล้าน');

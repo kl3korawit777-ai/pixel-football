@@ -10,7 +10,7 @@ vm.runInContext(files.map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')
 const X=ctx.X,{UI,S,DO,IN,SCR,Car}=X,ui=doc.getElementById('ui'),mod=doc.getElementById('modal');let views=0;const seen=new Set();
 const SceneHTML=(s,G)=>vm.runInContext('(s,G)=>SceneUI.html(s,G)',ctx)(s,G)+' '.repeat(40);
 function check(h,w){views++;A(h.length>40,w+' ว่าง');A(!/undefined|NaN|\[object|@@/.test(h.replace(/data:[^"]*/g,'')),w+': '+(h.match(/.{60}(undefined|NaN|\[object|@@).{30}/)||[])[0]);
-  for(const m of h.matchAll(/data-do="([^"]*)"/g)){const f=m[1].split(':')[0];A(typeof DO[f]==='function',w+' ไม่มีคำสั่ง '+f);seen.add(f)}
+  for(const m of h.matchAll(/data-do="([^"]*)"/g)){const f=m[1].split(':')[0];A(typeof DO[f]==='function',w+' ไม่มีคำสั่ง '+f);if(f==='mg')A(vm.runInContext('typeof MDO.'+m[1].split(':')[1],ctx)==='function',w+' ไม่มีคำสั่ง '+m[1]);seen.add(f)}
   for(const m of h.matchAll(/data-in="([^"]*)"/g))A(typeof IN[m[1]]==='function',w+' ไม่มีช่อง '+m[1]);
   A((h.match(/aria-pressed="true"[^>]*>/g)||[1]).length>0)}
 const dos=(h,p)=>[...new Set([...h.matchAll(new RegExp(`data-do="(${p}:[^"]*)"`,'g'))].map(m=>m[1]))],run=d=>{const[f,...a]=d.split(':');DO[f](...a)};
@@ -18,7 +18,9 @@ const dos=(h,p)=>[...new Set([...h.matchAll(new RegExp(`data-do="(${p}:[^"]*)"`,
 function walk(w){X.render();const secs=dos(ui.innerHTML,'sec');A(secs.length||w.includes('ว่าง'),w+' ไม่มีหมวด');
   for(const s of secs.length?secs:[null]){if(s)run(s);check(ui.innerHTML,w+' '+s);A(/<section class="pane"/.test(ui.innerHTML),w);const keys=[...new Set(dos(ui.innerHTML,'sub').map(d=>d.split(':')[1]))];for(const k of keys)for(const d of dos(ui.innerHTML,'sub:'+k)){run(d);check(ui.innerHTML,w+' '+s+' '+d)}}}
 const both=w=>{for(const v of[false,true]){X.cfg().side=v;walk(w+(v?' เปิดแผง':' พับแผง'))}};
-check(SCR.home(),'home');
+// node test/ui.js [base|mgr] แยกรันพร้อมกันได้ ไม่ใส่คือทั้งหมด
+const part=process.argv[2]||'';check(SCR.home(),'home');
+if(part!=='mgr'){
 X.go('settings');walk('ตั้งค่า');DO.quick();walk('แข่งด่วน');X.go('teams');walk('ทีม');X.go('roster');walk('นักเตะ ว่าง');X.go('train');walk('ฝึก ไม่มีนักเตะ');X.go('slots');walk('ช่องว่างหมด');
 // นักเตะ และเซฟเก่าที่ไม่มีรูปร่าง/ท่าดีใจ
 const d=X.newDraft();d.name='ทดสอบ หนึ่ง';S.main.custom.push({...X.clone(d),id:X.uid()});const old={...X.clone(d),id:X.uid(),name:'เก่า'};for(const k of['nat','h','w','cel'])delete old[k];S.main.custom.push(old);
@@ -74,6 +76,40 @@ Car.retire(C);X.go('career');both('บทสรุป');UI.slot=1;X.go('slots');
 DO.quick();DO.qland();check(ui.innerHTML,'แข่งด่วน ประเทศ');A.equal(dos(ui.innerHTML,'qland').length,11);DO.qland('own');check(ui.innerHTML,'ทีมฉัน');DO.qland('IT');run(dos(ui.innerHTML,'qpick')[0]);A.equal(UI.a.tab,'op');DO.qland('FR');run(dos(ui.innerHTML,'qpick')[1]);A.deepEqual([...UI.a.t].map(i=>i.slice(0,2)),['it','fr']);walk('แข่งด่วน ข้ามประเทศ');DO.qplay();const g=X.getG();A(g);g.scene=null;UI.m='game';X.pauseMenu();
 for(const s of dos(mod.innerHTML,'msec')){run(s);check(mod.innerHTML,'หยุดเกม '+s)}DO.msec('subs');run(dos(mod.innerHTML,'subout')[4]);check(mod.innerHTML,'คนเข้า');const left=g.m.subs[0];run(dos(mod.innerHTML,'subin')[0]);A(g.m.subs[0]===left+1,'เปลี่ยนตัว');DO.msec('style');run(dos(mod.innerHTML,'mst')[2]);check(mod.innerHTML,'สไตล์');
 {const p=g.m.pl.find(p=>p.t===0&&!p.gk);g.m.o.hurt=true;for(let i=0;i<999&&!p.inj;i++)g.m.hurt(p,'foul',9);A(p.inj);DO.pause();DO.msec('subs');A(/injt/.test(mod.innerHTML),'ป้ายเจ็บในหน้าเปลี่ยนตัว')}g.fast=1;DO.resume();g.m.runOut();X.endMatch();for(const s of dos(mod.innerHTML,'msec')){run(s);check(mod.innerHTML,'สรุปผล '+s)}DO.msec('ev');A(/บาดเจ็บ/.test(mod.innerHTML),'บาดเจ็บในเหตุการณ์');DO.done();A.equal(UI.scr,'quick');
+}
+// ---------- ผู้จัดการทีม ----------
+if(part!=='base'){const V=x=>vm.runInContext(x,ctx),Mgr=V('Mgr'),mg=(...a)=>DO.mg(...a),yes=()=>{A(/data-do="yes"/.test(mod.innerHTML),'ไม่มีปุ่มยืนยัน');DO.yes()},c=w=>check(ui.innerHTML,w);
+ DO.newteam(); X.go('mslots');walk('ช่องผู้จัดการ ว่าง');mg('new','1');walk('สร้างผู้จัดการ');DO.sec('TH');run(dos(ui.innerHTML,'mg:club')[0]);A.equal(UI.a.tab,'me','ต้องใส่ชื่อก่อน');DO.close();IN.mname('ทดสอบ ผู้จัดการ');mg('face');mg('nsty','tiki');
+ DO.sec('own');run(dos(ui.innerHTML,'mg:club')[0]);c('เลือกลีกให้ทีมฉัน');mg('nland','DE');A(/งบซื้อตัว/.test(mod.innerHTML));yes();A.equal(S.m1.land,'DE');both('ผู้จัดการ ทีมที่สร้างเอง');
+ UI.ms=2;mg('new','2');IN.mname('ทดสอบ');DO.sec('EN');run(dos(ui.innerHTML,'mg:club')[0]);yes();let C=S.m2;A(C.mgr&&UI.scr==='mgr');both('ผู้จัดการ');
+ // นักเตะ: ทุกเรื่องย่อย คุย ตั้งขาย กัปตัน ต่อสัญญา
+ DO.sec('squad');const t=()=>Mgr.team(C),p0=t().players[3];mg('sel',p0.id);for(const k of['deal','talk','tr','st']){DO.sub('mpl',k);c('นักเตะ '+k)}for(const k of['praise'])mg('talk',p0.id,k);DO.sub('mpl','talk');A(/คุยไปแล้ว/.test(ui.innerHTML));mg('cap',p0.id);A.equal(C.cap,p0.id);mg('list',p0.id);A.equal(C.sq[p0.id].ls,1);mg('list',p0.id);
+ C.sq[p0.id].rel=90;C.sq[p0.id].u=C.season;DO.sub('mpl','deal');mg('renew',p0.id);A(C.neg&&C.neg.k==='renew');c('ต่อสัญญา');for(let i=0;i<9&&C.neg.st==='wage';i++){mg('wv','10');mg('or','0');mg('deal');c('ต่อสัญญา ยื่น')}A.equal(C.neg.st,'done');mg('negx');A(C.sq[p0.id].u>C.season);
+ // แทคติก: สลับใครก็ได้ แผน สไตล์ บันทึก
+ mg('sel','');DO.sec('tac');DO.sub('mtac','xi');for(const f of Object.keys(V('FORMS'))){mg('form',f);c('แผน '+f);A.equal(new Set(t().xi).size,11)}const a=t().xi[10],b=t().players.find(p=>!t().xi.includes(p.id)).id,g=t().xi[0];mg('swap',a);c('เลือกแล้ว');A(/class="dif/.test(ui.innerHTML));mg('swap',b);A.equal(t().xi[10],b);mg('swap',b);mg('swap',g);A.equal(t().xi[0],b);A.equal(t().xi[10],g);c('ผู้รักษาประตูเป็นกองหน้า');
+ mg('psave','0');const keep=t().xi.join();mg('auto');A.notEqual(t().xi.join(),keep);mg('pload','0');A.equal(t().xi.join(),keep);mg('auto');for(const k of['sty','plan','xi']){DO.sub('mtac',k);c('แทคติก '+k)}mg('sty','atk');A.equal(t().style,'atk');
+ // ซ้อม
+ DO.sec('train');mg('sel',a);mg('tr',a,'pas','2');A.deepEqual([...C.sq[a].t],['pas',2]);const np=dos(ui.innerHTML,'mg:tr').find(d=>/:p_/.test(d));if(np){run(np);A(/^p:/.test(C.sq[a].t[0]));c('ฝึกตำแหน่ง')}mg('sel','');mg('tall','r');A(t().players.every(p=>C.sq[p.id].t[0]==='rest'));mg('tall','1');A(t().players.every(p=>C.sq[p.id].t[0]!=='rest'));mg('as','tr');c('ผู้ช่วยซ้อม');
+ // ซื้อในลีก
+ DO.sec('market');DO.sub('mmk','lg');for(const k of['GK','all']){DO.sub('mpos',k);c('ตลาด '+k)}C.fin.tb=C.fin.bank=1e12;C.fin.wb=1e12;X.render();const n0=t().players.length,buy=dos(ui.innerHTML,'mg:buy')[0];mg(...dos(ui.innerHTML,'mg:look')[0].split(':').slice(1));c('ดูก่อนซื้อ');run(buy);A(C.neg);c('ยื่นราคา');for(let i=0;i<9&&C.neg.st==='fee';i++){for(let j=0;j<8&&C.neg.bid<C.neg.ask;j++)mg('bv','10');mg('bid');c('ต่อรอง')}A.equal(C.neg.st,'wage');for(let i=0;i<9&&C.neg.st==='wage';i++){for(let j=0;j<9&&C.neg.off.w<C.neg.want.w;j++)mg('wv','10');mg('or','0');mg('oy',String(C.neg.want.y));mg('deal');c('ค่าเหนื่อย')}A.equal(C.neg.st,'done');mg('negx');A.equal(t().players.length,n0+1);
+ // ขาย ยกเลิกสัญญา
+ const sid=t().players.find(p=>!t().xi.includes(p.id)&&p.pos!=='GK').id;C.off=[{id:sid,tid:C.teams.find(x=>x.id!==C.club).id,land:C.land,tn:'ทีมซื้อ',fee:5e6}];DO.sub('mmk','off');c('ข้อเสนอซื้อ');mg('sell',sid);yes();A(!V('byId')(t(),sid));DO.sub('mmk','free');c('ไม่มีสังกัด');
+ // แมวมองทุกภูมิภาค
+ DO.sec('scout');mg('hire',C.pool[0].id);mg('hire',C.pool[0].id);c('แมวมอง');for(const r of['eu','as','am','home']){mg('sf','reg',r);mg('sf','age','4');mg('sf','max','2');DO.sub('mspos',r==='as'?'ST':'all');c('แมวมอง '+r);const s=C.sc[0];mg('send',s.id);A(s.job&&s.job.reg===r);s.job.left=1;Mgr.report(C,s);A(C.rp.length,r)}mg('reps');c('รายงาน');A(dos(ui.innerHTML,'mg:look').length);run(dos(ui.innerHTML,'mg:look')[0]);DO.close();
+ // อะคาเดมี
+ DO.sec('acad');const k=C.ac.kids[0];mg('sel',k.id);c('เด็ก');k.age=16;mg('up',k.id);A(C.ac.kids.includes(k),'อายุไม่ถึง');k.age=17;while(t().players.length>25)Mgr.drop(C,t().players.find(p=>!t().xi.includes(p.id)&&p.pos!=='GK').id);mg('up',k.id);A(C.sq[k.id]);const lv=C.ac.lv;C.fin.tb=C.fin.bank=1e12;mg('acup');yes();A.equal(C.ac.lv,Math.min(5,lv+1));
+ for(const k of['buy','wage','time'])mg('ask',k);DO.sec('board');c('บอร์ด');DO.sec('money');c('การเงิน');C.bd.warn=2;const h=t().xi[4];C.sq[h].inj=C.day+30;C.sq[h].injN='เจ็บ';DO.sec('home');DO.sub('mhome','next');c('มีคนเจ็บ');A(/ลงไม่ได้/.test(ui.innerHTML)&&/เหลือเวลา 2/.test(ui.innerHTML));C.bd.warn=0;
+ // วันแข่งข้างสนาม
+ const xi0=t().xi.join();mg('play');A(/ลงไม่ได้/.test(mod.innerHTML));yes();let G=X.getG();A.equal(G.kind,'mgr');A.equal(G.m.human,-1);A(!G.m.pl.some(p=>p.ref.id===h));X.endScene();const tl=doc.getElementById('tl');V('MDay').bar(1);check(tl.innerHTML,'แถบคำสั่ง');for(const x of['press','atk','def','bal'])mg('ment',x);mg('spd');A.equal(G.spd,2);mg('spd');mg('spd');A.equal(G.spd,1);
+ mg('bench');for(const s of dos(mod.innerHTML,'msec')){run(s);check(mod.innerHTML,'ข้างสนาม '+s)}DO.msec('subs');const L=G.m.pl.filter(p=>p.t===G.side),o1=L[2].slot;mg('onf',L[2].ref.id);mg('onf',L[7].ref.id);A.equal(L[7].slot,o1);mg('onf',L[8].ref.id);mg('onf',G.m.bench[G.side][1].id);A.equal(G.m.subs[G.side],1);DO.msec('style');run(dos(mod.innerHTML,'mst')[2]);check(mod.innerHTML,'เปลี่ยนสไตล์');V('MDay').talk();check(mod.innerHTML,'พักครึ่ง');mg('ht','calm');check(mod.innerHTML,'พูดแล้ว');
+ DO.fastend();check(mod.innerHTML,'ผล');A.equal(C.week,2);A.equal(t().xi.join(),xi0,'แผนต้องไม่เปลี่ยนหลังแข่ง');DO.done();A.equal(UI.scr,'mgr');both('หลังนัดแรก');
+ // ถูกปลดแล้วรับงานใหม่
+ C=S.m1;UI.ms=1;X.go('mgr');DO.sec('set');mg('quit');yes();A.equal(C.stage,'jobs');both('ตกงาน');A(dos(ui.innerHTML,'mg:job').length>=2||(DO.sec('job'),dos(ui.innerHTML,'mg:job').length>=2));DO.sec('job');run(dos(ui.innerHTML,'mg:job')[0]);yes();A.equal(C.stage,'week');both('งานใหม่');
+ // จำลองจนจบสองฤดูกาล รวมถ้วยยุโรป
+ UI.ms=3;S.m3=Mgr.create(X.teamsAll(),'es0','ES',{name:'ถ้วย',look:C.mg.look,style:'pos'});C=S.m3;C.as.tac=1;X.go('mgr');let s=0,u=0,g2=0;while(s<2&&g2++<120){if(C.stage==='season'){both('ผู้จัดการ จบฤดูกาล');s++;if(C.sum.must){mg('job','0');yes()}else mg('next');continue}if(C.stage==='jobs'){mg('job','0');yes();continue}
+  if(C.stage==='ucl'&&!u++){DO.sec('home');c('ก่อนถ้วย');DO.sec('ucl');walk('ผู้จัดการ ถ้วย');mg('play');if(!X.getG())yes();G=X.getG();A.equal(G.scene.kind,'ucl');check(SceneHTML(G.scene,G),'ฉากถ้วย');X.endScene();DO.fastend();check(mod.innerHTML,'ผลถ้วย');DO.done();continue}mg('sim');if(X.getG()&&X.getG().scene)X.endScene();check(mod.innerHTML,'ผลจำลอง');DO.close()}A(u>1&&s===2,'ถ้วย '+u+' ฤดูกาล '+s);both('ผู้จัดการ หลังสองฤดูกาล');X.go('mslots');walk('ช่องผู้จัดการ');
+ // เซฟ: เก็บแล้วอ่านกลับ และนำเข้าไฟล์รุ่นเก่าไม่ลบช่องผู้จัดการ
+ V('Save').save('m2');const j=JSON.stringify(S.m2);V('Save').put('m2',JSON.parse(j));A.equal(JSON.stringify(S.m2),j);mg('del','3');yes();A.equal(S.m3,null)}
 // ไม่มีคำสั่งเก่าค้าง
 const src=files.map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n');
 for(const m of src.matchAll(/btn\([^;]{0,160}?,'([a-z]+)(?::|')/g))if(/^[a-z]{2,8}$/.test(m[1]))seen.add(m[1]);
