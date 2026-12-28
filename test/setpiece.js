@@ -1,0 +1,12 @@
+// ลูกตั้งเตะตามสไตล์: ยืนต่างกัน อยู่ในสนาม กำแพงถูกระยะ คนไม่ครบก็ไม่พัง และฟรีคิกข้ามกำแพงเมื่อแรงพอดี
+const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js'],'Match,baseTeams,clone,STYLES,SETP,FKP'),T=X.baseTeams(),K=Object.keys(X.STYLES);A.deepEqual(Object.keys(X.SETP).sort(),K.slice().sort());
+const set=(a,d,type,x,y,cut=0)=>{const m=new X.Match({teams:X.clone([{...T[4],style:a},{...T[5],style:d}]),human:-1,mins:60,hurt:false});for(let i=0;i<900&&m.phase!=='play';i++)m.step(1/60,null);for(let i=0;i<cut;i++)for(const t of[0,1])m.leave(m.pl.filter(p=>p.t===t&&!p.gk)[i]);const g=m.goalX(0);m.restart(type,0,g?x:105-x,y,.05);let q=0;while(m.phase!=='set'&&q++<300)m.step(1/60,null);A.equal(m.phase,'set');A(m.spots);for(const[p,s]of m.spots)A(s.every(Number.isFinite),type);for(const p of m.pl){A(p.x>=-3&&p.x<=108&&p.y>=-3&&p.y<=71);if(p!==m.taker&&!p.gk)A(m.spots.has(p)||type==='throw','ทุกคนมีที่ยืน')}return m};
+const dist=(p,x,y)=>Math.hypot(p.x-x,p.y-y);
+for(const type of['corner','fk','throw'])for(const y of type==='fk'?[24,34,46]:[.4,67.6]){const sa=new Set(),sd=new Set(),x=type==='corner'?104.6:type==='fk'?84:80;
+  for(const k of K){const f=(m,t)=>m.pl.filter(p=>p.t===t&&(type!=='throw'||m.spots.has(p))).map(p=>(type==='throw'?'':p.i+':')+Math.round(m.spots.get(p)?.[0]??0)+','+Math.round(m.spots.get(p)?.[1]??0)).sort().join();const m=set(k,'bal',type,x,y);sa.add(f(m,0));sd.add(f(set('bal',k,type,x,y),1));for(const c of[1,3])set(k,k,type,x,y,c);
+    if(type==='fk'){const m=set('bal',k,'fk',x,y),r=m.r,W=m.pl.filter(p=>p.t===1&&!p.gk&&Math.abs(dist({x:m.spots.get(p)[0],y:m.spots.get(p)[1]},r.x,r.y)-9.2)<.6);A(W.length>=X.SETP[k].df.wall,k+' กำแพง '+W.length)}
+    if(type==='corner'){const g=m.goalX(0),up=set('bal',k,'corner',x,y),fw=up.pl.filter(p=>p.t===1&&!p.gk&&Math.abs(up.spots.get(p)[0]-up.goalX(0))>40).length;A.equal(fw,X.SETP[k].df.up,k)}}
+  A.equal(sa.size,type==='throw'?3:6,type+' บุก');if(type==='corner')A.equal(sd.size,6,type+' รับ');if(type==='fk')A(sd.size>=5,'fk รับ '+sd.size)}
+// วิถีฟรีคิก
+{const at=pow=>{let w=0,n=0;for(let i=0;i<40;i++){const m=set('bal','bal','fk',83+i%5,28+i%3*6),p=m.taker;m.phase='play';m.fkp=p;m.b.last=p;m.shoot(p,pow,i%2?.7:-.7);for(let q=0;q<30&&m.b.shot;q++)m.step(1/60,null);n++;if(!m.b.shot)w++}return w/n},a=at(X.FKP),b=at(.35);console.log('ชนกำแพง แรงพอดี',a,'แรงน้อย',b);A(a<.15);A(b>.6)}
+console.log('PASS setpiece');

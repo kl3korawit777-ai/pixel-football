@@ -104,7 +104,7 @@ const Draw={
   // เส้นเล็งบนพื้น (ส่ง ทะลุ ยิง) พร้อมกรวยความคลาด
   aimLine(g,X,Y,m,a){
     const b=m.b,x0=X(b.x),y0=Y(b.y),col=this.powCol(a);
-    if(a.shot){this.dots(g,x0,y0-Math.round(b.z*ZS),X(a.x),Y(a.y)-Math.round(a.z*ZS),m.t,col,a.bend?a.bend.s*a.bend.bow*YS:0);return}
+    if(a.shot){this.dots(g,x0,y0-Math.round(b.z*ZS),X(a.x),Y(a.y)-Math.round(a.z*ZS),m.t,col,(a.bend?a.bend.s*a.bend.bow*YS:0)+(a.arc||0)*ZS);return}
     // ความยาวเส้น = ระยะตามแรง ไล่ให้ลื่นตอนเปลี่ยนจากแรงอัตโนมัติเป็นแรงที่กดค้าง
     const q0=m.aim||m,D=q0.vD=q0.vD===undefined||m.charge>0?a.D:q0.vD+(a.D-q0.vD)*.4,E=r=>[X(b.x+Math.cos(a.a+r)*D),Y(b.y+Math.sin(a.a+r)*D)],[x1,y1]=E(0);
     if(a.sd){const s=a.sd*a.wide;g.fillStyle='rgba(255,255,255,.55)';for(const r of[-s,s]){const[ex,ey]=E(r);for(let q=.45;q<=1;q+=.05)g.fillRect(Math.round(x0+(ex-x0)*q),Math.round(y0+(ey-y0)*q),1,1)}}

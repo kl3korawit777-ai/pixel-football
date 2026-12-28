@@ -43,18 +43,18 @@ const Car={
     const C={v:1,land,world:land==='TH'?{}:{TH:{s:0,k:1,teams:clone(teams.filter(t=>t.div))}},want:null,teams:ts.filter(t=>t.div),club:clubId,season:1,week:1,acts:2,stage:'week',scorers:{},hist:[],trophies:[],caps:{ap:0,g:0},news:[],offers:[],
       m:{lv:1,lx:0,pt:0,money:20000,fame:5,energy:90,morale:70,trust:42,xp:{},injTo:0,ban:0,items:{},wage:0,until:3,st:pid?2:1,bonus:6},fol:[],base:{ap:0,g:0,a:0},stat:null,tot:{ap:0,g:0,a:0,tk:0,sv:0}};
     let p;if(pid){p=byId(club,pid);Object.assign(p,bodyOf(p));p.pot=Math.min(98,Math.max(ovr(p)+3,ovr(p)+(27-p.age)*2));C.m.fame=clamp((ovr(p)-55)*1.6,5,80);C.m.trust=60;C.m.money=wageOf(ovr(p))*LEAGUES[land].w*8}
-    else{p=clone(player);p.id='me';p.age=clamp(Math.round(+p.age)||17,16,35);p.pot=Car.potOf(p.age,ovr(p));p.tr=fixTraits(p.tr||[],p.pos,1);Car.join(C,club,p)}
-    p.ft=pid?{...feetOf(p)}:footSet(p.foot,3,1);C.meId=p.id;Car.initTraits(C);Eco.begin(C);C.m.wage=Math.round(wageOf(ovr(p),C.m.fame)*LEAGUES[land].w/100)*100;C.day=Cal.from(1,1);Car.newSeason(C);Car.say(C,'เซ็นสัญญากับ '+club.name+' ถึง'+Cal.end(C.m.until));return C},
+    else{p=clone(player);p.id='me';p.bd=bornOf(p);p.age=clamp(Math.round(+p.age)||17,16,35);p.pot=Car.potOf(p.age,ovr(p));p.tr=fixTraits((p.tr||[]).filter(k=>k!=='lead'),p.pos,1);Car.join(C,club,p)}
+    p.ft=pid?{...feetOf(p)}:footSet(p.foot,3,1);C.meId=p.id;Car.initTraits(C);Eco.begin(C);C.m.wage=Math.round(wageOf(ovr(p),C.m.fame)*LEAGUES[land].w/100)*100;C.day=Cal.from(1,1);C.bn=Car.nextBorn(C);Car.newSeason(C);Car.say(C,'เซ็นสัญญากับ '+club.name+' ถึง'+Cal.end(C.m.until));return C},
   // ---------- ทักษะประจำตัว ----------
   // C.tu = ปลดแล้ว, p.tr = ใช้อยู่ (ไม่เกิน 2), C.tf = ยังเลือกทักษะแรกฟรีได้
   initTraits(C){const p=Car.me(C);if(!p)return;p.tr=traitsOf(p).slice();C.tu=p.tr.slice();C.tf=C.tu.length?0:1},
-  traitVal:(C,k)=>(C.tot&&C.tot[TRAITS[k].u[0]])||0,
+  traitVal:(C,k)=>k==='lead'?+Car.me(C).age||0:(C.tot&&C.tot[TRAITS[k].u[0]])||0,
   traitDone:(C,k)=>Car.traitVal(C,k)>=TRAITS[k].u[1]&&(k!=='lead'||C.m.trust>=70),
   // ปลดทักษะที่ถึงเงื่อนไข ใส่ให้เลยถ้ายังมีช่องว่าง
-  checkTraits(C){const p=Car.me(C),o=[];for(const k of TRAIT_K)if(traitOk(k,p.pos)&&!C.tu.includes(k)&&Car.traitDone(C,k)){C.tu.push(k);const on=p.tr.length<TRAIT_MAX;if(on)p.tr.push(k);const x='ปลดล็อกทักษะประจำตัว '+TRAITS[k].n+(on?'':' เลือกใช้ได้ที่หมวดทักษะประจำตัว');Car.fresh.push(x);Car.say(C,x);News.queue(C,'skill',p.name+' ได้ทักษะ '+TRAITS[k].n,'ผลงานสะสมในอาชีพ '+TRAITS[k].u[1]+' '+TRAITS[k].u[2]+'ทำให้กลายเป็นจุดเด่นประจำตัว','face');o.push(k)}return o},
+  checkTraits(C){const p=Car.me(C),o=[];for(const k of TRAIT_K)if(traitOk(k,p.pos)&&!C.tu.includes(k)&&Car.traitDone(C,k)){C.tu.push(k);const on=p.tr.length<TRAIT_MAX;if(on)p.tr.push(k);const x='ปลดล็อกทักษะประจำตัว '+TRAITS[k].n+(on?'':' เลือกใช้ได้ที่หมวดทักษะประจำตัว');Car.fresh.push(x);Car.say(C,x);News.queue(C,'skill',p.name+' ได้ทักษะ '+TRAITS[k].n,k==='lead'?'โค้ชเชื่อใจและประสบการณ์วัย '+p.age+' ปีทำให้กลายเป็นเสียงหลักของทีม':'ผลงานสะสมในอาชีพ '+TRAITS[k].u[1]+' '+TRAITS[k].u[2]+'ทำให้กลายเป็นจุดเด่นประจำตัว','face');o.push(k)}return o},
   // แตะเพื่อใช้หรือถอด หรือเลือกทักษะแรก คืนข้อความเมื่อทำไม่ได้
   useTrait(C,k){const p=Car.me(C);if(!traitOk(k,p.pos))return'';
-    if(!C.tu.includes(k)){if(!C.tf)return'';C.tf=0;C.tu.push(k);if(p.tr.length<TRAIT_MAX)p.tr.push(k);Car.say(C,'เลือกทักษะประจำตัว '+TRAITS[k].n);return''}
+    if(!C.tu.includes(k)){if(!C.tf)return'';if(k==='lead')return'ความเป็นผู้นำต้องอายุ 25 ขึ้นไป และโค้ชเชื่อใจถึง 70';C.tf=0;C.tu.push(k);if(p.tr.length<TRAIT_MAX)p.tr.push(k);Car.say(C,'เลือกทักษะประจำตัว '+TRAITS[k].n);return''}
     const i=p.tr.indexOf(k);if(i>=0){p.tr.splice(i,1);return''}if(p.tr.length>=TRAIT_MAX)return'ใช้พร้อมกันได้ '+TRAIT_MAX+' อย่าง ถอดออกสักอย่างก่อน';p.tr.push(k);return''},
   // เพดานพัฒนาตามอายุที่เริ่ม
   potOf(a,o){if(a>=30)return Math.min(98,o+randi(1,3));const top=a<=18?97:a<=21?97-(a-18)*.67:a<=25?95-(a-21)*1.25:90-(a-25)*3;return clamp(Math.round(top-rand(0,7)),Math.min(98,o+2),98)},
@@ -85,7 +85,16 @@ const Car={
   reach(C,land){const L=LEAGUES[land].lv;return[Math.ceil(L[3]-6-C.m.fame/25),L[0]+8]},
   // ---------- วันที่ ----------
   // เดินเวลาไปถึงวัน d และออกหนังสือพิมพ์ของทุกวันที่ผ่าน เวลาไม่เดินถอยหลัง
-  goDay(C,d){C.day=Math.max(C.day,d);News.sync(C)},
+  goDay(C,d){C.day=Math.max(C.day,d);Car.birthday(C);News.sync(C)},
+  // ---------- วันเกิด ----------
+  // C.bn = วันเกิดครั้งถัดไป, C.bd = {a อายุที่เพิ่งครบ, seen} สิทธิ์ปรับรูปร่างที่ยังไม่ใช้
+  nextBorn(C){const[d,m]=bornOf(Car.me(C));let y=Cal.at(C.day).y,n=Cal.of(y,m,d);if(n<=C.day)n=Cal.of(y+1,m,d);return n},
+  birthday(C){
+    if(C.stage==='retired'||C.bn===undefined)return;const p=Car.me(C);
+    while(C.day>=C.bn){const[d,m]=bornOf(p);p.age++;C.bd={a:p.age,seen:0};C.bn=Cal.of(Cal.at(C.bn).y+1,m,d);Car.fx(C,{morale:5});Car.say(C,'ครบรอบวันเกิดอายุ '+p.age+' ปี');News.queue(C,'fan','สุขสันต์วันเกิด '+p.name+' อายุครบ '+p.age+' ปี','เพื่อนร่วมทีมและแฟนบอล '+Car.team(C).name+' ร่วมอวยพร','face')}},
+  // ช่วงที่ปรับได้: ส่วนสูงเพิ่มได้ 3 ซม. ถึงวันเกิดอายุ 20, น้ำหนักขึ้นลงได้ 5 กก.
+  growth(C){const b=bodyOf(Car.me(C));return{h:[b.h,Math.min(205,b.h+(C.bd&&C.bd.a<=20?3:0))],w:[Math.max(50,b.w-5),Math.min(110,b.w+5)]}},
+  grow(C,h,w){if(!C.bd)return false;const p=Car.me(C),L=Car.growth(C),d={...p,...bodyOf(p),h:clamp(Math.round(+h)||L.h[0],...L.h),w:clamp(Math.round(+w)||bodyOf(p).w,...L.w)};p.st=shapeTo(p,d);p.h=d.h;p.w=d.w;C.bd=null;return true},
   // ใช้กิจกรรมหนึ่งครั้ง วันที่ขยับไปในช่วงก่อนนัดถัดไป
   spend(C){const left=Cal.match(C.season,C.week)-C.day;C.acts--;Car.goDay(C,C.day+Math.round(left/(C.acts+2)))},
   hurt:C=>C.m.injTo>C.day,
@@ -97,6 +106,7 @@ const Car={
     if(!C||!C.m)return C;Car.upDays(C);
     // เซฟก่อนมีทักษะประจำตัว: ประตู แอสซิสต์ และนัดนับให้ทั้งหมด แย่งบอลและเซฟนับจากฤดูกาลนี้เพราะก่อนหน้านั้นไม่ได้บันทึก
     if(!Array.isArray(C.tu)&&Car.team(C)&&Car.me(C)){const t=C.tot=C.tot||{ap:0,g:0,a:0},s=C.stat||{};t.tk=t.tk||s.tk||0;t.sv=t.sv||s.sv||0;Car.initTraits(C);if(C.stage!=='retired'){Car.checkTraits(C);Car.takeFresh()}}
+    {const p=C.stage!=='retired'&&Car.team(C)&&Car.me(C);if(p){if(C.bn===undefined){p.bd=bornOf(p);C.bn=Car.nextBorn(C)}if(+p.age<TRAITS.lead.u[1]&&Array.isArray(p.tr)&&Array.isArray(C.tu)&&C.tu.includes('lead')){p.tr=p.tr.filter(k=>k!=='lead');C.tu=C.tu.filter(k=>k!=='lead');if(!C.tu.length)C.tf=1}}}
     const me=Car.team(C)&&Car.me(C);if(me&&!okFoot(me.ft))me.ft=me.id==='me'?footSet(me.foot,3,1):{...feetOf(me)};return Eco.fix(Car.fixLv(C))},
   upDays(C){
     if(C.day!==undefined)return C;const s=C.season,w=Math.min(C.week,WEEKS),m=C.m,end=C.stage==='season',a=Cal.from(s,w);
@@ -104,7 +114,7 @@ const Car={
     let n=+m.inj||0;if(n>0){if(m.injN==='ติดโทษแบน'){m.ban=1;m.injN=''}else{const left=end?0:WEEKS-w+1;if(n<=left)m.injTo=Cal.match(s,w+n-1)+1;else m.injTo=n-left>6?Cal.match(s+1,Math.min(WEEKS,n-left-6))+1:Cal.match(s,WEEKS)+1}}delete m.inj;
     C.res=[];News.upgrade(C);return C},
   newSeason(C){
-    C.week=1;C.acts=2;C.stage='week';C.day=Math.max(C.day||0,Cal.from(C.season,1));C.res=[];C.stat={ap:0,g:0,a:0,rs:0,rn:0,mvp:0,cs:0,sv:0,tk:0,pc:0,on:0,ag:0,gd:0};Eco.newSeason(C);Car.draw(C);C.teams.forEach(t=>fixXI(t));News.week(C)},
+    C.week=1;C.acts=2;C.stage='week';C.day=Math.max(C.day||0,Cal.from(C.season,1));Car.birthday(C);C.res=[];C.stat={ap:0,g:0,a:0,rs:0,rn:0,mvp:0,cs:0,sv:0,tk:0,pc:0,on:0,ag:0,gd:0};Eco.newSeason(C);Car.draw(C);C.teams.forEach(t=>fixXI(t));News.week(C)},
   // จับคู่ทั้งฤดูกาลและล้างตาราง
   draw(C){
     C.scorers={};C.tbl={};C.fix={};
@@ -209,7 +219,7 @@ const Car={
     Car.say(C,(n.home?'เหย้า ':'เยือน ')+n.opp.name+' '+r.gf+'-'+r.ga+(r.me?' คะแนนฟอร์ม '+r.me.rate.toFixed(1):' ไม่ได้ลงสนาม'));
     if(C.mis&&typeof r.mis==='boolean'){const M=Mission.row(C.mis.k);r.misText=r.mis?'ภารกิจจากโค้ชสำเร็จ ความเชื่อใจ +4 และ XP '+STATS.find(s=>s[0]===M[4])[1]:'ภารกิจจากโค้ชไม่สำเร็จ ความเชื่อใจ -1';Car.fx(C,{trust:r.mis?4:-1});if(r.mis){Car.xp(C,M[4],4);Car.lvXp(C,8)}}C.mis=null;
     Car.gain(C,r);Car.checkTraits(C);Eco.match(C,r);m.energy=clamp(m.energy+Eco.gear(C,'rest','physio'),0,100);m.morale=clamp(m.morale+(Eco.hasHome(C)?1:-1.5),0,100);if(ban0>0&&!r.red)m.ban=0;
-    const w=C.week;C.acts=2;C.day++;
+    const w=C.week;C.acts=2;C.day++;Car.birthday(C);
     if(w>=WEEKS){if(C.bye===C.season)C.farew={o:n.opp.name,oid:n.opp.id,h:n.home?1:0,f:r.gf,a:r.ga,me:r.me?{g:r.me.g,a:r.me.a,r:+r.me.rate.toFixed(1),m:r.me.mins}:null};C.stage='season';C.nq=[];C.sum=Car.endSeason(C);return}
     C.week++;Car.checkCap(C);News.week(C,{r,opp:n.opp.id,home:n.home});
     if(NATW.includes(w)&&!m.ban&&m.injTo<=Cal.nat(C.season,C.week)&&ovr(Car.me(C))>=Math.max(70,Car.nation(C)[2]-10)&&m.fame>=22){const o=pick(NATS.filter(n=>n!==Car.nation(C)));C.nat=[o[1],Car.natLv(C,o[2])];C.stage='nat';Car.say(C,'ติดทีมชาติ พบกับ '+C.nat[0])}
@@ -262,7 +272,7 @@ const Car={
   quitP(p){const a=p.age-(p.pos==='GK'?34:32);return p.age>39?1:a<1?0:clamp(a*.13-(ovr(p)-70)*.01,.03,.9)},
   // คนที่เลิกเล่น: เพื่อนร่วมทีมทั้งหมดและดาวดังของลีก 6 คน
   goneTop(C,L){const m=L.filter(x=>x.tid===C.club),s=L.filter(x=>x.tid!==C.club).sort((a,b)=>b.o-a.o).slice(0,6);return m.concat(s).map(({n,pos,age,o,t,tid})=>({n,pos,age,o,t,tid,m:tid===C.club?1:0}))},
-  ageTeams(teams,land,meId,gone){for(const t of teams){t.players=t.players.map(p=>{p.age++;if(p.id===meId){if(p.age>31){const n=p.age-31,old=p.age>36;for(const k of['pac','phy','dri','sho','def','gk'].concat(old?'pas':[]))p.st[k]=clamp(p.st[k]-Math.round(rand(.5,k==='pac'?2.2+n*.5:1.6+n*.35)*(old?1.5:1)),10,99);p.pot=Math.min(p.pot,ovr(p)+1)}return p}
+  ageTeams(teams,land,meId,gone){for(const t of teams){t.players=t.players.map(p=>{if(p.id===meId){if(p.age>31){const n=p.age-31,old=p.age>36;for(const k of['pac','phy','dri','sho','def','gk'].concat(old?'pas':[]))p.st[k]=clamp(p.st[k]-Math.round(rand(.5,k==='pac'?2.2+n*.5:1.6+n*.35)*(old?1.5:1)),10,99);p.pot=Math.min(p.pot,ovr(p)+1)}return p}p.age++;
       if(Math.random()<Car.quitP(p)){if(gone)gone.push({n:p.name,pos:p.pos,age:p.age,o:ovr(p),t:t.name,tid:t.id});const q=World.dress(genPlayer(p.pos,clamp(ovr(p)+randi(-3,6),48,90)),land);q.age=randi(17,20);q.num=p.num;return q}
       const d=p.age<=23?randi(0,3):p.age<=29?randi(-1,1):randi(-3,0);STATS.forEach(([k],i)=>{if(WEIGHT[p.pos][i])p.st[k]=clamp(p.st[k]+d,20,96)});return p});fixXI(t);autoXI(t)}},
   mustSign:C=>C.bye!==C.season&&C.sum&&C.sum.end&&C.m.until<=C.season,

@@ -15,7 +15,7 @@ const mk=(pos,o,age=20)=>Car.create(X.baseTeams(),'t14',{...X.genPlayer(pos,o),a
  const w=mk('ST',55),v=w.teams.map(X.teamOvr);Car.chase(w,w.teams);A.deepEqual(w.teams.map(X.teamOvr),v,'ผู้เล่นยังไม่นำ ลีกไม่ขยับ')}
 // ---------- 25 ฤดูกาล ----------
 {const C=mk('CM',70,17);C.stage='season';let gone=0,ages={};const cnt=t=>JSON.stringify(t.players.filter(p=>p.id!=='me').map(p=>p.pos).sort()),sz=C.teams.map(cnt);
- for(let y=0;y<25;y++){const L=[],b=Car.lgAvg(C);Car.ageAll(C,L);const m=Car.lgAvg(C);Car.chase(C,C.teams);A(Car.lgAvg(C)-m<=3.01);C.season++;gone+=L.length;for(const g of L){A(g.age>=33&&g.age<=40);ages[g.age]=(ages[g.age]||0)+1}
+ for(let y=0;y<25;y++){const L=[],b=Car.lgAvg(C);Car.me(C).age++;Car.ageAll(C,L);const m=Car.lgAvg(C);Car.chase(C,C.teams);A(Car.lgAvg(C)-m<=3.01);C.season++;gone+=L.length;for(const g of L){A(g.age>=33&&g.age<=40);ages[g.age]=(ages[g.age]||0)+1}
   C.teams.forEach((t,i)=>{A.equal(cnt(t),sz[i],'ตำแหน่งครบ');A.equal(new Set(t.xi).size,11);for(const p of t.players)A(p.id==='me'||p.age<=39,'อายุ '+p.age)})}
  console.log('เลิกเล่น 25 ฤดูกาล',gone,JSON.stringify(ages),'อายุเฉลี่ย',avg(C.teams.flatMap(t=>t.players.map(p=>p.age))).toFixed(1),'เรา',Car.me(C).age,'OVR',X.ovr(Car.me(C)));A(Car.me(C).age===42&&Object.keys(ages).length>4)}
 // ---------- ฤดูกาลอำลา ----------
