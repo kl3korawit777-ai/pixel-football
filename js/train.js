@@ -140,7 +140,7 @@ class Train extends Match{
   // ---------- ด่านยิง: เป้ามุมบน 5 มุมล่าง 3 เข้าที่อื่น 1 ----------
   s_sho(){
     const p=this.me,x=rand(82,91),y=rand(23,45);this.use(this.KB);this.put(p,x,y);this.face(p,PW,34);this.hold(p);this.keep(this.KB);
-    this.marks=[{k:'zone',x:88,y:34,w:16,h:32,on:false}];for(const s of[-1,1])this.marks.push({k:'target',x:PW,y:34+s*2.65,z:.75,r:.75,pts:3,on:true},{k:'target',x:PW,y:34+s*2.65,z:1.85,r:.6,pts:5,on:true})}
+    this.marks=[{k:'zone',x:88,y:34,w:16,h:32,on:false}];for(const s of[-1,1])this.marks.push({k:'target',x:PW,y:34+s*3.4,z:.75,r:.75,pts:3,on:true},{k:'target',x:PW,y:34+s*3.4,z:1.85,r:.6,pts:5,on:true})}
   t_sho(){const b=this.b,p=this.me;
     if(this.shT){if(this.shT>2.2||(b.owner&&b.owner!==p))this.end(0,'พลาด')}
     else if(b.owner===p&&p.x>96)this.end(0,'ต้องยิงก่อนพ้นเขต');else if(this.age>8||this.slow>1||(b.owner&&b.owner!==p)||(!b.owner&&this.age>1&&b.from===p&&this.t-(this.lk||0)>1.6))this.end(0,'หมดเวลา ลองใหม่')}
@@ -192,7 +192,7 @@ class Train extends Match{
     const p=this.me,E=this.B.slice(-3);this.use(...E);if(this.first1||p.x>5||Math.abs(p.y-34)>5)this.put(p,1.6,34);p.act='';p.fx=1;p.fy=0;
     E.forEach((e,i)=>{const x=rand(12,19),y=34+(i-1)*8+rand(-3,3);this.put(e,x,y,{k:'hold',x,y});this.face(e,0,34)});const e=this.sh=pick(E);this.hold(e);this.shAt=rand(.7,1.2);this.aimY=0;this.aimZ=rand(.2,2);this.marks=[{k:'mate',p:e,on:true}]}
   t_gk(){const e=this.sh,b=this.b,p=this.me;
-    if(!this.shT){if(b.owner!==e)return this.end(0,'ลองใหม่');if(this.age>this.shAt-.35&&!this.aimY)for(let i=0;i<30;i++){const y=this.aimY=rand(30.8,37.2);if(Math.abs(y+(e.y-y)*p.x/e.x-p.y)>1.6)break} // เล็งให้ห่างจากตัวผู้รักษาประตู
+    if(!this.shT){if(b.owner!==e)return this.end(0,'ลองใหม่');if(this.age>this.shAt-.35&&!this.aimY)for(let i=0;i<30;i++){const y=this.aimY=rand(30,38);if(Math.abs(y+(e.y-y)*p.x/e.x-p.y)>1.6)break} // เล็งให้ห่างจากตัวผู้รักษาประตู
       if(this.aimY)this.face(e,0,this.aimY);if(this.age>this.shAt){this.strike(e,this.aimY,this.aimZ,rand(20,26));this.shT=.001}return}
     if(this.shT>2.2||(b.owner&&b.owner.t))this.end(0,'พลาด')}
   e_gk(k,d){if(k==='save'&&d.p===this.me){const full=Math.abs(this.b.y-this.me.y)<1;this.end(full?3:1,full?'รับเต็มตัว!':'ปัดออกไป')}}
@@ -273,4 +273,4 @@ Train.DRILLS=[
  {k:'phy',name:'ลูกกลางอากาศ',desc:'บอลโยนเข้ามา กดยิงให้ตรงจังหวะ'},
  {k:'gk',name:'เซฟ',desc:'ขยับไปให้ตรงลูกยิง รับเต็มตัว 3 แต้ม ปัดออก 1 แต้ม'}];
 // แต้มที่ได้ 1/2/3 ดาว วัดจากบอทใน test/train.js (node test/train.js stars)
-Train.STARS={pac:[22,29,33],sho:[8,25,42],pas:[55,72,82],dri:[25,40,50],def:[5,20,36],phy:[4,10,16],gk:[20,32,36]};
+Train.STARS={pac:[22,29,33],sho:[12,31,48],pas:[55,72,82],dri:[25,40,50],def:[5,20,36],phy:[7,17,23],gk:[14,26,33]};

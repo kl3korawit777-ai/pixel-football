@@ -13,13 +13,22 @@ const View={
     const c=document.documentElement.classList,s=document.documentElement.style,t=(k,v)=>c.toggle(k,v);
     s.setProperty('--W',this.W+'px');s.setProperty('--w',this.w+'px');s.setProperty('--h',this.h+'px');
     t('rot',this.rot);t('short',this.h<=480);t('narrow',this.w<=760);t('slim',this.w<600);t('wide',this.w>=1000&&this.h>=500);t('port',this.h>this.w)},
+  // เปิดจากไอคอนบนหน้าโฮมของ iPhone: innerHeight ไม่นับแถบสถานะทั้งที่หน้าเกมวาดได้เต็มจอ จึงเหลือแถบดำ ใช้ขนาดจอจริงแทน
+  full(w,h,sw,sh,app){if(!app)return h;const a=Math.min(sw,sh),b=Math.max(sw,sh),[X,Y]=h>w?[a,b]:[b,a];return X===w&&Y>h&&Y-h<=110?Y:h},
+  real(){return this.full(innerWidth,innerHeight,screen.width,screen.height,navigator.standalone===true)},
   init(){
     const q=matchMedia('(pointer:coarse)'),up=()=>{
       const a=document.activeElement,txt=a&&a.matches('input[type=text],input[type=number]');
       if((this.typing||txt)&&q.matches&&innerWidth===this.W)return; // แป้นพิมพ์ขึ้น ไม่ใช่จอเปลี่ยนขนาด
-      this.set(innerWidth,innerHeight,q.matches);this.apply()};
-    up();addEventListener('resize',up);q.addEventListener&&q.addEventListener('change',up);addEventListener('focusout',()=>setTimeout(()=>{if(innerWidth!==this.W||(this.rot?this.w:this.h)!==innerHeight){up();dispatchEvent(new Event('resize'))}},350));
-    this.sliders();this.sheet()},
+      this.set(innerWidth,this.real(),q.matches);this.apply()};
+    up();addEventListener('resize',up);q.addEventListener&&q.addEventListener('change',up);addEventListener('focusout',()=>setTimeout(()=>{if(innerWidth!==this.W||(this.rot?this.w:this.h)!==this.real()){up();dispatchEvent(new Event('resize'))}},350));
+    this.sliders();this.sheet();this.noZoom()},
+  // ไม่ให้เบราว์เซอร์ซูมหน้าเกม (iPhone ไม่ทำตาม viewport จึงต้องดักเอง) เหลือ Ctrl+0 ไว้คืนขนาดปกติ
+  noZoom(){const o={passive:false},no=e=>{if(e.cancelable)e.preventDefault()};
+    for(const t of['gesturestart','gesturechange'])document.addEventListener(t,no,o);
+    document.addEventListener('touchmove',e=>{if(e.touches.length>1)no(e)},o);
+    addEventListener('wheel',e=>{if(e.ctrlKey)no(e)},o);
+    addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['Equal','Minus','NumpadAdd','NumpadSubtract'].includes(e.code))no(e)})},
   // แถบเลื่อนตอนหมุนจอ: อ่านนิ้วเอง เพราะเบราว์เซอร์คิดว่าเป็นการเลื่อนหน้า
   sliders(){let el=null,id=0;
     const mv=e=>{const r=this.rect(el),lo=+el.min,hi=+el.max,st=+el.step||1,k=Math.max(0,Math.min(1,(this.xy(e).x-r.left-12)/Math.max(1,r.width-24))),v=String(Math.round((lo+k*(hi-lo))/st)*st);if(el.value!==v){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};

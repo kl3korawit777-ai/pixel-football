@@ -3,7 +3,7 @@ Object.assign(Match.prototype,{
   // ตำแหน่งตามแผน เลื่อนตามบอล
   home(p){
     const d=this.dir[p.t],b=this.b,ax=this.atk(p.t,b.x),have=(b.owner?b.owner.t:this.poss_t)===p.t,s=p.slot;
-    if(p.gk){const gx=PW-this.goalX(p.t),dx=b.x-gx,dy=b.y-34,L=Math.hypot(dx,dy)||1,o=clamp(L*.09,1,ax>55?9:4.2);p.tx=gx+dx/L*o;p.ty=clamp(34+dy/L*o*1.35,29.5,38.5);return}
+    if(p.gk){const gx=PW-this.goalX(p.t),dx=b.x-gx,dy=b.y-34,L=Math.hypot(dx,dy)||1,o=clamp(L*.09,1,ax>55?9:4.2);p.tx=gx+dx/L*o;p.ty=clamp(34+dy/L*o*1.35,28.4,39.6);return}
     const S=this.sty[p.t];let x=have?(ax-52)*.6+s[1]*82+13+S.up*(.4+s[1]*.6):(ax-52)*.55+s[1]*62+8+S.dn,y=(d>0?s[2]:1-s[2]);
     y=34+(y-.5)*(have?62*S.w:46*S.dw);y+=(b.y-34)*(have?.18:.38);
     x+=Math.sin(this.t*.55+p.seed*7)*(have?3.5:1);y+=Math.cos(this.t*.43+p.seed*5)*(have?3.5:1);
@@ -37,9 +37,9 @@ Object.assign(Match.prototype,{
   pressD(q,o){const gx=PW-this.goalX(q.t);return dist(q,o)+(Math.abs(q.x-gx)>Math.abs(o.x-gx)+2?5:0)},
   keeper(p,dt){
     const b=this.b,s=b.shot;this.home(p);
-    if(s&&s.t!==p.t){const tt=(p.x-b.x)/(b.vx||.01);if(tt>0&&tt<1.6){if(p.rk!==b.kid){p.rk=b.kid;p.rt=clamp(.34-p.st.gk*.0025,.08,.3)}if((p.rt-=dt)<=0){p.tx=p.x;p.ty=clamp(b.y+b.vy*tt,29.6,38.4);p.sprint=true}else{p.tx=p.x;p.ty=p.y}return}}
+    if(s&&s.t!==p.t){const tt=(p.x-b.x)/(b.vx||.01);if(tt>0&&tt<1.6){if(p.rk!==b.kid){p.rk=b.kid;p.rt=clamp(.31-p.st.gk*.0025,.07,.28)}if((p.rt-=dt)<=0){p.tx=p.x;p.ty=clamp(b.y+b.vy*tt,28.5,39.5);p.sprint=true}else{p.tx=p.x;p.ty=p.y}return}}
     if(!b.owner&&this.first&&this.first[p.t]===p){const q=p.it;const op=this.first[1-p.t];if(this.inBox(p.t,q)&&(!op||q.t<op.it.t+.25)){p.tx=q.x;p.ty=q.y;p.sprint=true;return}}
-    const o=b.owner;if(o&&o.t!==p.t&&this.inBox(p.t,o)){const D=dist(p,o);const cover=this.pl.some(q=>q.t===p.t&&q!==p&&dist(q,o)<2.5);if(D<11&&!cover){p.tx=o.x;p.ty=o.y;p.sprint=true;if(D<1.7&&p.tk<=0&&o.hold<=0){p.tk=.7;if(Math.random()<.25+p.st.gk*.0045){p.s.sv++;this.rate(p,.2);this.on('save',{p});this.gain(p,true);o.cd=.6}}}}
+    const o=b.owner;if(o&&o.t!==p.t&&this.inBox(p.t,o)){const D=dist(p,o);const cover=this.pl.some(q=>q.t===p.t&&q!==p&&dist(q,o)<2.5);if(D<11&&!cover){p.tx=o.x;p.ty=o.y;p.sprint=true;if(D<1.7&&p.tk<=0&&o.hold<=0){p.tk=.7;if(Math.random()<.3+p.st.gk*.0045){p.s.sv++;this.rate(p,.2);this.on('save',{p});this.gain(p,true);o.cd=.6}}}}
   },
   // ประเมินตัวเลือกการส่ง
   passScore(p,m,any){

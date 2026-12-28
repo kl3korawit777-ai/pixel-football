@@ -23,7 +23,7 @@ if(mode==='logic'){
   out(m=>m.cap[0]);out(m=>m.pl.filter(p=>p.t===0&&!p.gk).sort((a,b)=>a.x-b.x)[0]);
   {const[m,p]=out(m=>m.pl[9],null,{human:0});m.phase='play';m.step(1/60,{mx:0,my:0});A(m.ctrl&&m.ctrl!==p&&m.ctrl.inj!==2)}
   // เจ็บหนักตอนยิงเข้า ประตูต้องนับ แล้วเปลี่ยนตัวได้
-  {const m=mk(),p=m.pl[9];m.phase='play';m.b.last=p;m.b.lastT=0;m.b.shot={p,t:0};force(p,true);p.fall=.8;m.goal(0);A.equal(p.s.g,1);for(let i=0;i<200;i++)m.step(1/60,null);A(!m.pl.includes(p));same(m)}
+  {const m=mk(),p=m.pl[9];m.phase='play';m.b.last=p;m.b.lastT=0;m.b.shot={p,t:0};force(p,true);p.fall=.8;m.goal(0);A.equal(p.s.g,1);for(let i=0;i<420;i++)m.step(1/60,null);A(!m.pl.includes(p));same(m)}
   // ล็อกตัวเรา: เจ็บหนักส่งเหตุการณ์ออกจากสนามครั้งเดียว แล้วจำลองต่อจนจบ
   {const id=T[4].xi[9];let so=0,m=mk({human:0,lock:id,on:(k,d)=>{if(k==='sentoff'&&d&&d.hurt)so++}});m.phase='play';const p=m.ctrl;for(let i=0;i<9999&&p.inj<2;i++)m.hurt(p,'foul',9);A.equal(so,1);A.equal(m.ctrl,null);m.runOut();A(m.over);A(!m.pl.includes(p));A(p.s.out<=90)}
   // สนามซ้อมไม่มีบาดเจ็บ

@@ -44,11 +44,11 @@ const Quest={
   follow(C,id){C.fol=C.fol||[];if(C.fol.includes(id)){C.fol=C.fol.filter(x=>x!==id);return true}if(id===C.club||C.fol.length>=FOLLOW_MAX||!Quest.team(C,id))return false;C.fol.push(id);return true},
   // ผลของเป้าหมายในสัญญาตอนจบฤดูกาล
   settle(C){
-    if(!Quest.active(C))return null;const m=C.m,n=Quest.done(C,C.club),old=m.st??1,wk=m.bonus||6,r={n,wage0:m.wage,st0:old,cash:0},cap=wageOf(ovr(Car.me(C)),m.fame)*LEAGUES[Car.land(C)].w*1.8,up=k=>m.wage=Math.max(m.wage,Math.round(Math.min(m.wage*k,cap)/100)*100); // ค่าเหนื่อยโตได้ไม่เกิน 1.8 เท่าของราคาตลาด
-    if(n===3){up(1.15);r.cash=m.wage*wk;m.money+=r.cash;m.st=Math.min(3,old+1);Car.fx(C,{trust:8,fame:4})}
+    if(!Quest.active(C))return null;const m=C.m,n=Quest.done(C,C.club),old=m.st??1,wk=m.bonus||6,r={n,wage0:m.wage,st0:old,cash:0},cap=Eco.market(C)*1.3,up=k=>m.wage=Math.max(m.wage,Math.round(Math.min(m.wage*k,cap)/100)*100); // ค่าเหนื่อยโตได้ไม่เกิน 1.3 เท่าของราคาตลาด
+    if(n===3){up(1.15);r.cash=m.wage*wk;Eco.earn(C,'quest',r.cash);m.st=Math.min(3,old+1);Car.fx(C,{trust:8,fame:4})}
     else if(n===2){up(1.05);Car.fx(C,{trust:3})}
     else if(n===0){m.st=Math.max(0,old-1);Car.fx(C,{trust:-5})}
-    r.wage=m.wage;r.st=m.st??1;Car.say(C,'ทำเป้าหมายในสัญญาได้ '+n+'/3 ข้อ'+(r.cash?' ได้โบนัส '+baht(r.cash):''));return r}
+    r.wage=m.wage;r.st=m.st??1;Car.say(C,'ทำเป้าหมายในสัญญาได้ '+n+'/3 ข้อ'+(r.cash?' ได้โบนัส '+cash(C,r.cash):''));return r}
 };
 // ---------- ต่อรองสัญญา ----------
 // o = ข้อเสนอ {wage,years,st,bonus,neg:{r รอบที่เหลือ, p ความอดทน, end}} ต่อรองแล้วแก้ค่าใน o โดยตรง
@@ -56,7 +56,7 @@ const Nego={
   begin:o=>o.neg=o.neg||{r:3,p:100,end:0},
   draft:o=>({w:0,years:o.years,st:o.st??1,bonus:o.bonus||6}), // w = ขอค่าเหนื่อยเพิ่มกี่ %
   cost:(o,d)=>d.w*1.1+Math.abs(d.years-o.years)*3+(d.st-(o.st??1))*(d.st>(o.st??1)?13:6)+(d.bonus-(o.bonus||6))*2.2,
-  power(C,o,t){const m=C.m,me=ovr(Car.me(C));return clamp(12+(me-teamOvr(t))*1.4+m.fame/9+(o.q||0)*5+(m.items.agent?8:0),5,45)},
+  power(C,o,t){const m=C.m,me=ovr(Car.me(C));return clamp(12+(me-teamOvr(t))*1.4+m.fame/9+(o.q||0)*5+Eco.gear(C,'nego','agent'),5,45)},
   chance(C,o,t,d){const c=Nego.cost(o,d);return c<=0?1:clamp(1/(1+Math.exp((c-Nego.power(C,o,t))/6)),.02,.97)},
   label:p=>p>=.65?'สูง':p>=.3?'กลาง':'ต่ำ',
   // sole = เหลือทางเลือกเดียว สโมสรจะไม่ถอนตัว

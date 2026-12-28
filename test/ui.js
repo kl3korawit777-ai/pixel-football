@@ -43,6 +43,10 @@ for(let i=0;i<30;i++){C.stage='offers';C.offers=[Car.offer(C,C.teams[2]),Car.off
 C.m.trust=90;C.ask=0;DO.sec('coach');DO.cask();check(ui.innerHTML,'เสนอสไตล์');A(dos(ui.innerHTML,'caskd').length);run(dos(ui.innerHTML,'caskd')[1]);check(ui.innerHTML,'หลังเสนอ');
 C.stage='event';for(let i=0;i<X.EVENTS.length;i++){C.ev=i;DO.sec('week');check(ui.innerHTML,'เหตุการณ์ '+i);A(dos(ui.innerHTML,'ev').length===2)}
 // ข้อเสนอต่างประเทศ และประเทศเป้าหมาย
+// ร้านค้าและบัญชี: ซื้อทุกปุ่มที่กดได้ ขายคืน และดูบัญชีหลังแข่ง
+{const m0=C.m.money,st=C.stage;C.stage='week';C.m.money=2e9;C.m.injTo=0;C.m.energy=40;DO.sec('shop');for(const s of['use','gear','own','biz']){DO.sub('shop',s);check(ui.innerHTML,'ร้าน '+s);const b=dos(ui.innerHTML,'buy');A(b.length>=4,s);for(const d of b){run(d);check(ui.innerHTML,'ซื้อ '+d)}}
+ DO.sub('shop','own');const n=dos(ui.innerHTML,'sell').length;A(n>=15);run(dos(ui.innerHTML,'sell')[0]);A(/ขาย/.test(mod.innerHTML));DO.yes();A.equal(dos(ui.innerHTML,'sell').length,n-1);
+ C.m.last={wage:9000,perf:500,tax:900,live:100,keep:50,net:8450};DO.sec('life');DO.sub('life','bank');check(ui.innerHTML,'บัญชี');A(/ค่าดูแลทรัพย์สิน/.test(ui.innerHTML));C.land='EN';X.render();A(/£/.test(ui.innerHTML)&&!/฿/.test(ui.innerHTML.replace(/<aside[\s\S]*/,'')),'สกุลเงินต้องเป็นปอนด์ทั้งหน้า');C.land='TH';C.m.money=m0;C.stage=st}
 DO.sec('life');DO.sub('life','move');DO.cwant('EN');check(ui.innerHTML,'ย้ายลีก');A.equal(C.want,'EN');DO.cwant('any');A.equal(C.want,null);
 C.stage='offers';C.offers=[Car.offer(C,Car.league(C,'JP')[4],'JP'),Car.offer(C,C.teams[2])];DO.sec('week');check(ui.innerHTML,'ข้อเสนอต่างประเทศ');A(/ญี่ปุ่น/.test(ui.innerHTML));DO.offer(0);A(/ในลีกญี่ปุ่น/.test(mod.innerHTML));DO.yes();A.equal(Car.land(C),'JP');A.equal(C.club,'jp4');
 {const G=X.getG(),s=G.scene;A(s&&s.kind==='move');const c=new Set();for(let i=0;i<60*20&&!s.done;i++){c.add(s.step);check(SceneHTML(s,G),'คัตซีนย้ายทีม '+s.step);s.tick(1/60)}A.equal(c.size,4);X.endScene();A(!X.getG())}

@@ -108,6 +108,12 @@ function fitOvr(st,pos,target){
 // ผลรวมของรูปร่างและอายุ เปลี่ยนรูปแบบค่าพลังแต่ไม่เปลี่ยน OVR
 const shapeFx=d=>{const b=bodyOf(d),f=bodyFx(b.h,b.w),a=ageFx(+d.age||17),o={};STATS.forEach(([k])=>o[k]=k==='gk'&&d.pos!=='GK'?0:(f[k]||0)+(a[k]||0));return o};
 function buildSt(d,target){const f=shapeFx(d),st={};STATS.forEach(([k],i)=>st[k]=clamp(Math.round(target+PROFILE[d.pos][i]+f[k]),5,99));return fitOvr(st,d.pos,clamp(target,OVR_MIN,OVR_MAX))}
+// นักเตะที่มีอยู่แล้วเปลี่ยนรูปร่าง: คิดจากค่าตั้งต้น o ทุกครั้ง ปรับกลับที่เดิมจึงได้ค่าเดิม OVR คงเดิม
+function shapeTo(o,d){const A=bodyOf(o),B=bodyOf(d);if(A.h===B.h&&A.w===B.w)return clone(o.st);const a=shapeFx(o),b=shapeFx(d),st={};STATS.forEach(([k])=>st[k]=clamp(o.st[k]+b[k]-a[k],5,99));return fitOvr(st,o.pos,ovr(o))}
+// ค่าพลังหลังกดรีเซ็ต: นักเตะใหม่ = ค่าเริ่มต้นของตำแหน่ง, นักเตะเดิม = ค่าตอนเปิดหน้าแก้ไข o (ปรับเข้าตำแหน่งใหม่ถ้าเปลี่ยน)
+const OVR_NEW=65;
+function resetSt(d,o){if(d.fresh||!o)return buildSt(d,OVR_NEW);if(o.pos===d.pos)return clone(o.st);const v=Math.min(OVR_MAX,ovr(o));return d.pos==='GK'||o.pos==='GK'?buildSt(d,v):fitOvr(o.st,d.pos,v)}
+const sameSt=(a,b)=>STATS.every(([k])=>a[k]===b[k]);
 // ---------- ท่าดีใจ ----------
 const CHEERS=['ชูแขน','สไลด์เข่า','ตีลังกา','กางแขนเครื่องบิน','กระโดดชกลม','กระโดดหมุนตัว','เต้น','จุ๊ปาก','ทำรูปหัวใจ','กอดอก'];
 const okCel=c=>Array.isArray(c)&&c.length===3&&new Set(c).size===3&&c.every(i=>Number.isInteger(i)&&CHEERS[i]);
