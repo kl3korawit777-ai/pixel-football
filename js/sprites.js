@@ -12,7 +12,7 @@ const SWATCH=['#d92b2b','#ff7b1c','#ffd23c','#9be15d','#2f7d32','#18b28b','#4aa3
 function randLook(r=Math.random){const n=k=>Math.floor(r()*k),s=SWATCH[n(15)];
   return{skin:n(8),hair:n(14),hairC:r()<.8?n(5):n(11),eyes:n(5),eyeC:n(5),brow:n(4),mouth:n(5),beard:r()<.55?0:n(5),sleeve:r()<.75?0:1,sock:r()<.8?0:1,acc:r()<.7?0:n(6),boot:SWATCH[n(15)],shirt:{c1:s,c2:SWATCH[n(15)],pat:LOOKS.pat[n(6)],short:SWATCH[n(15)],sock:s}}}
 const lookCache=new Map();
-function lookOf(p){if(p.look)return p.look;let l=lookCache.get(p.id);if(!l){l=randLook(seeded(hash(p.id+'x')));lookCache.set(p.id,l)}return l}
+function lookOf(p){if(p.look)return p.look;if(STAR[p.id])return STAR[p.id].look;let l=lookCache.get(p.id);if(!l){l=randLook(seeded(hash(p.id+'x')));lookCache.set(p.id,l)}return l}
 
 const hex=h=>[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];
 function mix(a,b,t){const x=hex(a),y=hex(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')}

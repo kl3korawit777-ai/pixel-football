@@ -7,6 +7,7 @@ html,body{height:100%;overscroll-behavior:none}
 body{margin:0;color:var(--ink);font:500 16px/1.5 'Chakra Petch','Noto Sans Thai',Tahoma,sans-serif;overflow:hidden;background:repeating-linear-gradient(90deg,var(--turf) 0 72px,var(--turf2) 72px 144px)}
 #cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;display:none;touch-action:none}
 .playing #cv,.home #cv{display:block}
+#nm{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none}.playing #nm{display:block}
 img{image-rendering:pixelated;max-width:100%}
 button,input,select{font:inherit;color:var(--ink)}
 button{min-height:44px;padding:8px 16px;border:3px solid var(--ink);background:var(--paper);font-weight:700;cursor:pointer;box-shadow:0 4px 0 var(--ink);border-radius:0}
@@ -31,6 +32,7 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,calc(var(--w)*0.04),38px);line-heigh
 .logo{display:flex;align-items:flex-end;gap:12px}.logo img{height:92px}
 .menu{display:grid;gap:10px;grid-template-columns:1fr 1fr}.menu .go{grid-column:1/-1;min-height:56px;font-size:20px}.menu button:last-child{grid-column:1/-1}
 .invite{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}.invite button{background:var(--sun);padding:4px}
+.fan{font-size:12.5px;color:#fff;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000}
 /* นักเตะ */
 .ovr{display:inline-grid;place-items:center;min-width:42px;height:34px;font:700 21px/1 'Chakra Petch',monospace;background:var(--ink);color:#fff}.ovr.a{background:#c4281d}.ovr.b{background:#1f5fd0}.ovr.big{min-width:76px;height:62px;font-size:44px}
 .pl{display:flex;align-items:center;gap:10px;padding:6px;border-bottom:2px solid var(--line);width:100%;text-align:left}.pl img{width:40px;height:40px;background:var(--sky);flex:none}.pl b{display:block;line-height:1.25;overflow-wrap:anywhere}.pl .g{flex:1}
@@ -199,7 +201,7 @@ aside .stage img.h,.ros .stage img.h{width:96px;height:96px}aside .stage img.f,.
 .short .cal>div{min-height:34px;font-size:12px;padding:0 2px}.short .cal img{width:15px;height:17px}.short .cal small{font-size:11px;line-height:1}.short .cev{font-size:13px}.short .calw{gap:8px}.short .on .calw,.slim .calw{grid-template-columns:minmax(0,1fr)}
 .short .when br{display:none}.short .when{margin:0}.short .when+.vs{margin:0}
 /* ทักษะประจำตัว */
-.sk.own{background:#6b35b0;color:#fff}#sks .sk.own.on{background:var(--red)}
+.sk.own{background:#6b35b0;color:#fff}.sk.star{background:#0f7f8c;color:#fff;margin-left:6px;vertical-align:1px}#sks .sk.own.on{background:var(--red)}
 .trs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.trs button{display:grid;gap:4px;align-content:start;text-align:left;padding:10px;line-height:1.35}.trs button[aria-pressed=true]{background:#6b35b0;color:#fff}.trs button[aria-pressed=true] small{color:#fff}
 .trr{align-items:start}.trr .g{display:grid;gap:4px;justify-items:start}.trp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.trp i{width:110px;height:12px;background:var(--line);border:2px solid var(--ink)}.trp i b{display:block;height:100%;background:#6b35b0}
 

@@ -64,7 +64,7 @@ function pauseMenu(){if(!G||G.scene||G.kind==='demo'||G.m.over)return;paused=tru
    diff:()=>`<h2>ระดับความยาก</h2>${diffSeg()}<p class="mut">มีผลทันที</p>`,
    style:()=>`${G.adv?`<p class="note">โค้ชแนะนำ: ${STYLES[G.adv].n}</p>`:''}${styleGrid(m.style[G.side],'mst',coachOf(m.teams[G.side]).style)}`,
    subs:()=>`<p>${o?'แตะคนที่จะเข้า':'แตะคนที่จะออก'} <b>เหลือ ${5-m.subs[t]} ครั้ง</b></p>${o?btn('เลือกคนออกใหม่','subout:','sm')+(m.bench[t].map(p=>plRow(p,m.kits[t],'','subin:'+p.id)).join('')||'<p>ไม่มีตัวสำรองเหลือ</p>'):m.pl.filter(p=>p.t===t).map(p=>plRow(p.ref,m.kits[t],`${injTag(p)}<span class="mut">แรง ${Math.round(p.sta*100)}%</span>`,'subout:'+p.ref.id)).join('')}`,
-   opt:()=>`<h2>ปุ่มและเสียง</h2><div class="row">${btn('จัดปุ่ม','padedit')}${tog('เสียง','sound')}${fsBtn()}</div>`};
+   opt:()=>`<h2>ปุ่มและเสียง</h2><div class="row">${btn('จัดปุ่ม','padedit')}${tog('เสียง','sound')}${fsBtn()}</div>${namesSeg()}`};
   modal(dlg({title:'หยุดเกม',items:I,cur,body:V[cur](),foot:`<span class="g">${car?btn('จำลองจนจบนัด','fastend'):btn('ออกจากการแข่ง','quitm')}</span>${btn('เล่นต่อ','resume','go')}`}),'dl')}
 function endMatch(){
   if(G&&G.kind==='train')return TrainUI.end();const g=G,m=g.m,s=g.side;if(!g||g.done)return;g.done=1;const st=m.stat,ps=m.poss[0]/(m.poss[0]+m.poss[1])*100,best=bestOf(m);let mine='',champ=false;
@@ -87,7 +87,7 @@ function uclMatch(play,rest){
   if(!play||role==='out'){const r=Car.sim(C,a,b,role);Ucl.finish(C,r,rest);saveC();const f=()=>{render();toast(`<b class="big">${r.gf}-${r.ga}</b><br>${esc(t.name)} พบ ${esc(b.name)}${r.me?`<br>ฟอร์มของคุณ ${r.me.rate.toFixed(1)}, ${r.me.g} ประตู ${r.me.a} แอสซิสต์${r.hurtText?'<br>'+r.hurtText:''}`:'<br>คุณไม่ได้ลงสนาม'}${uclRes(C,r)}${fresh()}`)};return r.u.champ?playCup(venue,b,f):f()}
   const side=M.home?0:1,late=role==='sub',[x,y]=late?simScore(teamPower(a),teamPower(b),.62):[0,0];
   startMatch({kind:'ucl',side,venue,ucl:{rn:R.n,fin:M.fin,sub:SCR.uclLeg(M)},title:late?'ลงสนามนาทีที่ 60!':UCLN+' '+R.n,opt:{teams:side?[b,a]:[a,b],human:side,lock:C.meId,hurtK:Car.hurtK(C),trust:C.m.trust,startMin:late?60:0,score:side?[y,x]:[x,y]}})}
-function natMatch(play){const C=C_(),a=Car.natTeam(C),b=Car.natOpp(C.nat);if(!play){const r=Car.sim(C,a,b,'start');const o=C.nat[0];Car.finishNat(C,r);saveC();render();toast(`${Car.natName(C)} ${r.gf}-${r.ga} ${o}<br>ฟอร์มของคุณ ${r.me.rate.toFixed(1)}${r.hurtText?'<br>'+r.hurtText:''}${fresh()}`);return}
+function natMatch(play){const C=C_(),a=Car.natTeam(C),b=Car.natOpp(C.nat,C);if(!play){const r=Car.sim(C,a,b,'start');const o=C.nat[0];Car.finishNat(C,r);saveC();render();toast(`${Car.natName(C)} ${r.gf}-${r.ga} ${o}<br>ฟอร์มของคุณ ${r.me.rate.toFixed(1)}${r.hurtText?'<br>'+r.hurtText:''}${fresh()}`);return}
   startMatch({kind:'nat',side:0,venue:Venue.nat(C),title:Car.natName(C),opt:{teams:[a,b],human:0,lock:C.meId,hurtK:Car.hurtK(C),trust:C.m.trust}})}
 
 // ---------- คำสั่ง ----------
@@ -111,6 +111,7 @@ const DO={...TDO,
  fs:()=>Scr.toggle().then(ok=>{if(!ok)modal(Scr.help()+(G&&G.kind!=='demo'?btn('กลับ','pause','go'):btn('ตกลง','close','go')))}),
  go:s=>go(s),home:()=>go('home'),close:closeModal,yes:()=>{const f=askFn;closeModal();f&&f()},
  diff:i=>{cfg().diff=+i;saveMain();if(!$('modal').hidden&&G&&G.kind!=='demo')pauseMenu();else render()},mins:n=>chg(()=>cfg().mins=+n),
+ names:i=>{cfg().names=+i;saveMain();if(paused&&UI.mf)UI.mf();else render()},
  tog:k=>{cfg()[k]=!cfg()[k];saveMain();if(k==='sound'&&cfg().sound)Snd.start();if(paused)pauseMenu();else render()},
  export:()=>Save.exportFile().catch(()=>toast('ยังไม่ได้บันทึกไฟล์')),
  quick:()=>{UI.st.ql0=UI.st.ql1=null;go('quick',{t:[teamsAll()[8].id,teamsAll()[1].id],tab:'me'})},qpick:id=>{const o=UI.a.tab==='op';UI.a.t[o?1:0]=id;UI.a.tab=o?'rule':'op';rr()},

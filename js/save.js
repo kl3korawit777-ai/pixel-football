@@ -1,10 +1,10 @@
 // เซฟ: localStorage เป็นหลัก และสำรองขึ้นบัญชีของผู้เล่นเมื่อเปิดผ่านเว็บ
-const S={main:{settings:{diff:1,mins:6,offside:true,sound:true},teams:null,custom:[],draft:null},c1:null,c2:null,c3:null,m1:null,m2:null,m3:null};
+const S={main:{settings:{diff:1,mins:6,offside:true,sound:true,names:0},teams:null,custom:[],draft:null},c1:null,c2:null,c3:null,m1:null,m2:null,m3:null};
 const Save={
   t:{},status:'บันทึกในเครื่องนี้',db:null,uid:null,q:{},busy:{},
   read(k){try{return JSON.parse(localStorage.getItem('pxfb.'+k))}catch{return null}},
-  load(){for(const k of Object.keys(S)){const r=this.read(k);if(r&&'d'in r){this.put(k,r.d);this.t[k]=r.t}}if(!S.main.teams)S.main.teams=baseTeams()},
-  put(k,d){if(k==='main')Object.assign(S.main,d,{settings:{...S.main.settings,...(d.settings||{})}});else S[k]=k[0]==='m'?Mgr.upgrade(d):Car.upgrade(d)},
+  load(){for(const k of Object.keys(S)){const r=this.read(k);if(r&&'d'in r){this.put(k,r.d);this.t[k]=r.t}}if(!S.main.teams)S.main.teams=baseTeams();Stars.rename(S.main.teams)},
+  put(k,d){if(k==='main')Object.assign(S.main,d,{settings:{...S.main.settings,...(d.settings||{})}}),Stars.rename(S.main.teams);else S[k]=k[0]==='m'?Mgr.upgrade(d):Car.upgrade(d)},
   save(k){const t=this.t[k]=Date.now();try{localStorage.setItem('pxfb.'+k,JSON.stringify({t,d:S[k]}))}catch{this.status='เครื่องนี้ไม่ให้บันทึก กรุณาส่งออกไฟล์เซฟ'}this.cloud(k)},
   cloud(k){if(!this.db)return;clearTimeout(this.q[k]);this.q[k]=setTimeout(()=>this.push(k),2500)},
   async push(k){if(this.busy[k])return this.cloud(k);this.busy[k]=1;try{await this.db.doc('data/users/'+this.uid+'/'+k).set({t:this.t[k]||0,json:JSON.stringify(S[k])});this.status='บันทึกในเครื่องและในบัญชีแล้ว'}catch{this.status='บันทึกในเครื่องนี้ แต่สำรองขึ้นบัญชีไม่สำเร็จ'}this.busy[k]=0},

@@ -22,7 +22,7 @@ const News={
   sync(C){
     if(C.stage==='season'||C.stage==='retired')return;let e=News.cur(C);if(!e||e.s!==C.season||e.w!==C.week)return void News.week(C);
     if(e.f+e.d.length>C.day)return;const X=News.ctx(C,e);
-    while(e.f+e.d.length<=C.day){const k=e.d.length,L=News.issue(X,k),q=C.nq||[];C.nq=[];for(const n of q){const it=n.slice(0,4);if(n[4])L.push(it);else L.splice(k===0&&e.i?1:0,0,it)}e.d.push(L.slice(0,4))}},
+    while(e.f+e.d.length<=C.day){const k=e.d.length,L=News.issue(X,k),q=C.nq||[];C.nq=[];for(const n of q){const it=n.slice(0,4);if(n[4])L.splice(Math.min(3,L.length),0,it);else L.splice(k===0&&e.i?1:0,0,it)}e.d.push(L.slice(0,4))}},
   ctx(C,e){
     const t=Car.team(C),T=Car.table(C,t.div);
     return{C,e,t,p:Car.me(C),m:C.m,T,rank:T.findIndex(r=>r.t.id===C.club)+1,started:T[0].p>0,n:Car.next(C),M:Cal.match(C.season,C.week)-e.f,tag:'ดิวิชัน '+t.div,land:landName(Car.land(C)),

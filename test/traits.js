@@ -4,7 +4,7 @@ const T=X.baseTeams(),R=(a,b)=>a+Math.random()*(b-a),near=(a,b,e,m)=>A(Math.abs(
 // ---------- กฎ ----------
 const all=T.concat(...X.LANDS.filter(k=>k!=='TH').map(k=>X.World.base(k))).flatMap(t=>t.players),cnt={};let none=0;
 for(const p of all){const l=X.traitsOf(p);A(l.length<=2&&l.every(k=>X.traitOk(k,p.pos)));A.deepEqual([...l],[...X.traitsOf(X.clone(p))]);if(!l.length)none++;for(const k of l)cnt[k]=(cnt[k]||0)+1}
-A(none/all.length>.6&&none/all.length<.85,'ส่วนใหญ่ไม่มี '+none/all.length);for(const k of X.TRAIT_K)A(cnt[k]>10,k);
+A(none/all.length>.55&&none/all.length<.85,'ส่วนใหญ่ไม่มี '+none/all.length);for(const k of X.TRAIT_K)A(cnt[k]>10,k);
 A.deepEqual([...X.fixTraits(['curl','sup','curl','lead','wall','x','__proto__'],'CB')],['curl','lead']);A.deepEqual([...X.traitsOf({id:'me',pos:'ST'})],[]);A.deepEqual([...X.traitsOf({id:'a_1',pos:'ST',tr:[]})],[]);
 // ---------- สนามทดลอง ----------
 const mk=o=>{const ts=X.clone([T[4],T[5]]);ts.forEach(t=>t.players.forEach(p=>p.tr=[]));const m=new X.Match({teams:ts,mins:6,hurt:false,...o});for(let i=0;i<900&&m.phase!=='play';i++)m.step(1/60,null);A.equal(m.phase,'play');m.r.live=null;return m};

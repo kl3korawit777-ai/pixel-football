@@ -101,8 +101,20 @@ const Draw={
       if(m.callT>0&&m.lock){g.fillStyle='#ffffff';g.fillRect(x+6,y-6,2,5);g.fillRect(x+6,y,2,2)}}
     if(m.sec){const x=X(m.sec.x),y=Y(m.sec.y)-38;if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-5,9,9);g.fillStyle='#ffd23c';g.fillRect(x-1,y-4,3,4);g.fillRect(x-1,y+1,3,2)}} // เพื่อนที่เข้าบีบ
     if(M)this.markEdge(g,X,Y,m,M);this.sky(g,W,H);if(sc&&(sc.kind==='ucl'||sc.kind==='cup'))this.cupFx(g,X,Y,W,H,m,sc);
+    this.names(m,X,Y,sc||(typeof G!=='undefined'&&G&&G.kind==='demo'));
     if(m.human>=0&&!sc)this.radar(g,m);if(m.fade>0){g.fillStyle='rgba(28,20,40,'+Math.min(1,m.fade*3)+')';g.fillRect(0,0,W,H)}
   },
+  // ชื่อบนหัว วาดบนชั้น #nm ความละเอียดเต็มจอ เพราะอักษรไทยบนจอพิกเซลเล็กเกินอ่าน
+  // แต่ละคนวาดตัวอักษรครั้งเดียวแล้วใช้ภาพซ้ำ ชื่อที่ทับกันแสดงตามลำดับ: คนที่บังคับ คนครองบอล คนใกล้บอล
+  tag(p,px,hot){const f=document.fonts?document.fonts.status:'',k=px+(hot?'h':'')+f;if(p.nm&&p.nm.k===k)return p.nm;const[c,g]=this.mk(1,1),t=tagName(p.ref).slice(0,18),F='600 '+px+'px "Chakra Petch",sans-serif',o=Math.max(2,Math.round(px*.26));g.font=F;const w=Math.ceil(g.measureText(t).width)+o*2+2,h=Math.ceil(px*1.75);c.width=w;c.height=h;
+    g.font=F;g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';g.lineWidth=o;g.strokeStyle='rgba(20,14,32,.88)';g.strokeText(t,w/2,h*.76);g.fillStyle=hot?'#ffe14d':'#ffffff';g.fillText(t,w/2,h*.76);return p.nm={k,c,w,h}},
+  names(m,X,Y,off){
+    const c=this.nc||(this.nc=document.getElementById('nm')),cv=document.getElementById('cv');if(!c||!cv)return;const mode=+S.main.settings.names||0;if(off||mode===2||m.over){if(this.nmOn){c.getContext('2d').clearRect(0,0,c.width,c.height);this.nmOn=false}return}
+    const cw=cv.clientWidth||800,ch=cv.clientHeight||450,d=Math.min(2,window.devicePixelRatio||1),w=Math.round(cw*d),h=Math.round(ch*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+    const g=c.getContext('2d'),k=w/this.W,q=h/this.H,px=Math.round(clamp(7.5+Math.min(cw,ch)*.0075,10,15)*d),b=m.b;g.clearRect(0,0,w,h);this.nmOn=true;
+    const L=m.pl.filter(p=>!p.hide&&p.act!=='cheer').map(p=>({p,o:p===m.ctrl?-2:b.owner===p?-1:dist(p,b)})).filter(o=>!mode||o.o<13).sort((a,z)=>a.o-z.o),R=m.human>=0?[[this.W/2-33,this.H-43,this.W/2+33,this.H].map((v,i)=>v*(i%2?q:k))]:[]; // ไม่ทับแผนที่เล็ก
+    for(const{p}of L){const x=X(p.x)*k,up=p.act==='down'||p.act==='slide'?20:p===m.ctrl?49:34;if(x<0||x>w)continue;const T=this.tag(p,px,p===m.ctrl),y=(Y(p.y)-up-(p===m.sec?11:0)-(p.inj?(p===m.ctrl?11:9):0))*q,r=[x-T.w/2,y-T.h*.8,x+T.w/2,y];
+      if(p!==m.ctrl&&R.some(s=>r[0]<s[2]&&r[2]>s[0]&&r[1]<s[3]&&r[3]>s[1]))continue;R.push(r);g.drawImage(T.c,Math.round(r[0]),Math.round(y-T.h*.88))}},
   // หลอดแรงเตะบนหัวนักเตะที่บังคับ ขีดขาวคือแรงที่พอดี
   bar(g,x,y,a){const w=32,l=x-w/2;g.fillStyle='#1c1428';g.fillRect(l-1,y-1,w+2,7);g.fillStyle='#5a4f70';g.fillRect(l,y,w,5);g.fillStyle=this.powCol(a);g.fillRect(l,y,Math.max(1,Math.round(w*a.bar)),5);if(a.best!=null){const k=a.shot?0:PASS_BAND,q=l+Math.round((w-2)*Math.max(0,a.best-k)),r=l+Math.round((w-2)*Math.min(1,a.best+k))+2;g.fillStyle='#ffffff';if(k){g.fillRect(q,y-2,r-q,2);g.fillRect(q,y+5,r-q,2)}else g.fillRect(q,y-2,2,9)}},
   powCol(a){const v=a.bar;if(a.best!=null){const q=v-a.best;return Math.abs(q)<.12?'#9be15d':q>.3?'#ff4b3e':'#ffd23c'}return v>.85?'#ff4b3e':v>.5?'#ffd23c':'#9be15d'},

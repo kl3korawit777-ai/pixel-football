@@ -43,7 +43,7 @@ const Car={
   create(teams,clubId,player,pid,land='TH'){
     const own=teams.find(t=>t.id===clubId),ts=clone(land==='TH'?teams:World.base(land).concat(own?[own]:[]));let club=ts.find(t=>t.id===clubId);
     if(!club.div){const weak=ts.filter(t=>t.div===2).sort((a,b)=>teamOvr(a)-teamOvr(b))[0];weak.div=0;club.div=2}
-    const C={v:1,land,world:land==='TH'?{}:{TH:{s:0,k:1,teams:clone(teams.filter(t=>t.div))}},want:null,teams:ts.filter(t=>t.div),club:clubId,season:1,week:1,acts:2,stage:'week',scorers:{},hist:[],trophies:[],caps:{ap:0,g:0},news:[],offers:[],
+    const C={v:1,sx:{},s0:0,land,world:land==='TH'?{}:{TH:{s:0,k:1,teams:clone(teams.filter(t=>t.div))}},want:null,teams:ts.filter(t=>t.div),club:clubId,season:1,week:1,acts:2,stage:'week',scorers:{},hist:[],trophies:[],caps:{ap:0,g:0},news:[],offers:[],
       m:{lv:1,lx:0,pt:0,money:20000,fame:5,energy:90,morale:70,trust:42,xp:{},injTo:0,ban:0,items:{},wage:0,until:3,st:pid?2:1,bonus:6},fol:[],base:{ap:0,g:0,a:0},stat:null,tot:{ap:0,g:0,a:0,tk:0,sv:0}};
     let p;if(pid){p=byId(club,pid);Object.assign(p,bodyOf(p));p.pot=Math.min(98,Math.max(ovr(p)+3,ovr(p)+(27-p.age)*2));C.m.fame=clamp((ovr(p)-55)*1.6,5,80);C.m.trust=60;C.m.money=wageOf(ovr(p))*LEAGUES[land].w*8}
     else{p=clone(player);p.id='me';p.bd=bornOf(p);p.age=clamp(Math.round(+p.age)||17,16,35);p.pot=Car.potOf(p.age,ovr(p));p.tr=fixTraits((p.tr||[]).filter(k=>k!=='lead'),p.pos,1);Car.join(C,club,p)}
@@ -69,8 +69,8 @@ const Car={
   // ทีมของลีกใดก็ได้ ลีกที่เก็บไว้จะผ่านฤดูกาลที่ขาดไปก่อน
   league(C,land){
     if(land===Car.land(C))return C.teams;C.world=C.world||{};const now=Car.aged(C),w=C.world[land]||(C.world[land]=Car.newWorld(C,land,now));
-    for(;w.s<now;w.s++){const R=d=>w.teams.filter(t=>t.div===d).map(t=>[t,teamPower(t)+gauss()*3]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),up=R(2).slice(0,2),dn=R(1).slice(-2);up.forEach(t=>t.div=1);dn.forEach(t=>t.div=2);Car.ageTeams(w.teams,land);Car.chase(C,w.teams)}
-    return w.teams},
+    for(;w.s<now;w.s++){const R=d=>w.teams.filter(t=>t.div===d).map(t=>[t,teamPower(t)+gauss()*3]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),up=R(2).slice(0,2),dn=R(1).slice(-2);up.forEach(t=>t.div=1);dn.forEach(t=>t.div=2);Car.ageTeams(w.teams,land);Car.chase(C,w.teams);w.sv=null}
+    const v=now+hash(JSON.stringify(C.sx));if(w.sv!==v){Stars.sync(C,w.teams,land,Math.max(0,now-(C.s0||0)));w.sv=v}return w.teams},
   // ลีกที่เพิ่งเปิดตามทันระดับที่ควรเป็นตามจำนวนฤดูกาลที่ผ่านไป
   newWorld(C,land,now){const teams=clone(land==='TH'?baseTeams():World.base(land));for(let i=0;i<Math.min(now,6);i++)Car.chase(C,teams);return{s:now,teams}},
   // ---------- คู่แข่งพัฒนาตามเรา ----------
@@ -106,7 +106,7 @@ const Car={
   backText(C){const n=Car.missN(C);return'กลับมาได้ '+Cal.long(C.m.injTo)+(n?' พลาด '+n+' นัด':' ทันนัดต่อไป')},
   // เซฟเก่าที่ยังนับเป็นสัปดาห์ แปลงครั้งเดียวโดยพลาดจำนวนนัดเท่าเดิม
   upgrade(C){
-    if(!C||!C.m)return C;Car.upDays(C);
+    if(!C||!C.m)return C;Car.upDays(C);Stars.upgrade(C);
     // เซฟก่อนมีทักษะประจำตัว: ประตู แอสซิสต์ และนัดนับให้ทั้งหมด แย่งบอลและเซฟนับจากฤดูกาลนี้เพราะก่อนหน้านั้นไม่ได้บันทึก
     if(!Array.isArray(C.tu)&&Car.team(C)&&Car.me(C)){const t=C.tot=C.tot||{ap:0,g:0,a:0},s=C.stat||{};t.tk=t.tk||s.tk||0;t.sv=t.sv||s.sv||0;Car.initTraits(C);if(C.stage!=='retired'){Car.checkTraits(C);Car.takeFresh()}}
     {const p=C.stage!=='retired'&&Car.team(C)&&Car.me(C);if(p){if(C.bn===undefined){p.bd=bornOf(p);C.bn=Car.nextBorn(C)}if(+p.age<TRAITS.lead.u[1]&&Array.isArray(p.tr)&&Array.isArray(C.tu)&&C.tu.includes('lead')){p.tr=p.tr.filter(k=>k!=='lead');C.tu=C.tu.filter(k=>k!=='lead');if(!C.tu.length)C.tf=1}}}
@@ -194,10 +194,10 @@ const Car={
   lineup(C,t,withMe){const c=clone(t);if(t.id===C.club){const p=byId(c,C.meId);p.inj=!withMe;autoXI(c,withMe?C.meId:null,withMe?[]:[C.meId])}return c},
   nation:C=>natRow(Car.me(C).nat),natName:C=>'ทีมชาติ'+Car.nation(C)[1],
   natTeam(C){const p=clone(Car.me(C)),N=Car.nation(C);
-    if(N[0]!=='TH'){const t=genTeam('nat_'+N[0],['ทีมชาติ'+N[1],N[0],N[3],N[4],'sleeves'],0,N[2],seeded(hash(N[0]+C.season)));t.players.forEach(q=>{q.nat=N[0];if(LEAGUES[N[0]])q.name=World.name(N[0],seeded(hash(q.id+C.season)))});Car.join(C,t,p);autoXI(t,C.meId);t.style=coachOf(t).style;return t}
+    if(N[0]!=='TH'){const t=genTeam('nat_'+N[0],['ทีมชาติ'+N[1],N[0],N[3],N[4],'sleeves'],0,N[2],seeded(hash(N[0]+C.season)));t.players.forEach(q=>{q.nat=N[0];if(LEAGUES[N[0]])q.name=World.name(N[0],seeded(hash(q.id+C.season)))});Stars.nation(C,t,N[0]);Car.join(C,t,p);autoXI(t,C.meId);t.style=coachOf(t).style;return t}
     const all=Car.league(C,'TH').flatMap(t=>t.players).filter(q=>q.id!==C.meId).map(clone);const pl=[p];for(const pos of SQUAD){const q=all.filter(x=>x.pos===pos&&!pl.includes(x)).sort((a,b)=>ovr(b)-ovr(a))[0];if(q)pl.push(q)}
     const t={id:'nat',name:'ทีมชาติไทย',short:'THA',badge:4,form:'4-3-3',kit:{c1:'#1f3f9e',c2:'#d92b2b',pat:'sleeves',short:'#1f3f9e',sock:'#1f3f9e'},away:{c1:'#ffffff',c2:'#d92b2b',pat:'sleeves',short:'#ffffff',sock:'#ffffff'},players:pl};pl.forEach((q,i)=>q.num=i+1);autoXI(t,C.meId);return t},
-  natOpp(o){const N=NATS.find(n=>n[1]===o[0]),t=genTeam('opp',[o[0],N?N[0]:o[0].slice(0,3),N?N[3]:'#d92b2b',N?N[4]:'#ffffff','plain'],0,o[1],Math.random);if(N)t.players.forEach(q=>{q.nat=N[0];if(LEAGUES[N[0]])q.name=World.name(N[0])});t.style=pick(STYLE_KEYS);return t},
+  natOpp(o,C){const N=NATS.find(n=>n[1]===o[0]),t=genTeam('opp',[o[0],N?N[0]:o[0].slice(0,3),N?N[3]:'#d92b2b',N?N[4]:'#ffffff','plain'],0,o[1],Math.random);if(N)t.players.forEach(q=>{q.nat=N[0];if(LEAGUES[N[0]])q.name=World.name(N[0])});if(N&&C){Stars.nation(C,t,N[0]);autoXI(t)}t.style=pick(STYLE_KEYS);return t},
   assign(C,t,n,skip){const W={ST:9,LW:5,RW:5,AM:4.5,CM:2,DM:1,LB:.6,RB:.6,CB:.8,GK:0},xi=t.xi.map(i=>byId(t,i)).filter(p=>p&&p.id!==skip);const one=f=>{let s=xi.reduce((a,p)=>a+f(p),0)*Math.random();for(const p of xi)if((s-=f(p))<=0)return p;return xi[0]};
     for(let i=0;i<n;i++){const p=one(q=>W[q.pos]*Math.exp((q.st.sho-70)/18));Car.score(C,p,t,1,0);if(Math.random()<.7){const a=one(q=>q===p?0:(q.pos==='GK'?.1:1)*Math.exp((q.st.pas-70)/18));Car.score(C,a,t,0,1)}}},
   score(C,p,t,g,a){const s=C.scorers[p.id]||(C.scorers[p.id]={n:p.name,t:t.short,g:0,a:0});s.g+=g;s.a+=a},
@@ -269,16 +269,17 @@ const Car={
     const up=T2.slice(0,2).map(r=>r.t),down=T1.slice(-2).map(r=>r.t),champ=T1[0].t.name,div=t.div;up.forEach(x=>x.div=1);down.forEach(x=>x.div=2);
     C.hist.push({s:C.season,land:Car.land(C),age:p.age,club:t.name,div,rank,ap:s.ap,g:s.g,a:s.a,avg:+avg.toFixed(2),ovr:ovr(p),v:Car.val(C,p)});
     for(const x of[...T1.slice(-2),...T2.slice(-2)].map(r=>r.t)){x.coach=World.coach(x.id+'s'+C.season,Car.land(C));delete x.style;if(x===t)Car.say(C,'สโมสรแต่งตั้งโค้ชใหม่ '+x.coach.name+' สไตล์'+STYLES[x.coach.style].n)}
-    const before=ovr(p),lg0=Car.lgAvg(C),gone=[];Car.ageAll(C,gone);Car.chase(C,C.teams);const lg=[lg0,Car.lgAvg(C)].map(x=>+x.toFixed(1)),last=C.bye===C.season;C.offers=last?[]:Car.makeOffers(C);const end=!last&&C.m.until<=C.season;
+    const before=ovr(p),lg0=Car.lgAvg(C),gone=[];Car.ageAll(C,gone);Car.chase(C,C.teams);const sm=Stars.market(C);Car.starNews(C,sm);const lg=[lg0,Car.lgAvg(C)].map(x=>+x.toFixed(1)),last=C.bye===C.season;C.offers=last?[]:Car.makeOffers(C);const end=!last&&C.m.until<=C.season;
     C.renew=end&&C.m.trust>=25?Car.renewOffer(C,quest?quest.n:1):null;if(end&&!C.renew&&!C.offers.length)C.offers=[Car.offer(C,C.teams.filter(x=>x.id!==C.club).sort((a,b)=>Math.abs(teamOvr(a)-ovr(p)+3)-Math.abs(teamOvr(b)-ovr(p)+3))[0])];
     return{rank,div,uq:div===1&&rank<=4&&Ucl.big(Car.land(C)),land:Car.land(C),tr,champ,up:up.map(x=>x.name),down:down.map(x=>x.name),avg,stat:s,before,after:ovr(p),end,moved:t.div-div,quest,biz,lg,last,gone:Car.goneTop(C,gone)}},
+  starNews(C,{mv,ret}){const tx=x=>x.s.name+' ย้ายจาก '+x.from+' ไป '+x.to;C.sm=mv.slice(0,6).map(tx);const x=mv[0];if(x)News.queue(C,'move',x.s.name+' ย้ายซบ '+x.to,['ปิดดีลย้ายจาก '+(x.from||'สโมสรเดิม')+' ไปลีก'+landName(x.l),...mv.slice(1,3).map(tx),...ret.slice(0,3).map(s=>s.name+' ประกาศเลิกเล่น')].join(', '),'fan|'+x.tid,1)},
   ageAll:(C,gone)=>Car.ageTeams(C.teams,Car.land(C),C.meId,gone),
   // โอกาสที่นักเตะคนอื่นเลิกเล่นตามอายุ: เริ่ม 33 (ผู้รักษาประตู 35) คนเก่งเล่นได้นานกว่า ไม่มีใครเกิน 39
-  quitP(p){const a=p.age-(p.pos==='GK'?34:32);return p.age>39?1:a<1?0:clamp(a*.13-(ovr(p)-70)*.01,.03,.9)},
+  quitP(p){if(isStar(p)&&p.age<STAR[p.id].age+2)return 0;const a=p.age-(p.pos==='GK'?34:32);return p.age>39?1:a<1?0:clamp(a*.13-(ovr(p)-70)*.01,.03,.9)},
   // คนที่เลิกเล่น: เพื่อนร่วมทีมทั้งหมดและดาวดังของลีก 6 คน
   goneTop(C,L){const m=L.filter(x=>x.tid===C.club),s=L.filter(x=>x.tid!==C.club).sort((a,b)=>b.o-a.o).slice(0,6);return m.concat(s).map(({n,pos,age,o,t,tid})=>({n,pos,age,o,t,tid,m:tid===C.club?1:0}))},
   ageTeams(teams,land,meId,gone){for(const t of teams){t.players=t.players.map(p=>{if(p.id===meId){if(p.age>31){const n=p.age-31,old=p.age>36;for(const k of['pac','phy','dri','sho','def','gk'].concat(old?'pas':[]))p.st[k]=clamp(p.st[k]-Math.round(rand(.5,k==='pac'?2.2+n*.5:1.6+n*.35)*(old?1.5:1)),10,99);p.pot=Math.min(p.pot,ovr(p)+1)}return p}p.age++;
-      if(Math.random()<Car.quitP(p)){if(gone)gone.push({n:p.name,pos:p.pos,age:p.age,o:ovr(p),t:t.name,tid:t.id});const q=World.dress(genPlayer(p.pos,clamp(ovr(p)+randi(-3,6),48,90)),land);q.age=randi(17,20);q.num=p.num;return q}
+      if(!isStar(p)&&Math.random()<Car.quitP(p)){if(gone)gone.push({n:p.name,pos:p.pos,age:p.age,o:ovr(p),t:t.name,tid:t.id});const q=World.dress(genPlayer(p.pos,clamp(ovr(p)+randi(-3,6),48,90)),land);q.age=randi(17,20);q.num=p.num;return q}
       const d=p.age<=23?randi(0,3):p.age<=29?randi(-1,1):randi(-3,0);STATS.forEach(([k],i)=>{if(WEIGHT[p.pos][i])p.st[k]=clamp(p.st[k]+d,20,96)});return p});fixXI(t);autoXI(t)}},
   mustSign:C=>C.bye!==C.season&&C.sum&&C.sum.end&&C.m.until<=C.season,
   nextSeason(C){const last=C.sum;C.season++;C.sum=null;Car.decline(C);C.renew=null;C.m.energy=95;C.m.ban=0;C.prev=last&&{land:last.land,champ:last.champ,up:last.up,down:last.down,tr:last.tr,rank:last.rank,div:last.div,lg:last.lg,gone:last.gone};Car.newSeason(C)},

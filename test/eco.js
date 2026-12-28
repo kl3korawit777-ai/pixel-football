@@ -35,7 +35,7 @@ for(const[land,o]of[['TH',60],['EN',72],['SA',68]])for(let n=0;n<N;n++){const C=
  for(let g=0,got=0;g<5000&&C.stage!=='retired';g++){A(C.m.money>=0,'เงินติดลบ');
   if(C.stage==='week'){while(C.acts>0){const r=Car.act(C,C.m.energy<55?'rest':'t_'+({ST:'sho',CB:'def',GK:'gk'})[Car.me(C).pos]);if(r===null||/ไม่ได้|เกินไป/.test(r)&&Car.act(C,'rest')===null)break}const t=Car.team(C),x=Car.next(C),role=Car.role(C);Car.finishWeek(C,Car.sim(C,Car.lineup(C,t,role!=='out'),x.opp,role));gross+=C.m.last.wage+C.m.last.perf;if(spend())got=1;if(!done&&all())done=Car.me(C).age}
   else if(C.stage==='ucl'){const r=X.Ucl.role(C);X.Ucl.finish(C,Car.sim(C,Car.lineup(C,Car.team(C),r!=='out'),X.Ucl.opp(C,X.Ucl.mine(C).o.id),r))}
-  else if(C.stage==='event')Car.answer(C,0);else if(C.stage==='nat')Car.finishNat(C,Car.sim(C,Car.natTeam(C),Car.natOpp(C.nat),'start'));
+  else if(C.stage==='event')Car.answer(C,0);else if(C.stage==='nat')Car.finishNat(C,Car.sim(C,Car.natTeam(C),Car.natOpp(C.nat,C),'start'));
   else if(C.stage==='offers'){const b=C.offers.slice().sort((a,b)=>b.wage-a.wage)[0];if(b.wage>C.m.wage)Car.move(C,b);C.offers=[];C.stage='week'}
   else{seas++;if(!got)none++;got=0;bySeason.push(C.m.wage);if(Car.mustSign(C)){const L=C.offers.concat(C.renew?[C.renew]:[]).sort((a,b)=>b.wage-a.wage)[0];L===C.renew?Car.renew(C,L):Car.move(C,L)}if(Car.me(C).age>=37)Car.retire(C);else Car.nextSeason(C)}}
  res.push({done,none,seas});console.log(land,Car.me(C).pos,'ค่าเหนื่อยแรก/สูงสุด',bySeason[0],Math.max(...bySeason),'รวม(ล้าน)',(gross/1e6).toFixed(1),'ซื้อครบตอนอายุ',done||'-','ฤดูกาลที่ไม่ได้ซื้อ',none+'/'+seas,'ของสะสม',C.m.cols.length)}

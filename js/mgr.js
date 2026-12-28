@@ -2,7 +2,7 @@
 // เงินเป็นหน่วยกลาง (บาท) เหมือนโหมดอาชีพ ใช้ปฏิทิน ตาราง และถ้วยยุโรปชุดเดียวกัน (Cal, Car.draw/round/table, Ucl)
 const M_ROLE=['ตัวหลัก','ตัวจริง','ตัวหมุนเวียน','ตัวสำรอง'],M_NEED=[.85,.62,.32,.06]; // สัดส่วนนัดที่แต่ละบทบาทคาดว่าจะได้ลง
 const M_MIN=18,M_MAX=26,AC_MAX=10,AC_AGE=17,SC_MAX=3;
-const M_REG={home:['ในประเทศ'],eu:['ยุโรป',['EN','ES','IT','DE','FR']],as:['เอเชีย',['TH','JP','SA']],am:['อเมริกา',['US','BR']]};
+const M_REG={home:['ในประเทศ'],eu:['ยุโรป',['EN','ES','IT','DE','FR','TR']],as:['เอเชีย',['TH','JP','SA']],am:['อเมริกา',['US','BR']]};
 const M_TR=[...STATS.map(([k,n])=>[k,n]),['fit','ฟิตเนส'],['rest','พัก']],M_INT=['เบา','ปกติ','หนัก'];
 // ตำแหน่งใกล้เคียง เล่นแทนได้โดยเสียแค่ 2 ตำแหน่งที่ไม่คุ้นเสีย 7
 const M_NEAR={GK:[],CB:['DM','LB','RB'],LB:['RB','CB','LW'],RB:['LB','CB','RW'],DM:['CM','CB'],CM:['DM','AM'],AM:['CM','LW','RW','ST'],LW:['RW','AM','ST','LB'],RW:['LW','AM','ST','RB'],ST:['AM','LW','RW']};
@@ -52,7 +52,7 @@ const Mgr={
   create(teams,clubId,land,mg){
     const own=teams.find(t=>t.id===clubId&&!t.div),ts=clone(land==='TH'?teams:World.base(land).concat(own?[own]:[])),club=ts.find(t=>t.id===clubId);
     if(own){const weak=ts.filter(t=>t.div===2).sort((a,b)=>teamOvr(a)-teamOvr(b))[0];weak.div=0;club.div=2}
-    const C={v:1,mgr:1,land,world:{},teams:ts.filter(t=>t.div),club:null,season:1,week:1,stage:'week',day:Cal.from(1,1),scorers:{},hist:[],trophies:[],box:[],gone:[],free:[],off:[],jobs:[],rp:[],nq:[],res:[],
+    const C={v:1,mgr:1,sx:{},s0:0,land,world:{},teams:ts.filter(t=>t.div),club:null,season:1,week:1,stage:'week',day:Cal.from(1,1),scorers:{},hist:[],trophies:[],box:[],gone:[],free:[],off:[],jobs:[],rp:[],nq:[],res:[],
       mg:{name:mg.name,look:mg.look,style:STYLES[mg.style]?mg.style:'bal',rep:0,until:3},as:{tac:0,tr:1,sc:0},sq:{},ac:{lv:1,kids:[]},sc:[],plans:[null,null,null],cap:null,neg:null,lv:{},fin:{bank:0,tb:0,wb:0,led:{},hist:[]},bd:{tr:60,tgt:1,warn:0,ask:0,time:0},rep:60};
     C.teams.forEach(t=>C.lv[t.id]=teamOvr(t));C.mg.rep=clamp(Math.round((teamOvr(club)-50)*1.4),8,60);Mgr.join(C,clubId);Mgr.newSeason(C);return C},
   // เข้ารับงานที่สโมสรในลีกปัจจุบัน
@@ -77,8 +77,8 @@ const Mgr={
   // ---------- โลกนอกลีกของเรา ----------
   // ทีมของลีกอื่น ณ ฤดูกาลนี้ คำนวณจากต้นฉบับทุกครั้ง เซฟจึงไม่ต้องเก็บ
   world(C,land){
-    const k=land+C.season+'|'+C.gone.length+'|'+hash(C.gone.join());if(Mgr.cache[land]&&Mgr.cache[land].k===k)return Mgr.cache[land].v;
-    const gone=new Set(C.gone),B=clone(land==='TH'?baseTeams():World.base(land));for(const t of B){t.players=t.players.map((p,i)=>Mgr.aged(p,C.season-1,land)).filter(p=>!gone.has(p.id));Mgr.refill(t,land,1,gone);autoXI(t)}
+    Stars.note(C);const k=land+C.season+'|'+hash(JSON.stringify(C.sx))+'|'+C.gone.length+'|'+hash(C.gone.join());if(Mgr.cache[land]&&Mgr.cache[land].k===k)return Mgr.cache[land].v;
+    const gone=new Set(C.gone),B=clone(land==='TH'?baseTeams():World.base(land));for(const t of B){t.players=t.players.filter(p=>!isStar(p)).map(p=>Mgr.aged(p,C.season-1,land)).filter(p=>!gone.has(p.id)).concat(t.players.filter(p=>isStar(p)&&Stars.at(C,STAR[p.id])===t.id).map(p=>({...Stars.make(STAR[p.id],Stars.n(C)),num:p.num})));Mgr.refill(t,land,1,gone);autoXI(t)}Stars.sync(C,B,land);
     Mgr.cache[land]={k,v:B};return B},
   // นักเตะต้นฉบับเมื่อผ่านไป n ฤดูกาล เลิกเล่นแล้วมีดาวรุ่งรหัสใหม่มาแทน (ผลเหมือนเดิมทุกครั้ง)
   aged(p,n,land){
@@ -188,9 +188,9 @@ const Mgr={
     n.msg=o.w<W.w*.97?'ขอค่าเหนื่อยราว '+cash(C,nice(W.w*(1+(1-v)*.1)))+' ต่อฤดูกาล':o.r>W.r?'อยากได้บทบาท'+M_ROLE[W.r]:'อยากได้สัญญา '+W.y+' ปี';return'no'},
   doBuy(C){
     const n=C.neg,f=Mgr.find(C,n.id,n.land);if(!f||f.src==='own')return Mgr.fail(C,'นักเตะย้ายไปทีมอื่นแล้ว');if(n.fee>C.fin.tb)return'งบซื้อตัวไม่พอ';if(Mgr.team(C).players.length>=M_MAX)return'ทีมเต็ม '+M_MAX+' คนแล้ว';const p=clone(f.p);
-    p.pot=potOf(f.p);if(f.src==='lg'){f.t.players=f.t.players.filter(q=>q.id!==p.id);Mgr.refill(f.t,C.land);autoXI(f.t)}else if(f.src==='free')C.free=C.free.filter(q=>q.id!==p.id);else Mgr.leave(C,p.id);
+    p.pot=potOf(f.p);if(f.src==='lg'){f.t.players=f.t.players.filter(q=>q.id!==p.id);Mgr.refill(f.t,C.land);autoXI(f.t)}else if(f.src==='free')C.free=C.free.filter(q=>q.id!==p.id);else Mgr.leave(C,p.id,C.club);
     if(n.fee){C.fin.tb-=n.fee;Mgr.led(C,'buy',n.fee)}Mgr.add(C,p,C.season+n.off.y-1,n.off.w,n.off.r);C.rp=C.rp.filter(r=>r.id!==p.id);C.sq[p.id].fee=n.fee;Mgr.say(C,'เซ็นสัญญา '+p.name,(n.fee?'ค่าตัว '+cash(C,n.fee):'ไม่มีค่าตัว')+' ค่าเหนื่อย '+cash(C,n.off.w)+' ต่อฤดูกาล ถึง'+Cal.end(C.sq[p.id].u),'squad');n.st='done';n.msg=p.name+' เข้าร่วมทีมแล้ว';return'ok'},
-  leave(C,id){C.gone.push(id);C.gone=C.gone.slice(-400)},
+  leave(C,id,to){if(STAR[id]){Stars.set(C,id,to||'free');return}C.gone.push(id);C.gone=C.gone.slice(-400)},
   // ---------- ต่อสัญญา ----------
   renewErr(C,id){const s=C.sq[id];return!s?'ไม่พบนักเตะ':C.stage==='season'&&s.u<C.season?'หมดสัญญาแล้ว':(C.no||[]).includes(id)?'นักเตะยังไม่อยากคุยในช่วงนี้':s.rel<38?'ความสัมพันธ์ต่ำเกินไป นักเตะไม่ยอมต่อสัญญา':s.u>C.season+3?'สัญญายังเหลืออีกนาน':''},
   startRenew(C,id){const e=Mgr.renewErr(C,id);if(e)return e;const p=byId(Mgr.team(C),id),W=Mgr.wants(C,p,'renew');C.neg={k:'renew',id,land:C.land,src:'own',n:p.name,st:'wage',ask:0,bid:0,fee:0,pt:3,want:W,off:{w:C.sq[id].w,y:W.y,r:C.sq[id].r},msg:''};return''},
@@ -205,7 +205,7 @@ const Mgr={
   answer(C,id,a){const o=C.off.find(x=>x.id===id);if(!o)return'';if(a==='no'){C.off=C.off.filter(x=>x!==o);const s=C.sq[id];if(s.rq)s.rel=clamp(s.rel-6,0,100);return'ปฏิเสธข้อเสนอแล้ว'}
     if(a==='more'){if(o.up)return'';o.up=1;if(Math.random()<.5){o.fee=nice(o.fee*rand(1.08,1.2));return o.tn+' เพิ่มเป็น '+cash(C,o.fee)}C.off=C.off.filter(x=>x!==o);return o.tn+' ถอนข้อเสนอ'}
     const e=Mgr.sellErr(C,id);if(e)return e;if(!Mgr.open(C))return'ตลาดปิดอยู่';return Mgr.sell(C,o)},
-  sell(C,o){const t=Mgr.team(C),p=byId(t,o.id);if(!p)return'';C.off=C.off.filter(x=>x.id!==o.id);Mgr.drop(C,o.id);Mgr.led(C,'sell',o.fee);C.fin.tb+=Math.round(o.fee*.85);const b=o.land===C.land&&C.teams.find(x=>x.id===o.tid);if(b)Mgr.take(b,p);else Mgr.leave(C,p.id);Mgr.say(C,p.name+' ย้ายไป '+o.tn,'ค่าตัว '+cash(C,o.fee)+' เข้างบซื้อตัว 85%','money');return p.name+' ย้ายไป '+o.tn+' แล้ว'},
+  sell(C,o){const t=Mgr.team(C),p=byId(t,o.id);if(!p)return'';C.off=C.off.filter(x=>x.id!==o.id);Mgr.drop(C,o.id);Mgr.led(C,'sell',o.fee);C.fin.tb+=Math.round(o.fee*.85);const b=o.land===C.land&&C.teams.find(x=>x.id===o.tid);if(b)Mgr.take(b,p);else Mgr.leave(C,p.id,o.tid);Mgr.say(C,p.name+' ย้ายไป '+o.tn,'ค่าตัว '+cash(C,o.fee)+' เข้างบซื้อตัว 85%','money');return p.name+' ย้ายไป '+o.tn+' แล้ว'},
   // ทีมอื่นรับนักเตะเข้า เกิน 22 คนตัดคนที่อ่อนที่สุดออก
   take(t,p){const N=new Set(t.players.map(q=>q.num));if(N.has(p.num)){let n=2;while(N.has(n))n++;p.num=n}t.players.push(p);autoXI(t);while(t.players.length>22){const w=t.players.filter(q=>!t.xi.includes(q.id)&&(q.pos!=='GK'||t.players.filter(z=>z.pos==='GK').length>2)).sort((a,b)=>ovr(a)-ovr(b))[0];t.players=t.players.filter(q=>q!==w)}},
   drop(C,id){const t=Mgr.team(C);t.players=t.players.filter(p=>p.id!==id);delete C.sq[id];if(C.neg&&C.neg.id===id)C.neg=null;C.off=C.off.filter(x=>x.id!==id);Mgr.fill(C)},
@@ -288,7 +288,7 @@ const Mgr={
   // รับงานใหม่ ระหว่างฤดูกาลหรือหลังจบฤดูกาล
   takeJob(C,i){
     const j=C.jobs[i];if(!j)return false;const end=C.stage==='season';if(end)Mgr.exit(C);
-    if(j.land!==C.land){const T=clone(Mgr.world(C,j.land));C.land=j.land;C.teams=T;C.lv={};C.free=[];T.forEach(t=>C.lv[t.id]=teamOvr(t));C.rp=C.rp.filter(r=>r.land!==j.land)}
+    if(j.land!==C.land){Stars.note(C);const T=clone(Mgr.world(C,j.land));C.land=j.land;C.teams=T;C.lv={};C.free=[];T.forEach(t=>C.lv[t.id]=teamOvr(t));C.rp=C.rp.filter(r=>r.land!==j.land)}
     C.club=j.id;const t=Mgr.team(C);C.mg.rep=clamp(C.mg.rep,3,100);
     if(end){C.season++;C.sum=null;C.stage='week';Mgr.join(C,j.id);Mgr.newSeason(C)}
     else{const w=C.week;if(!C.tbl[j.id]){Car.draw(C);for(let k=1;k<=Math.min(w,WEEKS);k++)Car.round(C,k)}Mgr.join(C,j.id);C.stage='week';C.day++;Mgr.freeAgents(C);if(w>=WEEKS){C.stage='season';C.sum=Mgr.endSeason(C)}else{C.week=w+1;Mgr.offers(C);if(Ucl.after(C,w))Mgr.drain(C)}}
@@ -312,10 +312,11 @@ const Mgr={
     for(const x of L){const n=clamp(Math.round(C.lv[x.id]-teamOvr(x)),-3,3);if(n)for(const p of x.players)STATS.forEach(([k],j)=>{if(WEIGHT[p.pos][j])p.st[k]=clamp(p.st[k]+n,20,95)});autoXI(x)}
     // ทีมเรา: อายุเพิ่ม เลิกเล่น หมดสัญญา
     const out=[],ret=[],kids=[];for(const p of t.players.slice()){const s=C.sq[p.id];p.age++;const a=p.age;
-      if(Math.random()<Car.quitP(p)){ret.push(p.name);Mgr.cut(C,p.id);continue}if(s.u<=C.season){out.push(p.name);Mgr.cut(C,p.id);p.num=0;C.free.unshift(p);continue}
+      if(Math.random()<Car.quitP(p)){ret.push(p.name);Mgr.cut(C,p.id);if(isStar(p))C.sx[p.id]=0;continue}if(s.u<=C.season){out.push(p.name);Mgr.cut(C,p.id);p.num=0;C.free.unshift(p);continue}
       const d=a<=21?rand(0,1.4):a<=29?0:a<=31?-rand(0,1.6):-rand(.4,2.6);if(d)STATS.forEach(([k],j)=>{if(WEIGHT[p.pos][j]&&(d<0||ovr(p)<p.pot))p.st[k]=clamp(Math.round(p.st[k]+d),20,97)});if(a>=30)p.pot=Math.min(p.pot,ovr(p)+1);s.o0=ovr(p);s.up=0}
     for(const p of C.ac.kids.slice()){p.age++;if(p.age>=20){kids.push(p.name);Mgr.dropKid(C,p.id)}}
     C.free.forEach(p=>p.age++);C.free=C.free.slice(0,8);const n0=t.players.length;Mgr.refill(t,land);for(const p of t.players)if(!C.sq[p.id]){p.pot=potOf(p);C.sq[p.id]=Mgr.deal(C,p,C.season+2,Mgr.mw(ovr(p),land)*.7,3)}Mgr.fill(C);
+    const sm=Stars.market(C);C.sm=sm.mv.slice(0,6).map(x=>x.s.name+' ย้ายจาก '+(x.from||'สโมสรเดิม')+' ไป '+x.to);if(sm.mv.length)Mgr.say(C,'ตลาดซุปตาร์: '+C.sm[0],[...C.sm.slice(1),...sm.ret.map(s=>s.name+' เลิกเล่น')].join(', ').slice(0,190),'market');
     C.rep=clamp(C.rep+clamp((teamOvr(t)-C.rep)*.3,-1.2,1.2)+(mv<0?1:mv>0?-1.5:0)+(rank<=2?.4:0),50,92);
     // เงินล้นเกินสองเท่าของรายได้ เจ้าของนำไปปรับปรุงสนาม
     const top=Mgr.R(C)*1.1;let inv=0;if(f.bank>top){inv=Math.round((f.bank-top)*.7);f.bank-=inv}
@@ -325,5 +326,5 @@ const Mgr={
   cut(C,id){const t=Mgr.team(C);t.players=t.players.filter(p=>p.id!==id);delete C.sq[id]},
   nextSeason(C){if(C.sum&&C.sum.must)return false;C.season++;C.sum=null;C.jobs=[];Mgr.target(C);Mgr.budget(C);Mgr.intake(C);Mgr.newSeason(C);return true},
   // เซฟที่ขาดค่าใหม่
-  upgrade(C){if(!C||!C.mgr||!Array.isArray(C.teams)||!C.sq)return null;for(const[k,v]of Object.entries({box:[],gone:[],free:[],off:[],jobs:[],rp:[],nq:[],res:[],world:{},plans:[null,null,null],as:{tac:0,tr:1,sc:0},sc:[],pool:[]}))if(C[k]===undefined)C[k]=v;return C}
+  upgrade(C){if(!C||!C.mgr||!Array.isArray(C.teams)||!C.sq)return null;for(const[k,v]of Object.entries({box:[],gone:[],free:[],off:[],jobs:[],rp:[],nq:[],res:[],world:{},plans:[null,null,null],as:{tac:0,tr:1,sc:0},sc:[],pool:[]}))if(C[k]===undefined)C[k]=v;return Stars.upgrade(C)}
 };

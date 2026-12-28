@@ -1,6 +1,6 @@
 // เศรษฐกิจในอาชีพ: ค่าเหนื่อย ภาษี สกุลเงิน ร้านค้า ทรัพย์สิน และธุรกิจ
 // เงินทุกยอดในเซฟเก็บเป็นหน่วยกลาง (บาท) แปลงเป็นสกุลของลีกเฉพาะตอนแสดงผล ย้ายลีกแล้วมูลค่าจึงไม่เปลี่ยน
-const CUR={TH:['฿',1],JP:['¥',.22],EN:['£',44],ES:['€',38],IT:['€',38],DE:['€',38],FR:['€',38],US:['$',33],BR:['R$',6],SA:['SAR ',9]};
+const CUR={TH:['฿',1],JP:['¥',.22],EN:['£',44],ES:['€',38],IT:['€',38],DE:['€',38],FR:['€',38],US:['$',33],BR:['R$',6],SA:['SAR ',9],TR:['TL ',.8]};
 const money=(n,land)=>{const[s,r]=CUR[land]||CUR.TH,v=Math.round(n/r),a=Math.abs(v);return(v<0?'-':'')+s+(a>=1e6?(a/1e6).toLocaleString('en-US',{maximumFractionDigits:a>=1e8?0:2})+' ล้าน':a.toLocaleString('en-US'))};
 const cash=(C,n)=>money(n,C.land||'TH');
 const wageOf=(o,f=0)=>Math.round(8000*Math.pow(1.075,o-55)*(1+f/250)/100)*100;

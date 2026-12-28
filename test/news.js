@@ -12,7 +12,7 @@ for(const land of['TH','EN','JP','BR']){const src=land==='TH'?X.baseTeams():X.Wo
    A(News.fresh(C));News.read(C);A(!News.fresh(C));big=Math.max(big,JSON.stringify(C.daily).length);
    const o=Car.next(C).opp,r=Car.role(C),R=Car.sim(C,Car.lineup(C,Car.team(C),r!=='out'),o,r);last={gf:R.gf,ga:R.ga,opp:o.name};Car.finishWeek(C,R);const f=News.cur(C);if(C.stage==='week')A(C.daily[1].d[C.daily[1].d.length-1][0][1].includes(o.name),'วันแข่ง')}
   else if(C.stage==='ucl'){const r=X.Ucl.role(C);X.Ucl.finish(C,Car.sim(C,Car.lineup(C,Car.team(C),r!=='out'),X.Ucl.opp(C,X.Ucl.mine(C).o.id),r));A(News.list(C).pop().l.some(x=>x[0]==='ucl'))}
-  else if(C.stage==='event')Car.answer(C,0);else if(C.stage==='nat'){Car.finishNat(C,Car.sim(C,Car.natTeam(C),Car.natOpp(C.nat),'start'));A(News.list(C).pop().l.some(x=>x[0]==='nat'));A(News.fresh(C))}
+  else if(C.stage==='event')Car.answer(C,0);else if(C.stage==='nat'){Car.finishNat(C,Car.sim(C,Car.natTeam(C),Car.natOpp(C.nat,C),'start'));A(News.list(C).pop().l.some(x=>x[0]==='nat'));A(News.fresh(C))}
   else if(C.stage==='offers'){A.equal(C.day,Cal.jan(C.season));if(C.offers[0]&&g%2){News.read(C);Car.move(C,C.offers[0]);A.equal(News.list(C).pop().l[0][0],'move');A(News.fresh(C));last=null}Car.decline(C);C.stage='week'}
   else if(C.stage==='season'){if(Car.mustSign(C)){if(C.renew)Car.renew(C,C.renew);else Car.move(C,C.offers[0])}const h=C.sum.champ,same=Car.land(C)===C.sum.land;Car.nextSeason(C);last=null;if(same)A(News.cur(C).d[0].some(x=>x[1].includes(h)))}}}
 A(big<60000,'ข่าวใหญ่ '+big);A(dup<n*.004,'พาดหัวใหญ่ซ้ำ '+dup);

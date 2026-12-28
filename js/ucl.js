@@ -35,7 +35,7 @@ const Ucl={
   why:C=>C.ucl.ban>0?'ติดโทษแบนในถ้วยนี้ 1 นัด':Car.injName(C)+' '+Car.backText(C),
   // ทีมเต็มของคู่แข่ง สร้างจากต้นฉบับของลีกแล้วปรับให้เท่าระดับที่บันทึกไว้ เซฟจึงไม่ต้องเก็บนักเตะ
   opp(C,id){const b=C.ucl.T[id],W=C.world&&C.world[b.land],live=C.teams.find(t=>t.id===id)||(W&&W.teams.find(t=>t.id===id));if(live)return clone(live);
-    const t=clone(World.base(b.land).find(t=>t.id===id));for(let i=0;i<4;i++){const n=b.o-teamOvr(t);if(n<=0)break;for(const q of t.players){const k=Math.min(n,Math.max(0,92-ovr(q)));STATS.forEach(([s],j)=>{if(WEIGHT[q.pos][j])q.st[s]=clamp(q.st[s]+k,20,96)})}}fixXI(t);return t},
+    const t=Stars.sync(C,[clone(World.base(b.land).find(t=>t.id===id))],b.land)[0];for(let i=0;i<4;i++){const n=b.o-teamOvr(t);if(n<=0)break;for(const q of t.players){const k=Math.min(n,Math.max(0,92-ovr(q)));STATS.forEach(([s],j)=>{if(WEIGHT[q.pos][j])q.st[s]=clamp(q.st[s]+k,20,96)})}}fixXI(t);return t},
   pw(C,id){const t=C.teams.find(t=>t.id===id);return t?teamPower(t):C.ucl.T[id].pw},
   // ---------- ผลการแข่ง ----------
   // ดวลจุดโทษจำลอง: ข้างละ 5 แล้วต่อทีละคู่ หยุดเมื่อตามไม่ทัน
