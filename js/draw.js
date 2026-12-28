@@ -1,5 +1,6 @@
 // วาดสนามแบบกล้องข้าง: x ไปขวา, y คือความลึก, z คือความสูง
 const XS=8,YS=3.6,ZS=13,MX=200,MT=66,MB=26;
+const lumOf=c=>(parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.59+parseInt(c.slice(5,7),16)*.11)/255;
 const Draw={
   trim:144, // ขอบซ้ายขวาที่กล้องไม่โชว์ บนมือถือเป็น 0 เพื่อให้ประตูพ้นปุ่ม
   cam:{x:300,y:0},W:426,H:240,bg:null,key:'',balls:null,
@@ -8,6 +9,7 @@ const Draw={
   build(m){
     const w=PW*XS+MX*2,h=Math.round(PH*YS)+MT+MB,[c,g]=this.mk(w,h),r=seeded(7),N=this.V=m.venue||{pat:0,tone:0,stand:0,track:false,fill:.9,time:'day',wx:'clear'},[ca,cb]=GRASS[N.tone],ph=PH*YS;this.ww=w;this.wh=h;
     g.fillStyle=mix(cb,'#14502c',.35);g.fillRect(0,MT-10,w,h);this.turf(g,N.pat,ca,cb,ph);
+    if(N.cup){g.fillStyle='#17389f';g.fillRect(0,MT-10,w,7);g.fillRect(0,MT+ph+8,w,MB);g.fillRect(0,MT-10,MX-64,h);g.fillRect(w-MX+64,MT-10,MX,h);g.fillStyle='#4f8cff';g.fillRect(MX-64,MT-3,w-2*MX+128,1);g.fillRect(MX-64,MT+ph+7,w-2*MX+128,1);const q=seeded(3);for(let i=0;i<90;i++){const x=q()*w|0,y=MT+q()*(h-MT)|0;if(x<MX-70||x>w-MX+70||y>MT+ph+11)this.spark(g,x,y,i%4?1:2)}}
     if(N.track){g.fillStyle='#b5573f';g.fillRect(0,MT-9,w,6);g.fillRect(0,MT+ph+8,w,MB);g.fillStyle='#e8c9b8';g.fillRect(0,MT-6,w,1);for(let y=12;y<MB;y+=6)g.fillRect(0,MT+ph+y,w,1)}
     if(N.wx==='snow'){g.fillStyle='rgba(240,246,255,.3)';g.fillRect(0,MT-10,w,h);for(let i=0;i<900;i++){g.fillStyle='rgba(250,252,255,.5)';g.fillRect(r()*w|0,MT+r()*(h-MT)|0,3+r()*9|0,2)}}
     if(N.wx==='rain')for(let i=0;i<70;i++){const x=r()*w|0,y=MT+6+r()*(ph-12)|0,l=8+r()*22|0;g.fillStyle='rgba(150,200,230,.22)';g.fillRect(x,y,l,3);g.fillRect(x+3,y-1,l-6,5)}
@@ -19,10 +21,11 @@ const Draw={
       for(let a=-.92;a<.92;a+=.02)g.fillRect(X(f(11+Math.cos(a)*9.15)),Y(34+Math.sin(a)*9.15),1,1)}
     for(let a=0;a<6.29;a+=.01)g.fillRect(X(52.5+Math.cos(a)*9.15),Y(34+Math.sin(a)*9.15),1,1);g.fillRect(X(52.5)-1,Y(34)-1,4,3);
     // ป้ายข้างสนาม
-    const ads=['#ff4b3e','#fff6dd','#2a67d8','#ffd23c','#fff6dd','#e0479e'];for(let i=0;i<w/72;i++){const x=i*72;g.fillStyle=ads[i%6];g.fillRect(x,MT-21,72,12);g.fillStyle=i%6===1||i%6===3||i%6===4?'#1f1838':'#ffffff';const t=['PIXEL','GOAL','KICK','STAR','BOOT','FANS'][i%6];g.font='bold 9px monospace';g.textAlign='center';g.fillText(t,x+36,MT-12);g.fillStyle='rgba(20,10,40,.35)';g.fillRect(x,MT-9,72,2)}
-    this.tint(g,N,0,0,w,h);this.bg=c;
-    this.crowd=[0,1].map(f=>{const[q,k]=this.mk(w,46);const R=seeded(11);this.stand(k,N,m.kits[0],w);const cols=[m.kits[0].c1,m.kits[0].c2,m.kits[1].c1,m.kits[1].c2,'#ffffff','#ffd23c'];
-      for(let row=N.stand===2?2:N.stand===1?1:0;row<6;row++){if(N.stand!==3){k.fillStyle=row%2?'#46346d':'#3f2f63';k.fillRect(0,row*8,w,8)}for(let x=2+row%2*3;x<w;x+=7){const a=R(),b=R(),d=R();if(a>N.fill||(N.stand===3&&x%112<9))continue;const y=row*8+(f&&d<.4?-1:0)+1,home=x<w/2?0:2;k.fillStyle=SKIN[Math.floor(b*8)];k.fillRect(x,y,3,3);k.fillStyle=a<.72?cols[home+(b<.6?0:1)]:cols[4+(b<.5?1:0)];k.fillRect(x-1,y+3,5,4);if(f&&d<.25){k.fillRect(x-2,y,1,3);k.fillRect(x+4,y,1,3)}}}this.standTop(k,N,w);this.tint(k,N,0,0,w,46);if(N.time==='night')this.lamps(k,w);return q});
+    const LK=N.cup?LOOKU:LOOKV[N.land]||LOOKV.TH,ads=()=>{for(let i=0;i<w/72;i++){const x=i*72,a=LK.ad[i%4];g.fillStyle=a;g.fillRect(x,MT-21,72,12);g.fillStyle=lumOf(a)>.55?'#1f1838':'#ffffff';g.font='bold 9px monospace';g.textAlign='center';g.fillText(LK.tx[i%4],x+36,MT-12);if(N.cup){this.spark(g,x+7,MT-15,2);this.spark(g,x+64,MT-15,2);g.fillStyle='#8fc0ff';g.fillRect(x,MT-21,72,1)}g.fillStyle='rgba(20,10,40,.35)';g.fillRect(x,MT-9,72,2)}};
+    // ป้ายไฟของถ้วยยุโรปสว่างกว่าความมืดรอบสนาม
+    if(!N.cup)ads();this.tint(g,N,0,0,w,h);if(N.cup)ads();this.bg=c;
+    this.crowd=[0,1].map(f=>{const[q,k]=this.mk(w,46);const R=seeded(11);this.stand(k,N,N.cup?{c1:'#2456d8'}:m.kits[0],w);const cols=[m.kits[0].c1,m.kits[0].c2,m.kits[1].c1,m.kits[1].c2,'#ffffff',N.cup?'#6fb0ff':'#ffd23c'];
+      for(let row=N.stand===2?2:N.stand===1?1:0;row<6;row++){if(N.stand!==3){k.fillStyle=LK.st[row%2];k.fillRect(0,row*8,w,8)}for(let x=2+row%2*3;x<w;x+=7){const a=R(),b=R(),d=R();if(a>N.fill||(N.stand===3&&x%112<9))continue;const y=row*8+(f&&d<.4?-1:0)+1,home=x<w/2?0:2;k.fillStyle=SKIN[Math.floor(b*8)];k.fillRect(x,y,3,3);k.fillStyle=a<(N.cup?.6:.72)?cols[home+(b<.6?0:1)]:cols[4+(b<.5?1:0)];k.fillRect(x-1,y+3,5,4);if(f&&d<.25){k.fillRect(x-2,y,1,3);k.fillRect(x+4,y,1,3)}}}this.standTop(k,N,w);this.tint(k,N,0,0,w,46);if(N.time==='night')this.lamps(k,w,N.cup);return q});
   },
   // ลายตัดหญ้า: แถบตั้ง ตาราง แถบนอน เฉียง วงกลม
   turf(g,pat,a,b,ph){const W=PW*XS;g.fillStyle=b;g.fillRect(MX,MT,W,ph);g.fillStyle=a;
@@ -37,7 +40,17 @@ const Draw={
   standTop(k,V,w){
     if(V.stand===1){k.fillStyle='#d5d2e6';k.fillRect(0,0,w,6);k.fillStyle='#8f88a6';k.fillRect(0,6,w,2);for(let x=30;x<w;x+=90){k.fillStyle='#b9b5d0';k.fillRect(x,6,3,40)}}
     if(V.stand===3)for(let x=0;x<w;x+=112){k.fillStyle='#d8d3c4';k.fillRect(x,0,8,46);k.fillStyle='#b5af9e';for(let y=3;y<46;y+=5)k.fillRect(x,y,8,1)}},
-  lamps(k,w){for(let x=70;x<w;x+=230){k.fillStyle='rgba(255,250,214,.25)';k.fillRect(x-7,0,34,12);k.fillStyle='#fffbe0';for(let i=0;i<4;i++)k.fillRect(x+i*5,2,4,4)}},
+  // ผืนผ้าวงกลมกลางสนามก่อนเริ่มนัดถ้วยยุโรป สะบัดเป็นคลื่น
+  cloth(g,X,Y,t){const cx=X(52.5),cy=Y(34),rx=74,ry=33;for(let y=-ry;y<=ry;y+=2){const w=Math.round(rx*Math.sqrt(1-y*y/ry/ry)),o=Math.round(Math.sin(t*3+y*.16)*2);g.fillStyle=(y+ry)%12<6?'#16309c':'#1b3bb4';g.fillRect(cx-w+o,cy+y,w*2,2);g.fillStyle='#8fc0ff';g.fillRect(cx-w+o,cy+y,3,2);g.fillRect(cx+w+o-3,cy+y,3,2)}
+    for(let i=0;i<8;i++){const a=i/8*6.283+.39;this.spark(g,Math.round(cx+Math.cos(a)*54+Math.sin(t*3+i)),Math.round(cy+Math.sin(a)*23),3,'#ffffff')}cup(g,cx-9,cy-11,2)},
+  // ไฟน้ำเงิน ลำแสง และเศษกระดาษของคัตซีนถ้วยยุโรป
+  cupFx(g,X,Y,W,H,m,sc){
+    if(sc.dim>0){g.fillStyle='rgba(4,8,34,'+sc.dim.toFixed(2)+')';g.fillRect(0,0,W,H)}
+    if(sc.lit>0){g.save();g.globalCompositeOperation='lighter';const L=g.createLinearGradient(0,0,0,H*.86);L.addColorStop(0,'rgba(70,130,255,.3)');L.addColorStop(1,'rgba(50,110,255,0)');for(let i=0;i<5;i++){if(i>=sc.lit)break;const k=[2,1,3,0,4][i],x=W*(k+.5)/5,s=Math.sin(m.t*.7+k*1.7)*W*.09,b=H*.86;g.fillStyle=L;g.beginPath();g.moveTo(x-4,0);g.lineTo(x+4,0);g.lineTo(x+s+44,b);g.lineTo(x+s-44,b);g.fill();g.fillStyle='rgba(150,195,255,.5)';g.fillRect(x-9,0,18,5)}g.restore()}
+    if(sc.kind==='cup'){const p=sc.star;if(p&&sc.step==='lift')cup(g,X(p.x)-13,Y(p.y)-66+Math.round(Math.sin(m.t*5)*2),3);for(let i=0;i<70;i++){const y=(i*37.7+m.t*(34+i%5*9))%(H+8)-4,x=(i*71.3+Math.sin(m.t*2+i)*10+W)%W;g.fillStyle=['#ffd23c','#4f8cff','#ffffff','#cfe3ff'][i%4];g.fillRect(x|0,y|0,i%3?2:3,i%2?3:2)}}},
+  // ประกายสี่แฉก ลายประจำถ้วยยุโรป
+  spark(g,x,y,k,c='#cfe3ff'){g.fillStyle=c;g.fillRect(x-k,y,k*2+1,1);g.fillRect(x,y-k,1,k*2+1)},
+  lamps(k,w,cup){for(let x=70;x<w;x+=230){k.fillStyle=cup?'rgba(90,160,255,.35)':'rgba(255,250,214,.25)';k.fillRect(x-7,0,34,12);k.fillStyle=cup?'#e2efff':'#fffbe0';for(let i=0;i<4;i++)k.fillRect(x+i*5,2,4,4)}},
   // สีบรรยากาศทาลงฉากหลังอย่างเดียว นักเตะและบอลจึงยังเด่น
   tint(g,V,x,y,w,h){for(const c of[{eve:'rgba(255,140,60,.13)',night:'rgba(14,16,60,.34)'}[V.time],{cloud:'rgba(60,70,90,.12)',rain:'rgba(30,45,80,.2)',hot:'rgba(255,214,90,.1)',fog:'rgba(200,210,220,.14)'}[V.wx]])if(c){g.fillStyle=c;g.fillRect(x,y,w,h)}},
   // ฝน หิมะ หมอก ที่เคลื่อนไหวหน้ากล้อง
@@ -69,6 +82,7 @@ const Draw={
     const X=x=>Math.round(this.sx(x)-ox),Y=y=>Math.round(this.sy(y)-oy);
     if(sc){const x=X(52.5),y=Y(0);g.fillStyle='#1c1428';g.fillRect(x-24,y-42,48,38);g.fillStyle='#3a2a5c';g.fillRect(x-24,y-42,48,4);g.fillStyle='#0d0914';g.fillRect(x-19,y-37,38,33)} // อุโมงค์
     this.goal(g,X,Y,0);
+    if(sc&&sc.cloth)this.cloth(g,X,Y,m.t);if(sc&&sc.plinth){const x=X(48.4),y=Y(9);g.fillStyle='rgba(12,20,40,.4)';g.fillRect(x-11,y-1,22,4);g.fillStyle='#0b1c66';g.fillRect(x-8,y-13,16,14);g.fillStyle='#4f8cff';g.fillRect(x-9,y-14,18,2);cup(g,x-9,y-34,2)}
         const L=m.pl.map(p=>({y:p.y,p}));L.push({y:b.owner&&b.owner.fy<-.42?b.owner.y-.3:b.y+.05,b});const M=m.marks;if(M)this.markSort(L,M);L.sort((a,c)=>a.y-c.y);if(M)this.marksGround(g,X,Y,m,M);
     const aim=m.human>=0&&!sc?m.preview():null;if(aim)this.aimLine(g,X,Y,m,aim);
     for(const o of L){if(o.p){const p=o.p,x=X(p.x),y=Y(p.y);if(p.hide||x<-20||x>W+20)continue;
@@ -86,7 +100,7 @@ const Draw={
       else{const e=x<=4?6:W-7,yy=clamp(Y(c.y)-14,40,H-20);g.fillStyle='#ff4b3e';for(let i=0;i<5;i++)g.fillRect(x<=4?e-4+i:e+4-i,yy-i,1,i*2+1)}
       if(m.callT>0&&m.lock){g.fillStyle='#ffffff';g.fillRect(x+6,y-6,2,5);g.fillRect(x+6,y,2,2)}}
     if(m.sec){const x=X(m.sec.x),y=Y(m.sec.y)-38;if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-5,9,9);g.fillStyle='#ffd23c';g.fillRect(x-1,y-4,3,4);g.fillRect(x-1,y+1,3,2)}} // เพื่อนที่เข้าบีบ
-    if(M)this.markEdge(g,X,Y,m,M);this.sky(g,W,H);
+    if(M)this.markEdge(g,X,Y,m,M);this.sky(g,W,H);if(sc&&(sc.kind==='ucl'||sc.kind==='cup'))this.cupFx(g,X,Y,W,H,m,sc);
     if(m.human>=0&&!sc)this.radar(g,m);if(m.fade>0){g.fillStyle='rgba(28,20,40,'+Math.min(1,m.fade*3)+')';g.fillRect(0,0,W,H)}
   },
   // หลอดแรงเตะบนหัวนักเตะที่บังคับ ขีดขาวคือแรงที่พอดี

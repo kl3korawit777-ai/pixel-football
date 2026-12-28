@@ -1,5 +1,5 @@
 // เศรษฐกิจในอาชีพ: กติกาเงิน เซฟเก่า และจำลองทั้งอาชีพ
-const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Car,Eco,Cal,World,LANDS,LEAGUES,CUR,USE,GEAR,ASSETS,BIZ,LED,TOP,SELL,WEEKS,EVENTS,money,cash,wageOf,baseTeams,ovr,teamOvr,genPlayer,clone,EVENTS');
+const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Car,Ucl,Eco,Cal,World,LANDS,LEAGUES,CUR,USE,GEAR,ASSETS,BIZ,LED,TOP,SELL,WEEKS,EVENTS,money,cash,wageOf,baseTeams,ovr,teamOvr,genPlayer,clone,EVENTS');
 const {Car,Eco}=X,mk=(o=62,land='TH',pos='ST')=>{const me=X.genPlayer(pos,o);me.num=9;me.age=17;const T=X.baseTeams();return Car.create(T,(land==='TH'?T[13]:X.World.base(land)[13]).id,me,null,land)};
 const rich=(...a)=>{const C=mk(...a);C.m.money=1e9;return C};
 if(!process.argv[2]){
@@ -32,6 +32,7 @@ for(const[land,o]of[['TH',60],['EN',72],['SA',68]])for(let n=0;n<N;n++){const C=
  const spend=()=>{let k=0,go=1;while(go){go=0;for(const[g]of X.GEAR)if(Eco.upgradeGear(C,g))go=k=1;for(const a of X.ASSETS)if(Eco.buyAsset(C,a[0]))go=k=1;for(const b of X.BIZ)if(Eco.invest(C,b[0]))go=k=1}for(const c of C.m.shelf)if(Eco.buyColl(C,c.id))k=1;return k};
  for(let g=0,got=0;g<5000&&C.stage!=='retired';g++){A(C.m.money>=0,'เงินติดลบ');
   if(C.stage==='week'){while(C.acts>0){const r=Car.act(C,C.m.energy<55?'rest':'t_'+({ST:'sho',CB:'def',GK:'gk'})[Car.me(C).pos]);if(r===null||/ไม่ได้|เกินไป/.test(r)&&Car.act(C,'rest')===null)break}const t=Car.team(C),x=Car.next(C),role=Car.role(C);Car.finishWeek(C,Car.sim(C,Car.lineup(C,t,role!=='out'),x.opp,role));gross+=C.m.last.wage+C.m.last.perf;if(spend())got=1;if(!done&&all())done=Car.me(C).age}
+  else if(C.stage==='ucl'){const r=X.Ucl.role(C);X.Ucl.finish(C,Car.sim(C,Car.lineup(C,Car.team(C),r!=='out'),X.Ucl.opp(C,X.Ucl.mine(C).o.id),r))}
   else if(C.stage==='event')Car.answer(C,0);else if(C.stage==='nat')Car.finishNat(C,Car.sim(C,Car.natTeam(C),Car.natOpp(C.nat),'start'));
   else if(C.stage==='offers'){const b=C.offers.slice().sort((a,b)=>b.wage-a.wage)[0];if(b.wage>C.m.wage)Car.move(C,b);C.offers=[];C.stage='week'}
   else{seas++;if(!got)none++;got=0;bySeason.push(C.m.wage);if(Car.mustSign(C)){const L=C.offers.concat(C.renew?[C.renew]:[]).sort((a,b)=>b.wage-a.wage)[0];L===C.renew?Car.renew(C,L):Car.move(C,L)}if(Car.me(C).age>=37)Car.retire(C);else Car.nextSeason(C)}}

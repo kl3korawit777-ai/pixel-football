@@ -19,6 +19,7 @@ const Cal={
   // วันแรกของช่วงก่อนนัด w: วันอาทิตย์หลังนัดที่แล้ว หรือสองสัปดาห์ก่อนเปิดฤดูกาล
   from:(s,w)=>w>1?Cal.match(s,w-1)+1:Cal.match(s,1)-14,
   nat:(s,w)=>Cal.from(s,w)+6, // วันแข่งทีมชาติ w = นัดลีกถัดไป
+  cup:(s,w)=>Cal.match(s,w)+4, // ถ้วยยุโรป: วันพุธหลังนัดลีกที่ w
   jan:s=>Cal.of(Cal.year(s)+1,1,2),
   // นัดลีกที่อยู่หลังวัน a และก่อนวัน b รวมข้ามไปฤดูกาลหน้า
   between(s,a,b){let n=0;for(const q of[s,s+1])for(let w=1;w<=GAPS.length;w++){const d=Cal.match(q,w);if(d>a&&d<b)n++}return n},

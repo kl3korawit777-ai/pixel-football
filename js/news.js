@@ -1,5 +1,5 @@
 // ข่าวประจำวัน: ออกหนึ่งฉบับทุกวันตามปฏิทิน เขียนจากข้อมูลจริงในเกม ณ วันนั้น เก็บย้อนหลัง 4 ช่วงนัด
-const NEWS_T={match:'ผลการแข่ง',lg:'ลีก',top:'ดาวซัลโว',quest:'เควส',club:'สโมสร',body:'สภาพร่างกาย',move:'ย้ายทีม',rumor:'ข่าวลือ',pre:'ก่อนเกม',nat:'ทีมชาติ',world:'ลีกต่างประเทศ',fan:'แฟนบอล',prize:'รางวัล',mate:'เพื่อนร่วมทีม',coach:'โค้ช',train:'ซ้อม',stat:'สถิติ',skill:'ทักษะ'};
+const NEWS_T={match:'ผลการแข่ง',lg:'ลีก',top:'ดาวซัลโว',quest:'เควส',club:'สโมสร',body:'สภาพร่างกาย',move:'ย้ายทีม',rumor:'ข่าวลือ',pre:'ก่อนเกม',nat:'ทีมชาติ',ucl:'ถ้วยยุโรป',world:'ลีกต่างประเทศ',fan:'แฟนบอล',prize:'รางวัล',mate:'เพื่อนร่วมทีม',coach:'โค้ช',train:'ซ้อม',stat:'สถิติ',skill:'ทักษะ'};
 // C.daily = [{s,w,f วันแรก,i ผลนัดล่าสุด,d:[ข่าวของแต่ละวัน]}] ใหม่สุดอยู่หน้า ข่าวหนึ่งชิ้น = [ชนิด,พาดหัว,เนื้อข่าว,ภาพ] ชิ้นแรกคือข่าวใหญ่
 const News={
   KEEP:4,
@@ -39,7 +39,7 @@ const News={
   upgrade(C){
     const old=(C.daily||[]).filter(e=>e&&Array.isArray(e.d)&&e.f===undefined);if(!old.length){C.daily=[];if(C.stage!=='retired')News.sync(C);return}
     C.daily=old.map(e=>{const f=Cal.from(e.s,e.w),o=(7-Cal.at(f).w)%7;return{s:e.s,w:e.w,f,i:null,d:Array(o).fill(null).map(()=>[]).concat(e.d)}});
-    const c=C.daily[0];if(c.s===C.season&&c.w===C.week&&C.stage!=='season'&&C.stage!=='retired'){C.daily.shift();News.week(C);const e=News.cur(C);c.d.forEach((l,i)=>{const k=Math.min(i,e.d.length-1),q=l.filter(x=>['match','move','nat'].includes(x[0]));if(q.length)e.d[k]=q.concat(e.d[k]).slice(0,4)})}}
+    const c=C.daily[0];if(c.s===C.season&&c.w===C.week&&C.stage!=='season'&&C.stage!=='retired'){C.daily.shift();News.week(C);const e=News.cur(C);c.d.forEach((l,i)=>{const k=Math.min(i,e.d.length-1),q=l.filter(x=>['match','move','nat','ucl'].includes(x[0]));if(q.length)e.d[k]=q.concat(e.d[k]).slice(0,4)})}}
 };
 const POOL=['table','mate','coach','fan','world','rumor','stat','other','young','train','assist','veteran','strong','top'];
 const at=(l,n)=>l[((n%l.length)+l.length)%l.length],topBy=(l,f)=>l.slice().sort((a,b)=>f(b)-f(a))[0],posN=q=>POS[q.pos];

@@ -28,4 +28,6 @@ const old=(w,inj,n,stage='week')=>{const C=mk();C.season=2;C.week=w;C.stage=stag
 for(const w of[2,7,10,16])for(const inj of[0,1,3,7]){const C=Car.upgrade(old(w,inj,'ข้อเท้าพลิก'));A.equal(C.m.inj,undefined);A(C.day>=Cal.from(2,w)&&C.day<Cal.match(2,w));let k=0;while(C.stage!=='season'&&Car.role(C)==='out'){k++;play(C,null);if(C.stage!=='season')free(C)}A.equal(k,Math.min(inj,19-w));const C2=Car.upgrade(C);A.equal(C2,C)}
 {const C=Car.upgrade(old(5,1,'ติดโทษแบน'));A.equal(C.m.ban,1);A(!Car.hurt(C));const L=News.list(C);A(L.some(x=>x.l.some(i=>i[1]==='ข่าวเก่า 4 3')));A(L.some(x=>x.l.some(i=>i[1]==='ข่าวเก่า 5 0')));A(L.every(x=>x.day<=C.day));A.equal(L[L.length-1].day,C.day)}
 {const C=Car.upgrade(old(18,9,'ข้อเท้าพลิก','season'));C.sum={end:false};Car.nextSeason(C);A.equal(Car.missN(C),3)}
+// ถ้วยยุโรป: ทุกนัดเป็นวันพุธ อยู่ระหว่างนัดลีกสองนัด และไม่ชนพักทีมชาติหรือตลาดมกราคม
+for(let s=1;s<13;s++)for(const w of[2,4,5,10,11,14,15,17]){const d=Cal.cup(s,w);A.equal(new Date(d*864e5).getUTCDay(),3);A(d>Cal.match(s,w)&&d<Cal.match(s,w+1),'ถ้วย '+s+' '+w);A(![6,9,12].includes(w))}
 A.equal(Car.upgrade(null),null);console.log('PASS cal');

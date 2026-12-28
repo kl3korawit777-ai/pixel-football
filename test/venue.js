@@ -1,8 +1,11 @@
 // สนามและสภาพอากาศ   node test/venue.js
-const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','venue.js','career.js'],'Match,Venue,WXK,WXN,TIMES,CLIM,WXFX,LANDS,Car,Cal,World,baseTeams,genPlayer,clone');
+const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','venue.js','career.js'],'Match,Venue,LOOKV,WXK,WXN,TIMES,CLIM,WXFX,LANDS,Car,Cal,World,baseTeams,genPlayer,clone');
 const T=X.baseTeams(),{Venue}=X;
 // สนามคงที่ต่อทีม และหลากหลาย
-const all=T.concat(...X.LANDS.filter(k=>k!=='TH').map(k=>X.World.base(k))),kinds=new Set();for(const t of all){const a=Venue.team(t);A.deepEqual({...a},{...Venue.team(X.clone(t))});A(a.pat<5&&a.tone<4&&a.stand<4&&a.fill>0&&a.fill<1);kinds.add([a.pat,a.tone,a.stand,a.track].join())}A(kinds.size>60,'สนาม '+kinds.size+' แบบ');
+const all=T.concat(...X.LANDS.filter(k=>k!=='TH').map(k=>X.World.base(k))),kinds=new Set();for(const t of all){const a=Venue.team(t);A.deepEqual({...a},{...Venue.team(X.clone(t))});A(a.pat<5&&a.tone<10&&a.stand<4&&a.fill>0&&a.fill<1);kinds.add([a.pat,a.tone,a.stand,a.track].join())}A(kinds.size>60,'สนาม '+kinds.size+' แบบ');
+// แต่ละประเทศมีลาย โทนหญ้า และป้ายของตัวเอง และถ้วยยุโรปแข่งกลางคืนบนหญ้าเดิม
+{const G=X.LANDS.map(k=>{const L=X.LOOKV[k];A(L&&L.p.length===2&&L.ad.length===4&&L.tx.length===4&&L.st.length===2&&L.p.every(p=>p<5),k);for(const c of[...L.ad,...L.st])A(/^#[0-9a-f]{6}$/.test(c));return L});A.equal(new Set(G.map(L=>L.g)).size,10);A.equal(new Set(G.map(L=>L.ad.join())).size,10);
+ for(const k of X.LANDS)for(const t of k==='TH'?T:X.World.base(k)){const v=Venue.team(t);A(X.LOOKV[k].p.includes(v.pat)&&v.tone===X.LOOKV[k].g&&v.land===k);for(let m=1;m<13;m++){const u=Venue.cup(t,k,m,'q'+m);A(u.cup&&u.time==='night'&&!u.track&&u.tone===v.tone&&u.pat===v.pat&&u.wx!=='hot')}}}
 // อากาศคงที่ต่อนัด และตรงประเทศกับเดือน
 const cnt=(k,m)=>{const c={};for(let i=0;i<3000;i++){const s=Venue.sky(k,m,'x'+i);A(X.WXN[s.wx]&&X.TIMES[s.time]);c[s.wx]=(c[s.wx]||0)+1/3000}return c};
 A.deepEqual({...Venue.sky('EN',1,'a')},{...Venue.sky('EN',1,'a')});for(const k of X.LANDS)A(X.CLIM[k]&&X.CLIM[k].length===4&&X.CLIM[k].every(w=>w.length===6),k);

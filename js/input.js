@@ -20,5 +20,11 @@ const Snd={ac:null,crowd:null,
   on(){return this.ac&&S.main.settings.sound},
   level(v,t=.5){if(this.crowd)this.crowd.gain.setTargetAtTime(S.main.settings.sound?v:0,this.ac.currentTime,t)},
   tone(f,t,type='square',v=.06,at=0,f2){if(!this.on())return;const a=this.ac,o=a.createOscillator(),g=a.createGain(),n=a.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(a.destination);o.start(n);o.stop(n+t)},
+  // เพลงเปิดตัวถ้วยยุโรป แต่งเอง: คอร์ดยาวใต้ทำนองแตร หยุดได้เมื่อข้ามฉาก
+  anthem(){if(!this.on())return;this.hush();const a=this.ac,G=this.mus=a.createGain(),t0=a.currentTime+.15,b=.46;G.gain.value=1;G.connect(a.destination);
+    const n=(f,at,len,v,type)=>{const o=a.createOscillator(),g=a.createGain(),s=t0+at*b,e=s+len*b;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(v,s+.05);g.gain.setValueAtTime(v,Math.max(s+.06,e-.12));g.gain.linearRampToValueAtTime(.0001,e);o.connect(g).connect(G);o.start(s);o.stop(e+.02)},N=k=>220*2**(k/12);
+    [[-2,2,5],[-5,2,7],[-7,0,5],[-5,-1,2],[-2,2,5],[3,7,10],[0,3,7],[-2,2,5]].forEach((c,i)=>c.forEach(k=>n(N(k),i*4,4,.022,'triangle')));
+    [[5,0,3],[10,3,1],[9,4,2],[7,6,2],[5,8,3],[3,11,1],[2,12,4],[5,16,3],[10,19,1],[15,20,3],[14,23,1],[12,24,2],[9,26,2],[10,28,4]].forEach(([k,at,l])=>n(N(k+12),at,l*.95,.028,'square'))},
+  hush(){const G=this.mus;this.mus=null;if(G){try{G.gain.setTargetAtTime(0,this.ac.currentTime,.08);setTimeout(()=>G.disconnect(),600)}catch(e){}}},
   kick(v){this.tone(150+v*3,.09,'triangle',.16,0,55)},whistle(n=1){for(let i=0;i<n;i++){this.tone(2100,.22,'square',.03,i*.3);this.tone(2240,.22,'square',.03,i*.3)}},
   goal(s=2.6){this.level(.3,.08);setTimeout(()=>this.level(.05,1.2),s*1e3);[523,659,784,1047].forEach((f,i)=>this.tone(f,.2,'square',.05,i*.11))},click(){this.tone(620,.05,'square',.03)},up(){[660,880].forEach((f,i)=>this.tone(f,.1,'square',.04,i*.08))}};

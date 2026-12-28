@@ -118,7 +118,7 @@ function bornOf(p){const b=p.bd;if(Array.isArray(b)&&b[1]>=1&&b[1]<=12&&b[0]>=1&
 function bodyFx(h,w){const a=h-178,b=w-72*(h/178)**2,f=v=>clamp(Math.round(v),-6,6)||0;return{pac:f(-a*.2-b*.22),dri:f(-a*.17-b*.06),phy:f(a*.22+b*.32),gk:f(a*.22)}}
 const ageFx=a=>a>31?{pac:-Math.round((a-31)*1.3),phy:-Math.round((a-31)*.8)}:{};
 // ---------- ปรับ OVR อิสระ ----------
-const VERSION=19; // ต้องตรงกับ ?v= ใน index.html
+const VERSION=20; // ต้องตรงกับ ?v= ใน index.html
 const OVR_MIN=40,OVR_MAX=90,OVR_CAR=70; // OVR_CAR = เพดานตอนสร้างนักเตะใหม่ในอาชีพ
 // เลื่อนค่าพลังทั้งชุดให้ได้ OVR ตามเป้า โดยคงจุดเด่นเดิม
 function fitOvr(st,pos,target){

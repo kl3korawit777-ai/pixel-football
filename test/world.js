@@ -1,5 +1,5 @@
 // ลีกต่างประเทศ: ข้อมูลครบ และอาชีพข้ามประเทศไม่พังจนแขวนสตั๊ด   node test/world.js [ประเทศ...]
-const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Car,World,LEAGUES,LANDS,NATS,baseTeams,bodyOf,ovr,teamOvr,genPlayer,genTeam,coachOf,captainOf,natRow,WEEKS,hash');
+const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Car,Ucl,World,LEAGUES,LANDS,NATS,baseTeams,bodyOf,ovr,teamOvr,genPlayer,genTeam,coachOf,captainOf,natRow,WEEKS,hash');
 const {Car,World,LEAGUES,LANDS}=X,cp=o=>JSON.parse(JSON.stringify(o)),f=v=>v.toFixed(1);
 // ---------- ข้อมูล ----------
 A.equal(LANDS.length,10);const ids=new Set(),nm=new Set(),sh=new Set();
@@ -23,6 +23,7 @@ function career(land,o,{want,agent,force,club}={}){
     if(C.stage==='week'){let k=0;while(C.acts>0&&k++<5){const r=Car.act(C,C.m.energy<55?'rest':['t_sho','t_sho','t_pac','t_dri'][g%4]);if(r&&/ไม่ได้|เกินไป/.test(r))Car.act(C,'rest')}
       const role=Car.role(C),n=Car.next(C);R.wk++;if(role==='start')R.st++;if(C.season===1){R.wk1++;if(role==='start')R.st1++}Car.finishWeek(C,Car.sim(C,Car.lineup(C,Car.team(C),role!=='out'),n.opp,role));if(C.stage!=='season')games(C,C.week-1,'ตาราง')}
     else if(C.stage==='event')Car.answer(C,g%2);
+    else if(C.stage==='ucl'){const r=X.Ucl.role(C);X.Ucl.finish(C,Car.sim(C,Car.lineup(C,Car.team(C),r!=='out'),X.Ucl.opp(C,X.Ucl.mine(C).o.id),r));check(C,'ถ้วยยุโรป')}
     else if(C.stage==='nat'){const a=Car.natTeam(C);A.equal(new Set(a.players.map(p=>p.id)).size,a.players.length);A(a.players.some(p=>p.id===C.meId));Car.finishNat(C,Car.sim(C,a,Car.natOpp(C.nat),'start'));check(C,'ทีมชาติ')}
     else if(C.stage==='offers'||C.stage==='season'){const S=C.stage==='season';if(S){R.se++;games(C,18,'จบฤดูกาล')}if(want)C.want=want;R.off+=C.offers.length;const far=C.offers.filter(x=>x.land&&x.land!==Car.land(C));R.far+=far.length;
       for(const x of C.offers){const t=Car.offTeam(C,x);A(t&&t.id===x.id&&x.wage>0);if(!Car.mustSign(C)&&!x.q)A(Car.fit(C,t))}
