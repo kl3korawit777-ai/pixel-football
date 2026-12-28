@@ -52,19 +52,32 @@ const Quest={
 };
 // ---------- ต่อรองสัญญา ----------
 // o = ข้อเสนอ {wage,years,st,bonus,neg:{r รอบที่เหลือ, p ความอดทน, end}} ต่อรองแล้วแก้ค่าใน o โดยตรง
+// ผู้เล่นปรับค่าเหนื่อยเองไม่ได้ ให้เอเยนต์ไปขอเพิ่ม 5-30% รวมทุกรอบไม่เกิน 30% ของข้อเสนอแรก
+const ASK=[5,10,15,20,25,30],ASK_MAX=1.3;
+// เอเยนต์ตามระดับอัปเกรดในร้านค้า ระดับ 0 คือคนที่สโมสรจัดให้
+const AGENTS=['พี่ต้น ฝ่ายประสานงาน','เจ๊หมวย ปากไว','ทนายก้อง','มาดามริน','ดอน วิกเตอร์','ราชินีดีลลี่'];
+const Agent={
+  of:C=>{const l=Eco.lv(C,'agent');return{id:'agent'+l,name:AGENTS[l],lv:l}},
+  // คำพูดก่อนไปคุย ตามโอกาสสำเร็จ
+  plan:(w,p)=>!w?'บอกมาได้เลยว่าอยากให้ขอเพิ่มเท่าไหร่ เดี๋ยวไปคุยให้':p>=.65?'ตัวเลขนี้คุยได้สบาย รอฟังข่าวดี':p>=.3?'พอมีลุ้น แต่สโมสรอาจต่อกลับมา':'เสี่ยงนะ ขอมากไปสโมสรอาจถอนข้อเสนอ',
+  after:x=>x.ok?'เรียบร้อย เขายอมตามที่เราขอทุกข้อ':x.out?'ขอโทษด้วย เขาลุกออกจากโต๊ะไปแล้ว':x.end?'ดันสุดทางแล้ว ได้เท่านี้':'เขายังไม่ยอมทั้งหมด แต่ขยับตัวเลขมาให้แล้ว'
+};
 const Nego={
-  begin:o=>o.neg=o.neg||{r:3,p:100,end:0},
+  begin(o){const N=o.neg=o.neg||{r:3,p:100,end:0};if(!N.w0)N.w0=o.wage;return N},
+  // ค่าเหนื่อยที่จะขอเมื่อเพิ่ม w% และยังขอเพิ่มเท่านี้ได้หรือไม่
+  ask(o,w){const N=Nego.begin(o),q=v=>Math.round(v/100)*100;return Math.max(o.wage,Math.min(q(o.wage*(1+w/100)),q(N.w0*ASK_MAX)))},
+  canAsk:(o,w)=>ASK.includes(w)&&o.wage*(1+w/100)<=Nego.begin(o).w0*ASK_MAX+100,
   draft:o=>({w:0,years:o.years,st:o.st??1,bonus:o.bonus||6}), // w = ขอค่าเหนื่อยเพิ่มกี่ %
   cost:(o,d)=>d.w*1.1+Math.abs(d.years-o.years)*3+(d.st-(o.st??1))*(d.st>(o.st??1)?13:6)+(d.bonus-(o.bonus||6))*2.2,
-  power(C,o,t){const m=C.m,me=ovr(Car.me(C));return clamp(12+(me-teamOvr(t))*1.4+m.fame/9+(o.q||0)*5+Eco.gear(C,'nego','agent'),5,45)},
+  power(C,o,t){const m=C.m,me=ovr(Car.me(C));return clamp(12+(me-teamOvr(t))*1.4+m.fame/9+(o.q||0)*5+Eco.gear(C,'nego','agent'),5,55)},
   chance(C,o,t,d){const c=Nego.cost(o,d);return c<=0?1:clamp(1/(1+Math.exp((c-Nego.power(C,o,t))/6)),.02,.97)},
   label:p=>p>=.65?'สูง':p>=.3?'กลาง':'ต่ำ',
   // sole = เหลือทางเลือกเดียว สโมสรจะไม่ถอนตัว
   propose(C,o,t,d,sole){
-    const N=Nego.begin(o);if(N.end||N.r<=0)return null;const p=Nego.chance(C,o,t,d),k=clamp(p,.1,.6),near=(a,b)=>a+Math.round((b-a)*k);N.r--;
-    if(Math.random()<p){o.wage=Math.round(o.wage*(1+d.w/100)/100)*100;o.years=d.years;o.st=d.st;o.bonus=d.bonus;N.end=1;return{ok:1,msg:'สโมสรตกลงตามที่คุณขอ'}}
+    const N=Nego.begin(o);if(N.end||N.r<=0||d.w&&!Nego.canAsk(o,d.w))return null;const p=Nego.chance(C,o,t,d),k=clamp(p,.1,.6),near=(a,b)=>a+Math.round((b-a)*k);N.r--;
+    if(Math.random()<p){o.wage=Nego.ask(o,d.w);o.years=d.years;o.st=d.st;o.bonus=d.bonus;N.end=1;return{ok:1,msg:'สโมสรตกลงตามที่คุณขอ'}}
     N.p=Math.max(0,N.p-Math.round(18+(1-p)*42));
     if(N.p<=0){if(sole){N.end=1;return{ok:0,msg:'สโมสรไม่เจรจาต่อแล้ว ข้อเสนอเดิมยังอยู่'}}N.end=2;return{ok:0,out:1,msg:'สโมสรหมดความอดทนและถอนข้อเสนอ'}}
-    if(d.w>0)o.wage=Math.round(o.wage*(1+d.w*k/100)/100)*100;o.years=near(o.years,d.years);o.bonus=near(o.bonus||6,d.bonus);
+    if(d.w>0)o.wage=Nego.ask(o,d.w*k);o.years=near(o.years,d.years);o.bonus=near(o.bonus||6,d.bonus);
     if(!N.r)N.end=1;return{ok:0,msg:N.r?'สโมสรยื่นข้อเสนอกลับมาแล้ว':'นี่คือข้อเสนอสุดท้ายของสโมสร'}}
 };

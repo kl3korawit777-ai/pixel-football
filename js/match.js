@@ -28,7 +28,7 @@ class Match{
   led(t){const l=this.boss[t];return l?(l.cap?1.4:1)*(this.score[t]<this.score[1-t]?1.5:1):0}
   // เลือกค่าตามทักษะประจำตัว
   tr(p,k,v,no=0){return p.tt.includes(k)?v:no}
-  mk(ref,t,s,i){const st=ref.st,p={ref,tt:traitsOf(ref),t,slot:s,i,gk:s[0]==='GK',st,x:52,y:34,vx:0,vy:0,fx:1,fy:0,sta:1,cd:0,tk:0,act:'',actT:0,think:rand(.3),tx:52,ty:34,spr:0,yel:0,red:false,roll:-1,hold:0,run:0,seed:rand(9),anim:0,burst:0,bcd:0,spPrev:false,got:-1,inj:0,hurt:null,fall:0,s:{g:0,a:0,sh:0,on:0,pa:0,pc:0,tk:0,sv:0,in:this.clock,out:null,rate:6},img:{}};this.all.push(p);return p}
+  mk(ref,t,s,i){const st=ref.st,p={ref,tt:traitsOf(ref),t,slot:s,i,gk:s[0]==='GK',st,x:52,y:34,vx:0,vy:0,fx:1,fy:0,sta:1,cd:0,tk:0,act:'',actT:0,think:rand(.3),tx:52,ty:34,spr:0,yel:0,red:false,roll:-1,hold:0,run:0,seed:rand(9),anim:0,burst:0,bcd:0,ck:-1,out:false,got:-1,inj:0,hurt:null,fall:0,s:{g:0,a:0,sh:0,on:0,pa:0,pc:0,tk:0,sv:0,in:this.clock,out:null,rate:6},img:{}};this.all.push(p);return p}
   // สไตล์ของแต่ละทีม และตัวคูณเวลาคิด/ความคลาดเมื่อโค้ชได้ใช้สไตล์ที่ถนัด
   useStyle(){this.sty=this.style.map(k=>STYLES[k]||STYLES.bal);this.cb=this.teams.map((T,t)=>1-coachFit(T,this.style[t])*.02)}
   setStyle(t,k){if(!STYLES[k]||this.style[t]===k)return false;this.style[t]=k;this.useStyle();return true}
@@ -131,8 +131,8 @@ class Match{
       const ex=p.tx-p.x,ey=p.ty-p.y,L=Math.hypot(ex,ey);if(L>.25){dx=ex/L;dy=ey/L;v=Math.min(this.maxV(p,p.sprint),L*4)}
     }
     if(!this.pl.includes(p))return;
-    // สปีดระเบิด: ทำงานตอนเริ่มสปรินต์ แล้วพัก 12 วินาที
-    const spr=p.sprint&&v>0;if(spr&&!p.spPrev&&p.bcd<=0&&this.phase==='play'&&skillLv(p.ref,'pac')){p.burst=this.sk(p,'pac',[0,3,5]);p.bcd=p.burst+12;if(p===this.ctrl)this.on('burst',{p})}p.spPrev=spr;
+    // สปีดระเบิด: ทำงานเมื่อสปรินต์ขณะครองบอล หยุดทันทีที่เสียบอล แล้วพัก 12 วินาที
+    if(this.b.owner!==p)p.burst=0;else if(p.sprint&&v>0&&p.bcd<=0&&this.phase==='play'&&skillLv(p.ref,'pac')){p.burst=this.sk(p,'pac',[0,3,5]);p.bcd=p.burst+12;if(p===this.ctrl)this.on('burst',{p})}
     const acc=(p.sprint?13:17)*dt,tvx=dx*v-p.vx,tvy=dy*v-p.vy,tl=Math.hypot(tvx,tvy)||1,m=Math.min(tl,acc);p.vx+=tvx/tl*m;p.vy+=tvy/tl*m;
     p.x=clamp(p.x+p.vx*dt,-2.5,PW+2.5);p.y=clamp(p.y+p.vy*dt,-2,PH+2);
     const sp=Math.hypot(p.vx,p.vy);if(sp>.6){p.fx=p.vx/sp;p.fy=p.vy/sp}else if(!hum&&this.b.owner!==p){const q=this.b,L=dist(p,q)||1;p.fx=(q.x-p.x)/L;p.fy=(q.y-p.y)/L}
@@ -271,7 +271,7 @@ class Match{
     for(const g of this.pl){if(!g.gk||g.act==='down')continue;const s=b.shot;if(!s||s.t===g.t||g.roll===b.kid)continue;const own=PW-this.goalX(g.t);
       if((own-b.x)*b.vx<=0)continue;const tt=(g.x-b.x)/b.vx;if(tt>.045||tt<-.05)continue;g.roll=b.kid;
       const D=Math.hypot(b.y-g.y,Math.max(0,b.z-1.3)),R=1.5+g.st.gk*.019+this.tr(g,'sup',.3);if(D>R||b.z>3)continue;
-      const pr=clamp(.86-(b.curl?.04:0)-(D/R)**2*.72-(sp-20)*.018+(g.st.gk-70)*.006+this.ai(g).gk+this.sk(g,'gk',[0,.04,.08]),.05,.97);g.act='dive';g.actT=.7;g.vx=0;g.vy=Math.sign(b.y-g.y)*Math.min(5,D*3);
+      const pr=clamp(.9-(b.curl?.04:0)-(D/R)**2*.72-(sp-20)*.018+(g.st.gk-70)*.006+this.ai(g).gk+this.sk(g,'gk',[0,.04,.08]),.05,.97);g.act='dive';g.actT=.7;g.vx=0;g.vy=Math.sign(b.y-g.y)*Math.min(5,D*3);
       const hit=Math.random()<pr,sup=!hit&&s.on&&Math.random()<this.tr(g,'sup',.22);
       if(hit||sup){if(s.on){g.s.sv++;this.rate(g,.35)}this.on('save',{p:g,sup});if(!sup&&sp<23&&D<1.5){g.act='';return this.gain(g,true)}if(Math.random()<.5){const sd=b.y<g.y?-1:1,dir=Math.sign(b.vx),v=rand(5,8),T=Math.abs(own-b.x)/v+.02;b.vx=dir*v;b.vy=(34+sd*rand(5.5,7.9)-b.y)/T;b.vz=rand(1,3)}else{b.vx*=-rand(.15,.4);b.vy=(b.y<34?-1:1)*rand(4,10);b.vz=rand(1,4)}b.shot=null;b.last=g;b.lastT=g.t;b.to=null;b.from=null;b.kid++;b.off=null;g.cd=.6;this.predT=0;return}
       this.rate(g,-.05)}

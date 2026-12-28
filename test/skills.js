@@ -7,10 +7,12 @@ const I=o=>({mx:0,my:0,sprint:false,shoot:false,pass:false,thru:false,sw:false,.
 const mk=()=>{const ts=JSON.parse(JSON.stringify([T[4],T[5]])),me=ts[0].xi[9];const m=new X.Match({teams:ts,human:0,lock:me,mins:14});for(let i=0;i<900&&m.phase!=='play';i++)m.step(1/60,I({}));
   const p=m.ctrl;assert.equal(m.phase,'play');m.taker=null;return{m,p,mate:m.pl.find(q=>q.t===0&&q!==p&&!q.gk),foe:m.pl.find(q=>q.t===1&&!q.gk)}};
 const own=(m,o)=>{const b=m.b;b.owner=o;b.x=o.x;b.y=o.y;b.shot=b.to=b.off=null;o.hold=9;m.phase='play'};
-// ระยะเวลาสปีดระเบิด และเวลาพัก
-for(const[v,sec]of[[74,0],[75,3],[84,3],[85,5]]){const{m,p}=mk();p.st.pac=v;p.burst=0;p.bcd=0;p.spPrev=false;let n=0,again=0;
-  for(let i=0;i<60*11;i++){p.x=30;p.y=34;p.sta=1;p.act='';own(m,m.pl.find(q=>q.t===1&&!q.gk));const on=i%30<25;m.step(1/60,I({mx:1,sprint:on}));if(p.burst>0){n++;if(i>60*6)again++}}
+// สปีดระเบิดเฉพาะตอนมีบอล: ระยะเวลา เวลาพัก และหยุดเมื่อเสียบอล
+for(const[v,sec]of[[74,0],[75,3],[84,3],[85,5]]){const{m,p}=mk();p.st.pac=v;p.burst=0;p.bcd=0;let n=0,again=0;
+  for(let i=0;i<60*11;i++){p.x=30;p.y=34;p.sta=1;p.act='';own(m,p);const on=i%30<25;m.step(1/60,I({mx:1,sprint:on}));if(p.burst>0){n++;if(i>60*6)again++}}
   assert(Math.abs(n/60-sec)<.1,v+' burst '+n/60);assert.equal(again,0)}
+{const{m,p,foe}=mk();p.st.pac=90;p.burst=0;p.bcd=0;const go=o=>{p.x=30;p.y=34;p.sta=1;p.act='';own(m,o);m.step(1/60,I({mx:1,sprint:true}))};
+ for(let i=0;i<120;i++){go(foe);assert(!(p.burst>0)&&!(p.bcd>0),'วิ่งไม่มีบอลต้องไม่เสียสกิล')}go(p);assert(p.burst>4,'ได้บอลระหว่างสปรินต์ต้องทำงาน');const v=m.maxV(p,true);go(foe);assert(p.burst<=0,'เสียบอลแล้วต้องหยุด');go(p);assert(p.burst<=0&&p.bcd>0);assert(v>m.maxV(p,true)*1.1)}
 // ขอบอล
 {const{m,p,mate,foe}=mk();own(m,foe);m.callT=0;assert(!m.canCall(p));m.step(1/60,I({shoot:true}));assert(m.callT<=0,'call while foe has ball');m.step(1/60,I({}));
  m.b.owner=null;m.b.x=5;m.b.y=5;assert(!m.canCall(p));m.step(1/60,I({shoot:true}));assert(m.callT<=0,'call on loose ball');m.step(1/60,I({}));

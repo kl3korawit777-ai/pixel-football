@@ -35,11 +35,20 @@ Object.assign(Match.prototype,{
     p.sprint=dist(p,{x:p.tx,y:p.ty})>7;
   },
   pressD(q,o){const gx=PW-this.goalX(q.t);return dist(q,o)+(Math.abs(q.x-gx)>Math.abs(o.x-gx)+2?5:0)},
+  // จุดที่ผู้รักษาประตูออกไปตัดบอลได้ในเขตโทษ ใช้มือจึงเอื้อมได้สูงกว่าคนอื่น
+  cutOut(p){const s=this.maxV(p,true);for(const q of this.pred)if(q.z<2.4&&this.inBox(p.t,q)&&Math.hypot(q.x-p.x,q.y-p.y)<=s*q.t+1)return q;return null},
   keeper(p,dt){
     const b=this.b,s=b.shot;this.home(p);
+    // ตัดสินใจครั้งเดียวต่อจังหวะว่าจะออกมาหรือไม่ ค่ารักษาประตูสูงออกมาบ่อยกว่า
+    if(p.ck!==b.kid){p.ck=b.kid;p.out=b.lastT!==p.t&&Math.random()<clamp(.08+p.st.gk*.006,.1,.68)}
     if(s&&s.t!==p.t){const tt=(p.x-b.x)/(b.vx||.01);if(tt>0&&tt<1.6){if(p.rk!==b.kid){p.rk=b.kid;p.rt=clamp(.31-p.st.gk*.0025,.07,.28)}if((p.rt-=dt)<=0){p.tx=p.x;p.ty=clamp(b.y+b.vy*tt,28.5,39.5);p.sprint=true}else{p.tx=p.x;p.ty=p.y}return}}
     if(!b.owner&&this.first&&this.first[p.t]===p){const q=p.it;const op=this.first[1-p.t];if(this.inBox(p.t,q)&&(!op||q.t<op.it.t+.25)){p.tx=q.x;p.ty=q.y;p.sprint=true;return}}
-    const o=b.owner;if(o&&o.t!==p.t&&this.inBox(p.t,o)){const D=dist(p,o);const cover=this.pl.some(q=>q.t===p.t&&q!==p&&dist(q,o)<2.5);if(D<11&&!cover){p.tx=o.x;p.ty=o.y;p.sprint=true;if(D<1.7&&p.tk<=0&&o.hold<=0){p.tk=.7;if(Math.random()<.3+p.st.gk*.0045){p.s.sv++;this.rate(p,.2);this.on('save',{p});this.gain(p,true);o.cd=.6}}}}
+    // ออกมาตัดลูกทะลุและลูกโยน ประเมินพลาดได้ คนเก่งพลาดน้อยกว่า
+    if(!b.owner&&!s&&p.out){const q=this.cutOut(p),op=this.first[1-p.t];if(q&&(!op||q.t<op.it.t+.25-p.st.gk*.0015)){p.tx=q.x;p.ty=q.y;p.sprint=true;return}}
+    const o=b.owner;
+    // หลุดเดี่ยว: วิ่งออกมาปิดมุม แต่ไม่ออกนอกเขตโทษ
+    if(o&&o.t!==p.t&&p.out&&!o.gk){const a=this.atk(p.t,o.x);if(a<22&&Math.abs(o.y-34)<17&&!this.pl.some(q=>q.t===p.t&&q!==p&&this.atk(p.t,q.x)<a&&dist(q,o)<6)){const x=Math.min(a,15.5);p.tx=this.dir[p.t]>0?x:PW-x;p.ty=clamp(34+(o.y-34)*x/a,15,53);p.sprint=true;if(dist(p,o)>1.7)return}}
+    if(o&&o.t!==p.t&&this.inBox(p.t,o)){const D=dist(p,o);const cover=this.pl.some(q=>q.t===p.t&&q!==p&&dist(q,o)<2.5);if(D<11&&!cover){p.tx=o.x;p.ty=o.y;p.sprint=true;if(D<1.7&&p.tk<=0&&o.hold<=0){p.tk=.7;if(Math.random()<.3+p.st.gk*.0045){p.s.sv++;this.rate(p,.2);this.on('save',{p});this.gain(p,true);o.cd=.6}}}}
   },
   // ประเมินตัวเลือกการส่ง
   passScore(p,m,any){

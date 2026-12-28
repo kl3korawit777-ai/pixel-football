@@ -1,5 +1,5 @@
 // เควสสโมสร เป้าหมายในสัญญา สถานะในทีม และการต่อรอง   node test/quest.js
-const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Car,Quest,Nego,QUESTS,STATUS,World,LANDS,LEAGUES,POS,Match,baseTeams,genPlayer,genTeam,teamOvr,ovr');
+const A=require('assert'),X=require('./load')(['data.js','sprites.js','match.js','ai.js','coach.js','career.js'],'Car,Quest,Nego,QUESTS,STATUS,World,LANDS,LEAGUES,POS,Match,baseTeams,genPlayer,genTeam,teamOvr,ovr,Agent');
 const {Car,Quest,Nego}=X,J=JSON.stringify,mk=(pos='ST',o=64,i=14)=>Car.create(X.baseTeams(),'t'+i,{...X.genPlayer(pos,o),age:18,num:9});
 // ทุกสโมสร ทุกตำแหน่ง: 3 ข้อไม่ซ้ำ คงที่ และยากขึ้นตามระดับ
 for(const pos of Object.keys(X.POS)){const C=mk(pos),mean=[[],[]];for(const k of X.LANDS)for(const t of Quest.base(k)){const q=Quest.list(C,t.id);A.equal(q.length,3);A.equal(new Set(q.map(x=>x.k)).size,3,t.name);A.equal(J(q),J(Quest.list(C,t.id)));A(q.filter(x=>x.k==='champ').length<=1);
@@ -21,9 +21,13 @@ for(const[n,st,dw]of[[3,2,1.15],[2,1,1.05],[1,1,1],[0,0,1]]){const C=mk(),w=C.m.
 for(let i=0;i<40;i++){const C=mk();A(Quest.follow(C,'t2')&&Quest.follow(C,'en4')&&Quest.follow(C,'br12'));A(!Quest.follow(C,'jp1')&&!Quest.follow(C,C.club));const o=force(3,()=>Car.makeOffers(C));for(const id of['t2','en4','br12']){const x=o.find(x=>x.id===id);A(x&&x.q===3);A.equal(Car.offTeam(C,x).id,id)}A.equal(new Set(o.map(x=>x.id)).size,o.length);
   const y=o.find(x=>x.id==='en4');Car.move(C,y);A.equal(C.club,'en4');A(!C.fol.includes('en4'));A.equal(C.m.st,y.st);A(!Quest.active(C));A.equal(J(Car.spell(C)),J({ap:0,g:0,a:0}));A(Quest.follow(C,'br12'));A.equal(C.fol.length,1)}
 // ต่อรอง: ทุกผลลัพธ์ และไม่ติดค้างเมื่อเหลือทางเดียว
-const R={ok:0,no:0,out:0,last:0};for(let i=0;i<4000;i++){const C=mk('ST',60+i%25),t=C.teams[i%20],o=Car.offer(C,t),d=Nego.draft(o);A.equal(Nego.cost(o,d),0);A.equal(Nego.chance(C,o,t,d),1);d.w=5*(i%13);d.st=Math.min(3,d.st+i%2);d.years=1+i%5;d.bonus=4+2*(i%5);const sole=i%3===0,w0=o.wage;let x,n=0;
-  while((x=Nego.propose(C,o,t,d,sole))&&n++<9){A(o.wage>=w0*.99&&o.wage<=w0*2.6&&o.years>=1&&o.years<=5&&o.st>=0&&o.st<=3&&o.bonus>=4&&o.bonus<=12);A.equal(o.wage%100,0);if(x.ok){R.ok++;A.equal(o.st,d.st)}else if(x.out){R.out++;A(!sole)}else R.no++}
+const R={ok:0,no:0,out:0,last:0};for(let i=0;i<4000;i++){const C=mk('ST',60+i%25),t=C.teams[i%20],o=Car.offer(C,t),d=Nego.draft(o);A.equal(Nego.cost(o,d),0);A.equal(Nego.chance(C,o,t,d),1);d.w=5*(i%7);if(!d.w)d.years=o.years%5+1;d.st=Math.min(3,d.st+i%2);if(d.w)d.years=1+i%5;d.bonus=4+2*(i%5);const sole=i%3===0,w0=o.wage;let x,n=0;
+  while((d.w=Nego.canAsk(o,d.w)?d.w:0,x=Nego.propose(C,o,t,d,sole))&&n++<9){A(o.wage>=w0&&o.wage<=w0*1.3+100&&o.years>=1&&o.years<=5&&o.st>=0&&o.st<=3&&o.bonus>=4&&o.bonus<=12);A.equal(o.wage%100,0);if(x.ok){R.ok++;A.equal(o.st,d.st)}else if(x.out){R.out++;A(!sole)}else R.no++}
   A(o.neg.end&&n<=3);if(o.neg.end===1)R.last++}
 for(const k in R)A(R[k]>50,k+' '+R[k]);
 {const C=mk(),t=C.teams[3],o=Car.offer(C,t);let p=2;for(const w of[0,10,20,40,60]){const c=Nego.chance(C,o,t,{...Nego.draft(o),w});A(c<=p);p=c}}
+// เอเยนต์: ขอได้เฉพาะ 5-30% ระดับสูงสำเร็จบ่อยกว่า และรวมทุกรอบไม่เกิน 30%
+{for(const w of[1,3,35,60,-5]){const C=mk(),o=Car.offer(C,C.teams[3]);A.equal(Nego.propose(C,o,C.teams[3],{...Nego.draft(o),w}),null);A.equal(o.neg.r,3)}
+ for(const w of[5,15,30]){let last=0;for(let l=0;l<=5;l++){const C=mk('ST',70);C.m.items.agent=l;const o={...Car.offer(C,C.teams[3]),q:0},c=Nego.chance(C,o,C.teams[3],{...Nego.draft(o),w});A(c>=last,'ระดับ '+l);last=c;A(X.Agent.of(C).name)}A(last>.05)}
+ const o={wage:10000,years:2,st:1,bonus:6};A.equal(Nego.ask(o,30),13000);o.wage=12500;A.equal(Nego.ask(o,30),13000);A(!Nego.canAsk(o,10)&&!Nego.canAsk({wage:10000},7))}
 console.log('ผลต่อรอง',J(R));console.log('PASS quest');
