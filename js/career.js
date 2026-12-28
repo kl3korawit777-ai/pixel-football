@@ -25,8 +25,10 @@ const EVENTS=[
  ['รถเสียกลางทางก่อนถึงสนามซ้อม',['ซ่อมที่ศูนย์ทันที',{pay:2}],['จอดทิ้งไว้แล้วเรียกรถไปซ้อม',{energy:-10,trust:-4}],{own:'car'}],
  ['สโมสรสั่งปรับเพราะคุณมาซ้อมสาย',['ยอมจ่ายค่าปรับ',{pay:1.5,trust:1}],['โต้แย้งกับทีมงาน',{trust:-9,fame:-2}],{}]];
 const poisson=l=>{let k=0,p=Math.exp(-l),s=p,u=Math.random();while(u>s&&k<9){k++;p*=l/k;s+=p}return k};
-const simScore=(a,b,f=1)=>[poisson(1.4*f*Math.exp((a-b)/18)),poisson(1.25*f*Math.exp((b-a)/18))];
-const LV_PT=2,LV_TR=1.8; // แต้มต่อเลเวล และ XP เลเวลต่อ XP ซ้อม
+// ลูกที่ 4 ขึ้นไปเกิดยากขึ้นเรื่อย ๆ เหมือนในสนามที่คู่แข่งถอยตั้งรับ
+const tame=n=>{let r=Math.min(n,3);while(r<n&&Math.random()<[.7,.5,.35][Math.min(r-3,2)])r++;return r};
+const simScore=(a,b,f=1)=>[tame(poisson(1.4*f*Math.exp((a-b)/18))),tame(poisson(1.25*f*Math.exp((b-a)/18)))];
+const HANG_AGE=30,LV_PT=2,LV_TR=1.8; // แต้มต่อเลเวล และ XP เลเวลต่อ XP ซ้อม
 const Car={
   fresh:[], // ทักษะที่เพิ่งปลดล็อก รอแสดงให้ผู้เล่นเห็น
   takeFresh(){const f=Car.fresh;Car.fresh=[];return f},
@@ -42,7 +44,7 @@ const Car={
       m:{lv:1,lx:0,pt:0,money:20000,fame:5,energy:90,morale:70,trust:42,xp:{},injTo:0,ban:0,items:{},wage:0,until:3,st:pid?2:1,bonus:6},fol:[],base:{ap:0,g:0,a:0},stat:null,tot:{ap:0,g:0,a:0,tk:0,sv:0}};
     let p;if(pid){p=byId(club,pid);Object.assign(p,bodyOf(p));p.pot=Math.min(98,Math.max(ovr(p)+3,ovr(p)+(27-p.age)*2));C.m.fame=clamp((ovr(p)-55)*1.6,5,80);C.m.trust=60;C.m.money=wageOf(ovr(p))*LEAGUES[land].w*8}
     else{p=clone(player);p.id='me';p.age=clamp(Math.round(+p.age)||17,16,35);p.pot=Car.potOf(p.age,ovr(p));p.tr=fixTraits(p.tr||[],p.pos,1);Car.join(C,club,p)}
-    C.meId=p.id;Car.initTraits(C);Eco.begin(C);C.m.wage=Math.round(wageOf(ovr(p),C.m.fame)*LEAGUES[land].w/100)*100;C.day=Cal.from(1,1);Car.newSeason(C);Car.say(C,'เซ็นสัญญากับ '+club.name+' ถึง'+Cal.end(C.m.until));return C},
+    p.ft=pid?{...feetOf(p)}:footSet(p.foot,3,1);C.meId=p.id;Car.initTraits(C);Eco.begin(C);C.m.wage=Math.round(wageOf(ovr(p),C.m.fame)*LEAGUES[land].w/100)*100;C.day=Cal.from(1,1);Car.newSeason(C);Car.say(C,'เซ็นสัญญากับ '+club.name+' ถึง'+Cal.end(C.m.until));return C},
   // ---------- ทักษะประจำตัว ----------
   // C.tu = ปลดแล้ว, p.tr = ใช้อยู่ (ไม่เกิน 2), C.tf = ยังเลือกทักษะแรกฟรีได้
   initTraits(C){const p=Car.me(C);if(!p)return;p.tr=traitsOf(p).slice();C.tu=p.tr.slice();C.tf=C.tu.length?0:1},
@@ -63,9 +65,17 @@ const Car={
   aged:C=>C.season-(C.stage==='season'?0:1),
   // ทีมของลีกใดก็ได้ ลีกที่เก็บไว้จะผ่านฤดูกาลที่ขาดไปก่อน
   league(C,land){
-    if(land===Car.land(C))return C.teams;C.world=C.world||{};const now=Car.aged(C),w=C.world[land]||(C.world[land]={s:now,teams:clone(land==='TH'?baseTeams():World.base(land))});
-    for(;w.s<now;w.s++){const R=d=>w.teams.filter(t=>t.div===d).map(t=>[t,teamPower(t)+gauss()*3]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),up=R(2).slice(0,2),dn=R(1).slice(-2);up.forEach(t=>t.div=1);dn.forEach(t=>t.div=2);Car.ageTeams(w.teams,land)}
+    if(land===Car.land(C))return C.teams;C.world=C.world||{};const now=Car.aged(C),w=C.world[land]||(C.world[land]=Car.newWorld(C,land,now));
+    for(;w.s<now;w.s++){const R=d=>w.teams.filter(t=>t.div===d).map(t=>[t,teamPower(t)+gauss()*3]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),up=R(2).slice(0,2),dn=R(1).slice(-2);up.forEach(t=>t.div=1);dn.forEach(t=>t.div=2);Car.ageTeams(w.teams,land);Car.chase(C,w.teams)}
     return w.teams},
+  // ลีกที่เพิ่งเปิดตามทันระดับที่ควรเป็นตามจำนวนฤดูกาลที่ผ่านไป
+  newWorld(C,land,now){const teams=clone(land==='TH'?baseTeams():World.base(land));for(let i=0;i<Math.min(now,6);i++)Car.chase(C,teams);return{s:now,teams}},
+  // ---------- คู่แข่งพัฒนาตามเรา ----------
+  // ทีมอื่นไล่เข้าหา OVR ของเรา ดิวิชัน 1 ราว -4 ดิวิชัน 2 ราว -10 ขึ้นไม่เกิน 3 ต่อฤดูกาล ทีมใหญ่ยังนำทีมเล็ก และไม่มีทีมไหนถูกลดค่า
+  chase(C,teams){const o=ovr(Car.me(C));for(const d of[1,2]){const L=teams.filter(t=>t.div===d&&t.id!==C.club);if(!L.length)continue;const v=L.map(teamOvr),avg=v.reduce((a,b)=>a+b,0)/v.length;
+    L.forEach((t,i)=>{const n=clamp(Math.floor(o-(d===1?4:10)+clamp(v[i]-avg,-4,4)-v[i]),0,3);if(n)for(const q of t.players){const k=Math.min(n,Math.max(0,92-ovr(q)));STATS.forEach(([s],j)=>{if(WEIGHT[q.pos][j])q.st[s]=clamp(q.st[s]+k,20,96)})}})}},
+  lgAvg(C){const L=C.teams.filter(t=>t.id!==C.club);return L.reduce((a,t)=>a+teamOvr(t),0)/L.length},
+  natLv:(C,b)=>Math.max(b,Math.min(ovr(Car.me(C))-4,b+Math.min(12,2*(C.season-1)))),
   offTeam:(C,o)=>Car.league(C,o.land||Car.land(C)).find(t=>t.id===o.id),
   // ลบลีกที่สร้างไว้แค่เพื่อเสนอสัญญา ให้เซฟเล็ก
   prune(C){for(const k in C.world||{})if(!C.world[k].k&&!C.offers.some(o=>o.land===k))delete C.world[k]},
@@ -87,7 +97,7 @@ const Car={
     if(!C||!C.m)return C;Car.upDays(C);
     // เซฟก่อนมีทักษะประจำตัว: ประตู แอสซิสต์ และนัดนับให้ทั้งหมด แย่งบอลและเซฟนับจากฤดูกาลนี้เพราะก่อนหน้านั้นไม่ได้บันทึก
     if(!Array.isArray(C.tu)&&Car.team(C)&&Car.me(C)){const t=C.tot=C.tot||{ap:0,g:0,a:0},s=C.stat||{};t.tk=t.tk||s.tk||0;t.sv=t.sv||s.sv||0;Car.initTraits(C);if(C.stage!=='retired'){Car.checkTraits(C);Car.takeFresh()}}
-    return Eco.fix(Car.fixLv(C))},
+    const me=Car.team(C)&&Car.me(C);if(me&&!okFoot(me.ft))me.ft=me.id==='me'?footSet(me.foot,3,1):{...feetOf(me)};return Eco.fix(Car.fixLv(C))},
   upDays(C){
     if(C.day!==undefined)return C;const s=C.season,w=Math.min(C.week,WEEKS),m=C.m,end=C.stage==='season',a=Cal.from(s,w);
     C.day=end?Cal.match(s,WEEKS)+1:a+Math.round((Cal.match(s,w)-a)*(2-clamp(+C.acts||0,0,2))/3);m.ban=0;m.injTo=0;
@@ -130,6 +140,9 @@ const Car={
   // คืนข้อความเมื่อเพิ่มไม่ได้ เพดานเดียวกับการซ้อม
   ptErr(C,k){const p=Car.me(C),v=p.st[k];if(k==='gk'&&p.pos!=='GK'||!(k in p.st))return'เพิ่มไม่ได้';if(v>=99)return'เต็มแล้ว';if((C.m.pt||0)<Car.ptCost(v,k))return'แต้มไม่พอ';return ovrAt({st:{...p.st,[k]:v+1}},p.pos)>(p.pot||92)?'ถึงเพดานศักยภาพแล้ว':''},
   usePt(C,k){if(C.stage==='retired'||Car.ptErr(C,k))return false;C.m.pt-=Car.ptCost(Car.me(C).st[k],k);Car.bump(C,k);return true},
+  // ดาวความถนัดเท้า อัปดาวที่ n ใช้ n แต้ม
+  ftErr(C,k){const f=Car.me(C).ft;if(!f||!(k==='L'||k==='R'))return'เพิ่มไม่ได้';return f[k]>=5?'เต็มแล้ว':(C.m.pt||0)<f[k]+1?'แต้มไม่พอ':''},
+  useFt(C,k){if(C.stage==='retired'||Car.ftErr(C,k))return false;const p=Car.me(C);C.m.pt-=p.ft[k]+1;p.ft={...p.ft,[k]:p.ft[k]+1};if(p.ft[k]===5){const x='เท้า'+FOOTN[k]+'เต็ม 5 ดาว!';Car.fresh.push(x);Car.say(C,x)}return true},
   // เพิ่มค่าพลัง 1 และประกาศเมื่อปลดล็อกทักษะ
   bump(C,k){const p=Car.me(C),lv=skillLv(p,k);p.st[k]++;const n=skillLv(p,k);if(n>lv){const x='ปลดล็อกทักษะ '+SKILLS[k][0]+' สี'+TIER[n]+'!';Car.fresh.push(x);Car.say(C,x)}},
   need:(v,k)=>(8+Math.pow(Math.max(0,v-45),1.35)*.2)*(k==='gk'?3.2:1),
@@ -197,9 +210,9 @@ const Car={
     if(C.mis&&typeof r.mis==='boolean'){const M=Mission.row(C.mis.k);r.misText=r.mis?'ภารกิจจากโค้ชสำเร็จ ความเชื่อใจ +4 และ XP '+STATS.find(s=>s[0]===M[4])[1]:'ภารกิจจากโค้ชไม่สำเร็จ ความเชื่อใจ -1';Car.fx(C,{trust:r.mis?4:-1});if(r.mis){Car.xp(C,M[4],4);Car.lvXp(C,8)}}C.mis=null;
     Car.gain(C,r);Car.checkTraits(C);Eco.match(C,r);m.energy=clamp(m.energy+Eco.gear(C,'rest','physio'),0,100);m.morale=clamp(m.morale+(Eco.hasHome(C)?1:-1.5),0,100);if(ban0>0&&!r.red)m.ban=0;
     const w=C.week;C.acts=2;C.day++;
-    if(w>=WEEKS){C.stage='season';C.nq=[];C.sum=Car.endSeason(C);return}
+    if(w>=WEEKS){if(C.bye===C.season)C.farew={o:n.opp.name,oid:n.opp.id,h:n.home?1:0,f:r.gf,a:r.ga,me:r.me?{g:r.me.g,a:r.me.a,r:+r.me.rate.toFixed(1),m:r.me.mins}:null};C.stage='season';C.nq=[];C.sum=Car.endSeason(C);return}
     C.week++;Car.checkCap(C);News.week(C,{r,opp:n.opp.id,home:n.home});
-    if(NATW.includes(w)&&!m.ban&&m.injTo<=Cal.nat(C.season,C.week)&&ovr(Car.me(C))>=Math.max(70,Car.nation(C)[2]-10)&&m.fame>=22){const o=pick(NATS.filter(n=>n!==Car.nation(C)));C.nat=[o[1],o[2]];C.stage='nat';Car.say(C,'ติดทีมชาติ พบกับ '+C.nat[0])}
+    if(NATW.includes(w)&&!m.ban&&m.injTo<=Cal.nat(C.season,C.week)&&ovr(Car.me(C))>=Math.max(70,Car.nation(C)[2]-10)&&m.fame>=22){const o=pick(NATS.filter(n=>n!==Car.nation(C)));C.nat=[o[1],Car.natLv(C,o[2])];C.stage='nat';Car.say(C,'ติดทีมชาติ พบกับ '+C.nat[0])}
     else if(w===9&&(C.offers=Car.makeOffers(C)).length){C.stage='offers';Car.goDay(C,Cal.jan(C.season))}
     else if(Math.random()<.34){C.ev=pick(EVENTS.map((e,i)=>i).filter(i=>Car.evOk(C,i)));C.stage='event'}},
   finishNat(C,r){Car.goDay(C,Cal.nat(C.season,C.week));(C.res=C.res||[]).push({d:C.day,o:C.nat[0],h:1,f:r.gf,a:r.ga,n:1});C.caps.ap++;if(r.me)C.caps.g+=r.me.g;Car.gain(C,r);Car.fx(C,{fame:5+(r.gf>r.ga?4:0),morale:5});Eco.earn(C,'nat',C.m.wage*.5);const x=Car.natName(C)+' '+r.gf+'-'+r.ga+' '+C.nat[0];Car.say(C,x);News.queue(C,'nat',Car.natName(C)+(r.gf>r.ga?' ชนะ ':r.gf<r.ga?' แพ้ ':' เสมอ ')+C.nat[0]+' '+r.gf+'-'+r.ga,r.me?Car.me(C).name+(r.me.g?' ยิง '+r.me.g+' ประตู':' ลงเล่น '+r.me.mins+' นาที')+' ได้คะแนน '+r.me.rate.toFixed(1)+' ติดทีมชาติรวม '+C.caps.ap+' นัด':'','nat');Car.goDay(C,C.day+1);C.nat=null;C.stage='week'},
@@ -212,7 +225,7 @@ const Car={
     const E=EVENTS[C.ev],e=E[1+i],f=e[1],c=Car.evCost(C,f);let x='';if(E[3]&&E[3].must)C.m.hitS=C.season;
     if(c){Eco.pay(C,'bad',c);x='เสียเงิน '+cash(C,c);if(f.back){const ok=Math.random()<f.back[0];x+=ok?' ได้คืน '+cash(C,Eco.earn(C,'back',c*f.back[1])):' ไม่ได้เงินคืน'}Car.say(C,E[0]+' '+x)}
     Car.fx(C,f);C.ev=null;C.stage='week';return[e[0],f,x]},
-  makeOffers(C){const m=C.m,o=ovr(Car.me(C)),here=Car.land(C),want=C.want&&C.want!==here?C.want:null,n=Math.random()<.25+m.fame/90+Eco.gear(C,'offer','agent')+(want?.12:0)?randi(1,Eco.lv(C,'agent')>2?3:2):0,out=[],used=new Set([C.club]);
+  makeOffers(C){const m=C.m,o=ovr(Car.me(C)),here=Car.land(C),want=C.want&&C.want!==here?C.want:null,n=Math.random()<(.25+m.fame/90+Eco.gear(C,'offer','agent')+(want?.12:0))*(Car.me(C).age>36?.45:1)?randi(1,Eco.lv(C,'agent')>2?3:2):0,out=[],used=new Set([C.club]);
     // แต่ละข้อเสนอสุ่มว่ามาจากลีกไหน ลีกที่ไม่มีทีมเหมาะสมใช้ลีกปัจจุบันแทน
     const ok=k=>{const[a,b]=Car.reach(C,k);return o>=a&&o<=b},far=LANDS.filter(k=>k!==here&&ok(k));
     for(let i=0;i<n;i++){let k=want&&ok(want)&&Math.random()<.65?want:far.length&&Math.random()<.3?pick(far):here;
@@ -241,15 +254,30 @@ const Car={
     const up=T2.slice(0,2).map(r=>r.t),down=T1.slice(-2).map(r=>r.t),champ=T1[0].t.name,div=t.div;up.forEach(x=>x.div=1);down.forEach(x=>x.div=2);
     C.hist.push({s:C.season,land:Car.land(C),age:p.age,club:t.name,div,rank,ap:s.ap,g:s.g,a:s.a,avg:+avg.toFixed(2),ovr:ovr(p)});
     for(const x of[...T1.slice(-2),...T2.slice(-2)].map(r=>r.t)){x.coach=World.coach(x.id+'s'+C.season,Car.land(C));delete x.style;if(x===t)Car.say(C,'สโมสรแต่งตั้งโค้ชใหม่ '+x.coach.name+' สไตล์'+STYLES[x.coach.style].n)}
-    const before=ovr(p);Car.ageAll(C);C.offers=Car.makeOffers(C);const end=C.m.until<=C.season;
+    const before=ovr(p),lg0=Car.lgAvg(C),gone=[];Car.ageAll(C,gone);Car.chase(C,C.teams);const lg=[lg0,Car.lgAvg(C)].map(x=>+x.toFixed(1)),last=C.bye===C.season;C.offers=last?[]:Car.makeOffers(C);const end=!last&&C.m.until<=C.season;
     C.renew=end&&C.m.trust>=25?Car.renewOffer(C,quest?quest.n:1):null;if(end&&!C.renew&&!C.offers.length)C.offers=[Car.offer(C,C.teams.filter(x=>x.id!==C.club).sort((a,b)=>Math.abs(teamOvr(a)-ovr(p)+3)-Math.abs(teamOvr(b)-ovr(p)+3))[0])];
-    return{rank,div,land:Car.land(C),tr,champ,up:up.map(x=>x.name),down:down.map(x=>x.name),avg,stat:s,before,after:ovr(p),end,moved:t.div-div,quest,biz}},
-  ageAll:C=>Car.ageTeams(C.teams,Car.land(C),C.meId),
-  ageTeams(teams,land,meId){for(const t of teams){t.players=t.players.map(p=>{p.age++;if(p.id===meId){if(p.age>31){const n=p.age-31;for(const k of['pac','phy','dri','sho','def','gk'])p.st[k]=clamp(p.st[k]-Math.round(rand(.5,k==='pac'?2.2+n*.5:1.6+n*.35)),10,99);p.pot=Math.min(p.pot,ovr(p)+1)}return p}
-      if(p.age>35){const q=World.dress(genPlayer(p.pos,clamp(ovr(p)+randi(-3,6),48,90)),land);q.age=randi(17,20);q.num=p.num;return q}
+    return{rank,div,land:Car.land(C),tr,champ,up:up.map(x=>x.name),down:down.map(x=>x.name),avg,stat:s,before,after:ovr(p),end,moved:t.div-div,quest,biz,lg,last,gone:Car.goneTop(C,gone)}},
+  ageAll:(C,gone)=>Car.ageTeams(C.teams,Car.land(C),C.meId,gone),
+  // โอกาสที่นักเตะคนอื่นเลิกเล่นตามอายุ: เริ่ม 33 (ผู้รักษาประตู 35) คนเก่งเล่นได้นานกว่า ไม่มีใครเกิน 39
+  quitP(p){const a=p.age-(p.pos==='GK'?34:32);return p.age>39?1:a<1?0:clamp(a*.13-(ovr(p)-70)*.01,.03,.9)},
+  // คนที่เลิกเล่น: เพื่อนร่วมทีมทั้งหมดและดาวดังของลีก 6 คน
+  goneTop(C,L){const m=L.filter(x=>x.tid===C.club),s=L.filter(x=>x.tid!==C.club).sort((a,b)=>b.o-a.o).slice(0,6);return m.concat(s).map(({n,pos,age,o,t,tid})=>({n,pos,age,o,t,tid,m:tid===C.club?1:0}))},
+  ageTeams(teams,land,meId,gone){for(const t of teams){t.players=t.players.map(p=>{p.age++;if(p.id===meId){if(p.age>31){const n=p.age-31,old=p.age>36;for(const k of['pac','phy','dri','sho','def','gk'].concat(old?'pas':[]))p.st[k]=clamp(p.st[k]-Math.round(rand(.5,k==='pac'?2.2+n*.5:1.6+n*.35)*(old?1.5:1)),10,99);p.pot=Math.min(p.pot,ovr(p)+1)}return p}
+      if(Math.random()<Car.quitP(p)){if(gone)gone.push({n:p.name,pos:p.pos,age:p.age,o:ovr(p),t:t.name,tid:t.id});const q=World.dress(genPlayer(p.pos,clamp(ovr(p)+randi(-3,6),48,90)),land);q.age=randi(17,20);q.num=p.num;return q}
       const d=p.age<=23?randi(0,3):p.age<=29?randi(-1,1):randi(-3,0);STATS.forEach(([k],i)=>{if(WEIGHT[p.pos][i])p.st[k]=clamp(p.st[k]+d,20,96)});return p});fixXI(t);autoXI(t)}},
-  mustSign:C=>C.sum&&C.sum.end&&C.m.until<=C.season,
-  nextSeason(C){const last=C.sum;C.season++;C.sum=null;Car.decline(C);C.renew=null;C.m.energy=95;C.m.ban=0;C.prev=last&&{land:last.land,champ:last.champ,up:last.up,down:last.down,tr:last.tr,rank:last.rank,div:last.div};Car.newSeason(C)},
-  retire(C){C.stage='retired';C.retired={age:Car.me(C).age}},
+  mustSign:C=>C.bye!==C.season&&C.sum&&C.sum.end&&C.m.until<=C.season,
+  nextSeason(C){const last=C.sum;C.season++;C.sum=null;Car.decline(C);C.renew=null;C.m.energy=95;C.m.ban=0;C.prev=last&&{land:last.land,champ:last.champ,up:last.up,down:last.down,tr:last.tr,rank:last.rank,div:last.div,lg:last.lg,gone:last.gone};Car.newSeason(C)},
+  retire(C){const p=Car.me(C),s=C.stat;
+    // เลิกกลางฤดูกาล: เก็บผลงานที่ค้างอยู่ลงประวัติก่อน
+    if(C.stage!=='season'&&s&&s.ap)C.hist.push({s:C.season,land:Car.land(C),age:p.age,club:Car.team(C).name,div:Car.team(C).div,rank:Car.rank(C),ap:s.ap,g:s.g,a:s.a,avg:+(s.rn?s.rs/s.rn:0).toFixed(2),ovr:ovr(p)});
+    C.stage='retired';C.retired={age:p.age}},
+  // ---------- ฤดูกาลอำลา ----------
+  // C.bye = เลขฤดูกาลสุดท้าย ประกาศได้ตั้งแต่อายุ 30 ยกเลิกได้จนกว่าจะแข่งนัดสุดท้าย
+  canHang:C=>C.stage!=='retired'&&Car.me(C).age>=HANG_AGE,
+  sayBye(C){if(!Car.canHang(C)||C.bye>=C.season)return false;const p=Car.me(C);C.bye=C.season+(C.stage==='season'?1:0);Car.fx(C,{fame:4,morale:8});Car.say(C,'ประกาศแขวนสตั๊ดเมื่อจบฤดูกาล '+Cal.sName(C.bye));News.queue(C,'club',p.name+' ประกาศแขวนสตั๊ดหลังจบฤดูกาล '+Cal.sName(C.bye),'แข้งวัย '+p.age+' ปีของ '+Car.team(C).name+' ลงเล่นมาแล้ว '+C.tot.ap+' นัด ยิง '+C.tot.g+' ประตู','fan|'+C.club);return true},
+  canUnbye:C=>!!C.bye&&C.stage!=='retired'&&(C.bye>C.season||C.bye===C.season&&C.stage!=='season'),
+  unBye(C){if(!Car.canUnbye(C))return false;C.bye=0;const p=Car.me(C);Car.say(C,'เปลี่ยนใจ ยังไม่แขวนสตั๊ด');News.queue(C,'club',p.name+' เปลี่ยนใจ ขอเล่นต่อ','แฟนบอล '+Car.team(C).name+' ได้เห็น '+p.name+' ในสนามต่อไป','fan|'+C.club);return true},
+  // เส้นทางสโมสร รวมฤดูกาลที่อยู่ทีมเดียวกันติดกัน
+  path(C){const L=[];for(const h of C.hist){const l=L[L.length-1];if(l&&l.club===h.club){l.to=h.s;l.ap+=h.ap;l.g+=h.g;l.a+=h.a}else L.push({club:h.club,land:h.land,from:h.s,to:h.s,ap:h.ap,g:h.g,a:h.a})}return L},
   verdict(C){const s=C.trophies.length*6+C.tot.g*.18+C.tot.a*.12+C.caps.ap*.8+C.tot.ap*.05+C.m.fame*.2;return s>130?'ตำนานลูกหนัง':s>80?'ซูเปอร์สตาร์':s>45?'ขวัญใจแฟนบอล':s>20?'นักเตะอาชีพตัวจริง':'นักสู้แห่งสนามหญ้า'}
 };

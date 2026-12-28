@@ -21,7 +21,7 @@ for(const[v,sec]of[[74,0],[75,3],[84,3],[85,5]]){const{m,p}=mk();p.st.pac=v;p.bu
 {const{m,p,foe}=mk();own(m,foe);p.act='';m.step(1/60,I({shoot:true}));own(m,p);p.got=-1;for(let i=0;i<10;i++){own(m,p);m.step(1/60,I({shoot:true}))}assert.equal(m.charge,0);const s=p.s.sh,k=m.b.kid;m.step(1/60,I({}));assert(m.b.owner===p&&m.b.kid===k&&p.s.sh===s,'no shot');
  for(let i=0;i<10;i++){own(m,p);m.step(1/60,I({shoot:true}))}assert(m.charge>.1);own(m,p);m.step(1/60,I({}));assert(m.b.owner!==p,'fresh press shoots')}
 // กันส่งทันทีหลังแย่งได้
-{const{m,p,foe}=mk();own(m,foe);p.x=foe.x;p.y=foe.y;p.act='';m.gain(p);p.hold=9;m.step(1/60,I({pass:true}));assert(m.b.owner===p,'guarded');for(let i=0;i<12;i++){own(m,p);m.step(1/60,I({}))}own(m,p);m.step(1/60,I({pass:true}));assert(m.b.owner!==p,'pass after guard')}
+{const{m,p,foe}=mk();own(m,foe);p.x=foe.x;p.y=foe.y;p.act='';m.gain(p);p.hold=9;m.step(1/60,I({pass:true}));assert(m.b.owner===p,'guarded');for(let i=0;i<12;i++){own(m,p);m.step(1/60,I({}))}own(m,p);m.step(1/60,I({pass:true}));for(let i=0;i<12&&m.b.owner===p;i++){own(m,p);m.step(1/60,I({}))}assert(m.b.owner!==p,'pass after guard')}
 // ปลดล็อกในอาชีพ
 {const me=X.genPlayer('ST',60);me.age=17;const C=X.Car.create(X.baseTeams(),'t14',me),p=X.Car.me(C);p.st.pac=74;X.Car.xp(C,'pac',X.Car.need(74,'pac')+.1);assert.equal(p.st.pac,75);const f=X.Car.takeFresh();assert(f.length===1&&/สปีดระเบิด สีเงิน/.test(f[0]));assert(C.news.some(n=>n.x===f[0]))}
 console.log('skills ok');

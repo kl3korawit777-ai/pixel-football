@@ -10,15 +10,15 @@ A.deepEqual([...X.fixTraits(['curl','sup','curl','lead','wall','x','__proto__'],
 const mk=o=>{const ts=X.clone([T[4],T[5]]);ts.forEach(t=>t.players.forEach(p=>p.tr=[]));const m=new X.Match({teams:ts,mins:6,hurt:false,...o});for(let i=0;i<900&&m.phase!=='play';i++)m.step(1/60,null);A.equal(m.phase,'play');m.r.live=null;return m};
 const clear=(m,p)=>{for(const q of m.pl)if(q!==p){q.x=m.dir[p.t]>0?5+q.i:100-q.i;q.y=q.t?3:65}},put=(m,p,x,y)=>{p.x=x;p.y=y;p.vx=p.vy=0;const b=m.b;b.owner=p;b.x=x;b.y=y;b.z=0};
 // บอลโค้งลงจุดที่เล็งทุกเท้า ทุกฝั่ง และใช้ข้างเท้าถูกด้าน
-let bent=0,most=0;const m0=mk();for(let n=0;n<600;n++){const m=m0,t=n%2,p=m.pl.find(q=>q.t===t&&!q.gk),d=m.dir[t];p.ref.foot=n%4<2?'L':'R';p.tt=n%3?['curl']:['triv'];clear(m,p);const g=m.goalX(t);put(m,p,g-d*R(10,28),R(18,50));const ay=(n%8<4?-1:1)*R(.3,.95),r=m.shotPlan(p,R(.3,.9),ay);
-  const right=(-Math.sign(ay))*d>0,inside=(p.ref.foot==='L')===right;A.equal(!!r.bend,inside===p.tt.includes('curl'));
+let bent=0,most=0;const m0=mk();for(let n=0;n<600;n++){const m=m0,t=n%2,p=m.pl.find(q=>q.t===t&&!q.gk),d=m.dir[t];p.ref.foot=n%4<2?'L':'R';p.tt=n%3?['curl']:['triv'];p.ft={L:3,R:3};p.fx=d;p.fy=0;clear(m,p);const g=m.goalX(t);put(m,p,g-d*R(10,28),R(18,50));const ay=(n%8<4?-1:1)*R(.3,.95),r=m.shotPlan(p,R(.3,.9),ay);
+  const right=(-Math.sign(ay))*d>0,inside=(m.footFor(p,Math.atan2(r.y-p.y,g-p.x))==='L')===right;A.equal(!!r.bend,inside===p.tt.includes('curl'));
   m.strike(p,r.y,r.z,r.v,undefined,r.bend);const b=m.b,x0=b.x,y0=b.y;let off=0,px=b.x,py=b.y,y=null;for(let i=0;i<200&&y===null;i++){px=b.x;py=b.y;m.phys(b,1/60);if((px-g)*(b.x-g)<=0)y=py+(b.y-py)*(g-px)/(b.x-px||1);else{const q=(b.x-x0)/(g-x0),ln=y0+(r.y-y0)*q;off=Math.abs(b.y-ln)>Math.abs(off)?b.y-ln:off}}
   near(y,r.y,.12,'ลงจุดเล็ง');if(r.bend){bent++;most=Math.max(most,Math.abs(off));near(off,-r.bend.s*r.bend.bow,.12,'ตรงกับเส้นเล็ง')}else near(off,0,.02,'ยิงตรง')}
 A(bent>250&&bent<350,'bent '+bent);
 // จุดโทษไม่โค้ง ตัดบอลแล้วความโค้งหาย
 {const m=mk(),p=m.pl.find(q=>!q.gk);p.tt=['curl','triv'];put(m,p,m.goalX(p.t)-m.dir[p.t]*15,30);A(m.shotPlan(p,.6,.7).bend);m.r.live='pen';A(!m.shotPlan(p,.6,.7).bend);m.r.live=null;const r=m.shotPlan(p,.6,.7);m.strike(p,r.y,r.z,r.v,undefined,r.bend);A(m.b.curl);m.b.kid++;const v=m.b.vy;m.phys(m.b,1/60);A(!m.b.curl);A.equal(m.b.vy,v)}
 // จ่ายทะลุโค้งอ้อมคนขวางแล้วถึงเป้า
-{let n=0;for(let i=0;i<300;i++){const m=m0,p=m.pl.find(q=>q.t===0&&!q.gk),k=m.pl.find(q=>q.t===0&&!q.gk&&q!==p),e=m.pl.find(q=>q.t===1&&!q.gk);p.ref.foot=i%2?'L':'R';p.tt=['triv'];clear(m,p);put(m,p,50,34);const a=R(-1,1),D=R(12,22),g={x:50+Math.cos(a)*D,y:34+Math.sin(a)*D};k.x=g.x;k.y=g.y;const s=-m.inFoot(p),w=R(0,.4)*s;e.x=50+Math.cos(a)*D/2-Math.sin(a)*w;e.y=34+Math.sin(a)*D/2+Math.cos(a)*w;
+{let n=0;for(let i=0;i<300;i++){const m=m0,p=m.pl.find(q=>q.t===0&&!q.gk),k=m.pl.find(q=>q.t===0&&!q.gk&&q!==p),e=m.pl.find(q=>q.t===1&&!q.gk);p.ref.foot=i%2?'L':'R';p.tt=['triv'];clear(m,p);put(m,p,50,34);const a=R(-1,1),D=R(12,22),g={x:50+Math.cos(a)*D,y:34+Math.sin(a)*D};k.x=g.x;k.y=g.y;p.ft={L:3,R:3};p.fx=1;p.fy=0;const s=-m.inFoot(p,m.footFor(p,a)),w=R(0,.4)*s;e.x=50+Math.cos(a)*D/2-Math.sin(a)*w;e.y=34+Math.sin(a)*D/2+Math.cos(a)*w;
   const v=5+D*.62+3,q=m.bendPass(p,g,D,v);if(!q)continue;n++;const b=m.b;m.kick(p,Math.cos(a+q.a)*v,Math.sin(a+q.a)*v,0,'x');b.curl={x:-Math.sin(a)*q.c,y:Math.cos(a)*q.c,t:q.t,kid:b.kid};let bd=9,ed=9;for(let j=0;j<240;j++){m.phys(b,1/60);bd=Math.min(bd,Math.hypot(b.x-g.x,b.y-g.y));ed=Math.min(ed,Math.hypot(b.x-e.x,b.y-e.y))}A(bd<.7,'ถึงเป้า '+bd);A(ed>.6,'อ้อมคน '+ed)}
  A(n>200,'จ่ายโค้ง '+n);const p=m0.pl.find(q=>!q.gk);p.tt=[];A(!m0.bendPass(p,{x:p.x+12,y:p.y},12,14))}
 // ---------- ผลเทียบมีกับไม่มี ----------

@@ -58,7 +58,7 @@ const Draw={
     if(!sc)for(const p of m.pl)if(p.inj){const x=X(p.x),y=Y(p.y)-(p.act==='down'?22:p===m.ctrl?54:38);if(x<-8||x>W+8)continue;g.fillStyle='#1c1428';g.fillRect(x-4,y-2,9,5);g.fillRect(x-2,y-4,5,9);g.fillStyle=p.inj>1?'#ff4b3e':'#ffd23c';g.fillRect(x-3,y-1,7,3);g.fillRect(x-1,y-3,3,7)}
     this.goal(g,X,Y,1);if(aim&&aim.shot)this.aimGoal(g,X,Y,aim);
     const c=sc?null:m.ctrl;if(c&&c.act!=='cheer')this.stam(g,X(c.x),Y(c.y)-37,c.sta);if(c){const x=X(c.x),y=Y(c.y)-46+Math.round(Math.sin(m.t*6));if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-1,9,4);g.fillRect(x-2,y+3,5,2);g.fillStyle='#ff4b3e';g.fillRect(x-3,y,7,2);g.fillRect(x-2,y+2,5,1);g.fillRect(x-1,y+3,3,1);
-        if(aim){const v=aim.bar,w=36;g.fillStyle='#1c1428';g.fillRect(x-w/2-1,y-11,w+2,7);g.fillStyle='#5a4f70';g.fillRect(x-w/2,y-10,w,5);g.fillStyle=this.powCol(aim);g.fillRect(x-w/2,y-10,Math.max(1,Math.round(w*v)),5);if(aim.best!=null){g.fillStyle='#ffffff';g.fillRect(x-w/2+Math.round((w-2)*aim.best),y-12,2,9)}}}
+        if(aim)this.bar(g,x,Math.min(Y(c.y)+21,H-12),aim)}
       else{const e=x<=4?6:W-7,yy=clamp(Y(c.y)-14,40,H-20);g.fillStyle='#ff4b3e';for(let i=0;i<5;i++)g.fillRect(x<=4?e-4+i:e+4-i,yy-i,1,i*2+1)}
       if(m.callT>0&&m.lock){g.fillStyle='#ffffff';g.fillRect(x+6,y-6,2,5);g.fillRect(x+6,y,2,2)}}
     if(m.sec){const x=X(m.sec.x),y=Y(m.sec.y)-38;if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-5,9,9);g.fillStyle='#ffd23c';g.fillRect(x-1,y-4,3,4);g.fillRect(x-1,y+1,3,2)}} // เพื่อนที่เข้าบีบ
@@ -67,6 +67,9 @@ const Draw={
   },
   // หลอดแรงที่เหลือบนหัวนักเตะที่เราบังคับ
   stam(g,x,y,v){const w=22,n=Math.round(w*clamp(v,0,1));g.fillStyle='#1c1428';g.fillRect(x-w/2-1,y,w+2,5);g.fillStyle='#5a4f70';g.fillRect(x-w/2,y+1,w,3);g.fillStyle=v>.5?'#9be15d':v>.25?'#ffd23c':'#ff4b3e';g.fillRect(x-w/2,y+1,n,3)},
+  // หลอดชาร์จใต้เท้า พร้อมเท้าที่จะใช้ (L/R) และจำนวนดาว
+  bar(g,x,y,a){const w=40,l=x-w/2;g.fillStyle='#1c1428';g.fillRect(l-1,y-1,w+2,8);g.fillStyle='#5a4f70';g.fillRect(l,y,w,6);g.fillStyle=this.powCol(a);g.fillRect(l,y,Math.max(1,Math.round(w*a.bar)),6);if(a.best!=null){g.fillStyle='#ffffff';g.fillRect(l+Math.round((w-2)*a.best),y-2,2,10)}
+    if(a.stars){g.fillStyle='#1c1428';g.fillRect(l+3,y+7,w-6,7);g.fillStyle='#ffffff';for(const[i,j]of a.foot==='L'?[[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4]]:[[0,0],[1,0],[0,1],[2,1],[0,2],[1,2],[0,3],[2,3],[0,4],[2,4]])g.fillRect(l+5+i,y+8+j,1,1);for(let i=0;i<5;i++){g.fillStyle=i<a.stars?'#ffd23c':'#5a4f70';g.fillRect(l+11+i*5,y+9,3,3)}}},
   powCol(a){const v=a.bar;if(a.best!=null){const q=v-a.best;return Math.abs(q)<.12?'#9be15d':q>.3?'#ff4b3e':'#ffd23c'}return v>.85?'#ff4b3e':v>.5?'#ffd23c':'#9be15d'},
   // ทิศที่หัน: คนที่บังคับเป็นวงแหวนกับหัวลูกศร คนอื่นเป็นขีดเล็กสีทีม
   face(g,x,y,p,col){
@@ -81,7 +84,8 @@ const Draw={
   aimLine(g,X,Y,m,a){
     const b=m.b,x0=X(b.x),y0=Y(b.y),col=this.powCol(a);
     if(a.shot){this.dots(g,x0,y0-Math.round(b.z*ZS),X(a.x),Y(a.y)-Math.round(a.z*ZS),m.t,col,a.bend?a.bend.s*a.bend.bow*YS:0);return}
-    const E=r=>[X(b.x+Math.cos(a.a+r)*a.D),Y(b.y+Math.sin(a.a+r)*a.D)],[x1,y1]=E(0);
+    // ความยาวเส้น = ระยะตามแรง ไล่ให้ลื่นตอนเปลี่ยนจากแรงอัตโนมัติเป็นแรงที่กดค้าง
+    const q0=m.aim||m,D=q0.vD=q0.vD===undefined||m.charge>0?a.D:q0.vD+(a.D-q0.vD)*.4,E=r=>[X(b.x+Math.cos(a.a+r)*D),Y(b.y+Math.sin(a.a+r)*D)],[x1,y1]=E(0);
     if(a.sd){const s=a.sd*a.wide;g.fillStyle='rgba(255,255,255,.55)';for(const r of[-s,s]){const[ex,ey]=E(r);for(let q=.45;q<=1;q+=.05)g.fillRect(Math.round(x0+(ex-x0)*q),Math.round(y0+(ey-y0)*q),1,1)}}
     {const q=a.bend;if(q)this.dots(g,x0,y0,x1,y1,m.t,col,Math.cos(a.a)*q.bow*YS,Math.sin(a.a)*q.bow*XS);else this.dots(g,x0,y0,x1,y1,m.t,col,a.loft?Math.min(46,a.D*1.1):0)}
     const ring=(x,y,r,c)=>{g.fillStyle=c;for(let q=0;q<6.28;q+=.12)g.fillRect(Math.round(x+Math.cos(q)*r),Math.round(y+Math.sin(q)*r*.5),2,1)};

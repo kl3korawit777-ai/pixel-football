@@ -30,7 +30,7 @@ const News={
   // ผังข่าวของวันที่ k ในช่วงนัด M = วันแข่ง
   issue(X,k){
     const{M,e}=X,day=e.f+k,L=[],used=new Set(e.d.flat().map(x=>x[1])),put=(f,again=1)=>{const x=STORY[f](X,day);if(x&&!L.some(y=>y[1]===x[1])&&(again||!used.has(x[1])))L.push(x)};
-    const plan=k===M?['today','rival']:k===M-1?['pre','plan']:k===M-2?['rival','xi']:(e.i?[['result','mine','table'],['round','table'],['top','assist'],['quest','body'],['mate','stat'],['follow','rumor'],['world','other']]:[['open','champ','strong'],['strong','mate'],['quest','coach'],['champ','train'],['mate','rumor'],['follow','top'],['world','other']])[k]||[];
+    const plan=k===M?['today','rival']:k===M-1?['pre','plan']:k===M-2?['rival','xi']:(e.i?[['result','mine','table'],['round','table'],['top','assist'],['quest','body'],['mate','stat'],['follow','rumor'],['world','other']]:[['open','champ','grow','strong'],['gone','strong','mate'],['quest','coach'],['champ','train'],['mate','rumor'],['follow','top'],['world','other']])[k]||[];
     plan.forEach(f=>put(f));
     // วันที่เหลือหมุนเรื่องไปเรื่อย ๆ โดยเลี่ยงพาดหัวที่ลงไปแล้วในช่วงนัดนี้
     for(const again of[0,1])for(let i=0;L.length<2&&i<POOL.length;i++)put(POOL[(day*2+i)%POOL.length],again);
@@ -99,6 +99,8 @@ const STORY={
   open({C,t,p}){const h=C.hist[C.hist.length-1],W=C.prev&&(C.prev.tr||[]).length;
     if(W)return['prize',p.name+' คว้า'+C.prev.tr[0]+'ฤดูกาลก่อน',(C.prev.tr.length>1?'ได้อีกรางวัลคือ '+C.prev.tr.slice(1).join(', ')+' ':'')+'และพร้อมเปิดฤดูกาล '+Cal.sName(C.season),'cup'];
     return!h||h.club!==t.name?['club',p.name+' เตรียมลงเล่นฤดูกาลแรกกับ '+t.name,'ฤดูกาล '+Cal.sName(C.season)+' เปิดสนามวันที่ '+Cal.long(Cal.match(C.season,1)),'sign|'+t.id]:['club',t.name+' เปิดฤดูกาล '+Cal.sName(C.season)+' ในดิวิชัน '+t.div,'นัดแรกแข่งวันที่ '+Cal.long(Cal.match(C.season,1)),'fan|'+t.id]},
+  grow({C,land}){const g=C.prev&&C.prev.land===Car.land(C)&&C.prev.lg;return g&&g[1]>g[0]?['lg','ลีก'+land+'แกร่งขึ้น OVR เฉลี่ยขยับจาก '+g[0].toFixed(1)+' เป็น '+g[1].toFixed(1),'คู่แข่งทั้งสองดิวิชันยกระดับทีมช่วงปิดฤดูกาล','trophy']:null},
+  gone({C}){const L=C.prev&&C.prev.gone||[];if(!L.length)return null;const x=L.slice().sort((a,b)=>b.o-a.o)[0];return['club',x.n+' แขวนสตั๊ดในวัย '+x.age+' ปี',POS[x.pos]+'ของ '+x.t+' OVR '+x.o+(L.length>1?' ปิดฉากพร้อม '+L.filter(y=>y!==x).slice(0,2).map(y=>y.n).join(' และ '):''),'fan|'+x.tid]},
   champ({C,land}){return C.prev&&C.prev.land===Car.land(C)&&C.hist.length?['prize','แชมป์ลีก'+land+'ฤดูกาลก่อนคือ '+C.prev.champ,'ทีมที่เลื่อนชั้นขึ้นมาคือ '+(C.prev.up||[]).join(' และ '),'trophy']:null},
   // ก่อนเกม
   xi({C,p,t}){const r=Car.role(C);return['pre',r==='start'?p.name+' มีลุ้นเป็นตัวจริงนัดหน้า':r==='sub'?p.name+' อาจเริ่มที่ม้านั่งสำรอง':p.name+' หมดสิทธิ์ลงเล่นนัดหน้า',r==='out'?(Car.hurt(C)?Car.injName(C)+' '+Car.backText(C):'ติดโทษแบน'):'โค้ช'+coachOf(t).name+' จะตัดสินใจก่อนเกม',r==='start'?'kick':r==='out'&&Car.hurt(C)?'inj':'bench']},

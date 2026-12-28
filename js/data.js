@@ -54,10 +54,13 @@ const FORMS={
 
 // react: เวลาตัดสินใจ, acc: ตัวคูณความคลาดเคลื่อน, press: ความถี่เข้าแย่ง, spd: ความเร็ว, gk: โบนัสเซฟ
 const DIFF=[
-{name:'ง่าย',react:.62,acc:1.9,press:.42,spd:.9,gk:-.2},
-{name:'ปกติ',react:.36,acc:1.2,press:.75,spd:.97,gk:-.07},
-{name:'ยาก',react:.24,acc:.85,press:1.15,spd:1.02,gk:.05},
-{name:'ตำนาน',react:.15,acc:.62,press:1.6,spd:1.07,gk:.1}];
+{name:'ง่าย',react:.58,acc:1.8,press:.47,spd:.91,gk:-.17},
+{name:'ปกติ',react:.31,acc:1.08,press:.9,spd:.985,gk:-.03},
+{name:'ยาก',react:.2,acc:.76,press:1.32,spd:1.03,gk:.08},
+{name:'ตำนาน',react:.125,acc:.55,press:1.8,spd:1.085,gk:.13}];
+// ฝ่ายตรงข้ามเข้มขึ้นเมื่อทีมผู้เล่นยิงครบ 3 ลูก: k = ขั้น 1-5
+const surgeAI=(a,k)=>({...a,react:a.react*(1-.07*k),acc:a.acc*(1-.06*k),press:a.press*(1+.15*k),gk:a.gk+.06*k});
+const surgeSty=(s,k)=>({...s,up:s.up-1.4*k,dn:s.dn-1.8*k,mk:s.mk+.05*k,rn:s.rn*(1-.06*k)});
 
 // สไตล์การเล่นของทีม: ตัวคูณหรือส่วนเพิ่มที่ ai.js อ่าน (สมดุล = ค่ากลางทั้งหมด)
 // up/dn: ดันแนวตอนบุก/รับ (เมตร), w/dw: ความกว้างตอนบุก/รับ, rn: ความถี่วิ่งตัดหลัง, br: วิ่งและจ่ายเร็วหลังแย่งได้, pr: ความถี่เข้าแย่ง, cp: วินาทีที่รุมบีบหลังเสียบอล,
@@ -98,7 +101,7 @@ function bodyOf(p){
 function bodyFx(h,w){const a=h-178,b=w-72*(h/178)**2,f=v=>clamp(Math.round(v),-6,6)||0;return{pac:f(-a*.2-b*.22),dri:f(-a*.17-b*.06),phy:f(a*.22+b*.32),gk:f(a*.22)}}
 const ageFx=a=>a>31?{pac:-Math.round((a-31)*1.3),phy:-Math.round((a-31)*.8)}:{};
 // ---------- ปรับ OVR อิสระ ----------
-const VERSION=16; // ต้องตรงกับ ?v= ใน index.html
+const VERSION=17; // ต้องตรงกับ ?v= ใน index.html
 const OVR_MIN=40,OVR_MAX=90,OVR_CAR=70; // OVR_CAR = เพดานตอนสร้างนักเตะใหม่ในอาชีพ
 // เลื่อนค่าพลังทั้งชุดให้ได้ OVR ตามเป้า โดยคงจุดเด่นเดิม
 function fitOvr(st,pos,target){
@@ -115,6 +118,12 @@ function shapeTo(o,d){const A=bodyOf(o),B=bodyOf(d);if(A.h===B.h&&A.w===B.w)retu
 const OVR_NEW=65;
 function resetSt(d,o){if(d.fresh||!o)return buildSt(d,OVR_NEW);if(o.pos===d.pos)return clone(o.st);const v=Math.min(OVR_MAX,ovr(o));return d.pos==='GK'||o.pos==='GK'?buildSt(d,v):fitOvr(o.st,d.pos,v)}
 const sameSt=(a,b)=>STATS.every(([k])=>a[k]===b[k]);
+// ---------- ความถนัดเท้า ----------
+// 1-5 ดาวต่อเท้า 3 ดาวคือค่ากลาง FOOT_E = ตัวคูณความคลาด, FOOT_V = ตัวคูณความเร็วลูกยิง
+const FOOT_E=[1,1.3,1.13,1,.92,.85],FOOT_V=[1,.94,.97,1,1.02,1.04];
+const FOOTN={L:'ซ้าย',R:'ขวา'},footSet=(foot,s,w)=>foot==='L'?{L:s,R:w}:{L:w,R:s},okFoot=f=>!!f&&['L','R'].every(k=>Number.isInteger(f[k])&&f[k]>=1&&f[k]<=5);
+// คนที่ไม่มีดาวในเซฟได้ค่าประจำตัวจาก OVR และรหัส
+const feetOf=p=>{if(okFoot(p.ft))return p.ft;const r=seeded(hash(p.id+'ft')),s=clamp(Math.round(3+(ovr(p)-70)*.035+(r()-.5)*1.6),2,5);return footSet(p.foot,s,clamp(Math.round(s-.6-r()*2.2),1,4))};
 // ---------- ท่าดีใจ ----------
 const CHEERS=['ชูแขน','สไลด์เข่า','ตีลังกา','กางแขนเครื่องบิน','กระโดดชกลม','กระโดดหมุนตัว','เต้น','จุ๊ปาก','ทำรูปหัวใจ','กอดอก'];
 const okCel=c=>Array.isArray(c)&&c.length===3&&new Set(c).size===3&&c.every(i=>Number.isInteger(i)&&CHEERS[i]);

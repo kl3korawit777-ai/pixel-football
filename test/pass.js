@@ -8,7 +8,7 @@ for(let i=0;i<n;i++){const m=new X.Match({teams:JSON.parse(JSON.stringify([T[5],
     const kind=['tap','hold','thru'][c%3],pas=c%6<3?60:85,s=S[kind+pas];const q=m.bestPass(p).p,a=Math.atan2(q.y-p.y,q.x-p.x)+g()*.24,d={mx:Math.cos(a),my:Math.sin(a)},old=p.st;
     if(kind==='thru'&&q.slot[1]<.4)continue;c++;p.st={...old,pas};m.ctrl=p;m.lock=p.ref.id;p.got=-1;p.act='';let r=null;
     if(kind==='hold'){m.step(1/60,I({...d,pass:true,passH:true}));if(m.aim){const e=g()*.12;for(let k=0;k<75&&m.b.owner===p&&m.phase==='play';k++){m.step(1/60,I({...d,passH:true}));const v=m.preview();if(v&&v.bar>=Math.max(.03,Math.min(.99,v.best+e)))break}if(m.b.owner===p)m.step(1/60,I(d))}}
-    else m.step(1/60,I({...d,[kind==='thru'?'thru':'pass']:true}));
+    else{m.step(1/60,I({...d,[kind==='thru'?'thru':'pass']:true}));for(let k=0;k<15&&m.aim&&m.b.owner===p&&m.phase==='play';k++)m.step(1/60,I(d))}
     if(m.b.from!==p||m.b.kind!=='pass'){p.st=old;wait=1;continue} // โดนแย่งก่อนปล่อย
     const to=m.b.to;p.st=old;let k=0;while(!m.b.owner&&m.phase==='play'&&k++<400)m.step(1/60,I());
     const o=m.b.owner;s.n++;if(o&&o.t===0){s.ok++;if(o===to)s.to++}else if(o)s.foe++;else s.out++;wait=.4}}

@@ -1,10 +1,12 @@
 // คัตซีน: เดินตัวละครบนสนามจริงโดยไม่แตะเวลา สกอร์ หรือผลการแข่ง ไม่ยุ่งกับหน้าจอ
-// ชนิด: in = เปิดสนาม, sub = ลงเป็นตัวสำรอง, move = เปิดตัวกับทีมใหม่, half = พักครึ่ง, end = จบนัด
+// ชนิด: bye = อำลาสนาม, in = เปิดสนาม, sub = ลงเป็นตัวสำรอง, move = เปิดตัวกับทีมใหม่, half = พักครึ่ง, end = จบนัด
 const SCENES={
  in:[['out',4.4],['team0',2.4,1],['team1',2.4,1],['ready',1.5]],
  sub:[['enter',3]],
  half:[['leave',2.4],['half',3.6,1],['back',1.6]],
  end:[['fest',4.6],['best',3.8,1]],
+
+ bye:[['thanks',3.2],['farew',4,1],['walk',4.6]],
  move:[['bye',2.8,1],['trip',2.8,1],['show',4],['sign',3.4,1]]};
 class Scene{
   // o.still = เครื่องที่ขอลดการเคลื่อนไหว เห็นเฉพาะช่วงที่มีแผ่นข้อมูล
@@ -46,6 +48,10 @@ class Scene{
   e_trip(){this.cy=20;this.hideAll()}
   e_show(){this.fade();this.cy=19;const m=this.m,me=m.star;for(const p of m.pl)p.hide=true;this.team(0).filter(p=>p!==me).forEach((p,k)=>{const s=k%2?1:-1;p.hide=false;p.x=52.5+s*4.2;p.y=6+(k>>1)*4.6;p.fx=-s;p.fy=0;p.go=null});if(me){me.x=52.5;me.y=-1.8;if(this.o.still){me.y=17;me.hide=false;me.fx=0;me.fy=1}else this.to(me,52.5,17,7.5,.35,q=>m.cheer(q,99))}}
   e_sign(){this.cy=30;if(this.m.star&&this.m.star.hide)this.e_show()}
+  // ---------- อำลาสนาม: เพื่อนล้อมส่ง แล้วเดินผ่านแถวเกียรติยศกลับเข้าอุโมงค์ ----------
+  e_thanks(){this.fade();this.cy=26;const m=this.m,me=m.star;this.team(1).forEach(p=>p.hide=true);this.team(0).filter(p=>p!==me).forEach((p,k)=>{const a=k/10*6.283;p.hide=false;p.x=52.5+Math.cos(a)*14;p.y=27+Math.sin(a)*9;this.to(p,52.5+Math.cos(a)*6,27+Math.sin(a)*4.2,7,k*.05,q=>m.cheer(q,99))});if(me){me.hide=false;me.x=52.5;me.y=27;me.fx=0;me.fy=1;m.cheer(me,99)}}
+  e_farew(){if(this.o.still)this.e_thanks()}
+  e_walk(){this.fade();this.cy=19;const me=this.m.star;this.team(0).filter(p=>p!==me).forEach((p,k)=>{const s=k%2?1:-1;p.go=null;p.act='';p.fest=null;p.hide=false;p.x=52.5+s*4.2;p.y=4+(k>>1)*4.6;p.fx=-s;p.fy=0});if(me){me.act='';me.fest=null;me.x=52.5;me.y=26;this.to(me,52.5,-1.8,6.6,.2,q=>q.hide=true)}}
   // ---------- จบนัด ----------
   e_best(){this.cy=46}
   e_fest(){

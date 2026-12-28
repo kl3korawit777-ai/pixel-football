@@ -31,6 +31,7 @@ class Train extends Match{
   set on(f){this._on=f;this._ev=(k,d)=>{if(k==='sentoff'||k==='half'||k==='full')return;if(this.ready)this.ev(k,d);if(this.up)this._on(k,d)}}
   get on(){return this._ev}
   get stars(){const s=Train.STARS[this.drill];return s?s.filter(v=>this.pts>=v).length:0}
+  surge(){}
   ai(p){return this.drill?p.t?DIFF[1]:TEAMAI:this.mode==='tut'?p.t?DIFF[0]:TEAMAI:super.ai(p)}
 
   // ---------- วงรอบ ----------

@@ -2,7 +2,7 @@
 // ทุกที่ที่ต้องรู้ขนาดจอหรือตำแหน่งนิ้วให้ถาม View เท่านั้น
 const View={
   rot:false,w:800,h:450,W:800,typing:null,
-  set(W,H,coarse){this.rot=!!coarse&&H>W;this.W=W;this.w=this.rot?H:W;this.h=this.rot?W:H},
+  set(W,H,coarse){this.tab=!!coarse&&Math.min(W,H)>=600;this.rot=!!coarse&&H>W;this.W=W;this.w=this.rot?H:W;this.h=this.rot?W:H},
   // จุดบนจอจริง -> จุดในเกม
   pt(x,y){return this.rot?[y,this.W-x]:[x,y]},
   xy(e){const[x,y]=this.pt(e.clientX,e.clientY);return{x,y}},
@@ -12,7 +12,7 @@ const View={
   apply(){
     const c=document.documentElement.classList,s=document.documentElement.style,t=(k,v)=>c.toggle(k,v);
     s.setProperty('--W',this.W+'px');s.setProperty('--w',this.w+'px');s.setProperty('--h',this.h+'px');
-    t('rot',this.rot);t('short',this.h<=480);t('narrow',this.w<=760);t('slim',this.w<600);t('wide',this.w>=1000&&this.h>=500);t('port',this.h>this.w)},
+    t('rot',this.rot);t('tab',!!this.tab);t('short',this.h<=480);t('narrow',this.w<=760);t('slim',this.w<600);t('wide',this.w>=1000&&this.h>=500);t('port',this.h>this.w)},
   // เปิดจากไอคอนบนหน้าโฮมของ iPhone: innerHeight ไม่นับแถบสถานะทั้งที่หน้าเกมวาดได้เต็มจอ จึงเหลือแถบดำ ใช้ขนาดจอจริงแทน
   full(w,h,sw,sh,app){if(!app)return h;const a=Math.min(sw,sh),b=Math.max(sw,sh),[X,Y]=h>w?[a,b]:[b,a];return X===w&&Y>h&&Y-h<=110?Y:h},
   real(){return this.full(innerWidth,innerHeight,screen.width,screen.height,navigator.standalone===true)},
