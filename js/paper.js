@@ -32,7 +32,9 @@ const badge=(g,t,x,y,k=2)=>g.drawImage(badgeCv(t),x,y,18*k,20*k);
 // เพื่อนร่วมทีมคนที่ i ที่ไม่ใช่ตัวเรา
 const palOf=(o,t,i)=>at(t.players.filter(p=>p.id!==o.C.meId&&p.pos!=='GK'),o.day+i*3);
 const goalNet=(g,x,y,w,h)=>{for(let i=0;i<=w;i+=5)box(g,'rgba(255,255,255,.35)',x+i,y,1,h);for(let i=0;i<=h;i+=5)box(g,'rgba(255,255,255,.35)',x,y+i,w,1);box(g,'#ffffff',x,y-3,w,3);box(g,'#ffffff',x,y-3,3,h+3);box(g,'#ffffff',x+w-3,y-3,3,h+3)};
-function cup(g,x,y,k=2){const L=['011111110','111111111','101111101','101111101','010111010','000111000','000010000','000010000','001111100','011111110'];for(const[c,d]of[[PINK,1],['#ffd23c',0]])L.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')box(g,c,x+i*k-d*2,y+j*k-d*2,k+d*4,k+d*4)}));box(g,'#fff3b0',x+2*k,y+k,k,4*k)}
+// ถ้วยของฟุตบอลโลกและยูโร ออกแบบเอง
+const CUPS={wc:['....1....','..11111..','...111...','.1111111.','.1111111.','..11111..','...111...','....1....','..11111..','.2222222.'],eu:['...111...','1..111..1','1.11111.1','111111111','.1111111.','..11111..','...111...','....1....','...111...','..22222..']};
+function cup(g,x,y,k=2,t=''){const L=CUPS[t]||['011111110','111111111','101111101','101111101','010111010','000111000','000010000','000010000','001111100','011111110'];for(const[c,d]of[[PINK,1],[t==='eu'?'#dfe6f2':'#ffd23c',0]])L.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1'||v==='2')box(g,c,x+i*k-d*2,y+j*k-d*2,k+d*4,k+d*4)}));box(g,'#fff3b0',x+2*k,y+k,k,4*k)}
 const PICS={
   goal(g,o){stadium(g,o,teamCols(o.t));for(const[i,x]of[[1,30],[2,146]])actor(g,palOf(o,o.t,i),o.t.kit,x,88,cheerFx(0,.2+i*.3),1.5,i===1?1:-1);actor(g,o.me,kitOf(o.me,o.t),88,94,cheerFx(at(celOf(o.me),o.day),.45),2);confetti(g,o,18)},
   air(g,o){stadium(g,o,teamCols(o.t));const k=o.day%3,F=[{pose:'a_nod',y:12,r:.25},{pose:'v_hit',y:3,r:-.3},{pose:'b_kick',y:11,r:-2.15}][k];goalNet(g,140,44,40,40);actor(g,o.me,kitOf(o.me,o.t),80,92,F,2);const[x,y]=[[112,26],[124,60],[98,22]][k];for(let i=1;i<4;i++)box(g,'rgba(255,255,255,.6)',x-6-i*7,y-1+(k===2?i*3:0),5,2);ballAt(g,x,y)},

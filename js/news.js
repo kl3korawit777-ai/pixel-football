@@ -3,9 +3,11 @@ const NEWS_T={match:'ผลการแข่ง',lg:'ลีก',top:'ดาว�
 // C.daily = [{s,w,f วันแรก,i ผลนัดล่าสุด,d:[ข่าวของแต่ละวัน]}] ใหม่สุดอยู่หน้า ข่าวหนึ่งชิ้น = [ชนิด,พาดหัว,เนื้อข่าว,ภาพ] ชิ้นแรกคือข่าวใหญ่
 const News={
   KEEP:4,
+  // ปิดฤดูกาลแล้ว ยังไม่มีนัดถัดไปให้เขียนข่าว
+  off:C=>['season','tour','retired'].includes(C.stage),
   cur:C=>(C.daily||[])[0],
   // ฉบับที่อ่านได้ เรียงเก่าไปใหม่ [{day,l}] ไม่มีฉบับของวันอนาคต
-  list(C){if(!News.cur(C)&&C.stage!=='season')News.sync(C);return(C.daily||[]).slice().reverse().flatMap(e=>e.d.map((l,i)=>({day:e.f+i,l}))).filter(x=>x.l&&x.l.length&&x.day<=C.day)},
+  list(C){if(!News.cur(C))News.sync(C);return(C.daily||[]).slice().reverse().flatMap(e=>e.d.map((l,i)=>({day:e.f+i,l}))).filter(x=>x.l&&x.l.length&&x.day<=C.day)},
   last(C){const e=News.cur(C);return e?e.f+e.d.length-1:0},
   fresh:C=>!!News.cur(C)&&C.nr!==News.last(C),
   read(C){if(News.cur(C))C.nr=News.last(C)},
@@ -20,7 +22,7 @@ const News={
     C.daily=[e,...(C.daily||[])].slice(0,News.KEEP);News.sync(C);return e},
   // ออกฉบับของทุกวันที่ยังขาดจนถึงวันนี้
   sync(C){
-    if(C.stage==='season'||C.stage==='retired')return;let e=News.cur(C);if(!e||e.s!==C.season||e.w!==C.week)return void News.week(C);
+    if(News.off(C))return;let e=News.cur(C);if(!e||e.s!==C.season||e.w!==C.week)return void News.week(C);
     if(e.f+e.d.length>C.day)return;const X=News.ctx(C,e);
     while(e.f+e.d.length<=C.day){const k=e.d.length,L=News.issue(X,k),q=C.nq||[];C.nq=[];for(const n of q){const it=n.slice(0,4);if(n[4])L.splice(Math.min(3,L.length),0,it);else L.splice(k===0&&e.i?1:0,0,it)}e.d.push(L.slice(0,4))}},
   ctx(C,e){
@@ -37,9 +39,9 @@ const News={
     return L},
   // เซฟเก่า: ข่าว 7 วันต่อสัปดาห์แบบ [ชนิด,ข้อความ] ย้ายไปอยู่บนวันที่จริง แล้วสร้างฉบับปัจจุบันใหม่
   upgrade(C){
-    const old=(C.daily||[]).filter(e=>e&&Array.isArray(e.d)&&e.f===undefined);if(!old.length){C.daily=[];if(C.stage!=='retired')News.sync(C);return}
+    const old=(C.daily||[]).filter(e=>e&&Array.isArray(e.d)&&e.f===undefined);if(!old.length){C.daily=[];News.sync(C);return}
     C.daily=old.map(e=>{const f=Cal.from(e.s,e.w),o=(7-Cal.at(f).w)%7;return{s:e.s,w:e.w,f,i:null,d:Array(o).fill(null).map(()=>[]).concat(e.d)}});
-    const c=C.daily[0];if(c.s===C.season&&c.w===C.week&&C.stage!=='season'&&C.stage!=='retired'){C.daily.shift();News.week(C);const e=News.cur(C);c.d.forEach((l,i)=>{const k=Math.min(i,e.d.length-1),q=l.filter(x=>['match','move','nat','ucl'].includes(x[0]));if(q.length)e.d[k]=q.concat(e.d[k]).slice(0,4)})}}
+    const c=C.daily[0];if(c.s===C.season&&c.w===C.week&&!News.off(C)){C.daily.shift();News.week(C);const e=News.cur(C);c.d.forEach((l,i)=>{const k=Math.min(i,e.d.length-1),q=l.filter(x=>['match','move','nat','ucl'].includes(x[0]));if(q.length)e.d[k]=q.concat(e.d[k]).slice(0,4)})}}
 };
 const POOL=['table','mate','coach','fan','world','rumor','stat','other','young','train','assist','veteran','strong','top'];
 const at=(l,n)=>l[((n%l.length)+l.length)%l.length],topBy=(l,f)=>l.slice().sort((a,b)=>f(b)-f(a))[0],posN=q=>POS[q.pos];

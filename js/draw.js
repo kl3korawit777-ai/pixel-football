@@ -9,7 +9,7 @@ const Draw={
   build(m){
     const w=PW*XS+MX*2,h=Math.round(PH*YS)+MT+MB,[c,g]=this.mk(w,h),r=seeded(7),N=this.V=m.venue||{pat:0,tone:0,stand:0,track:false,fill:.9,time:'day',wx:'clear'},[ca,cb]=GRASS[N.tone],ph=PH*YS;this.ww=w;this.wh=h;
     g.fillStyle=mix(cb,'#14502c',.35);g.fillRect(0,MT-10,w,h);this.turf(g,N.pat,ca,cb,ph);
-    if(N.cup){g.fillStyle='#17389f';g.fillRect(0,MT-10,w,7);g.fillRect(0,MT+ph+8,w,MB);g.fillRect(0,MT-10,MX-64,h);g.fillRect(w-MX+64,MT-10,MX,h);g.fillStyle='#4f8cff';g.fillRect(MX-64,MT-3,w-2*MX+128,1);g.fillRect(MX-64,MT+ph+7,w-2*MX+128,1);const q=seeded(3);for(let i=0;i<90;i++){const x=q()*w|0,y=MT+q()*(h-MT)|0;if(x<MX-70||x>w-MX+70||y>MT+ph+11)this.spark(g,x,y,i%4?1:2)}}
+    const cl=lookOfCup(N.cup);if(N.cup){g.fillStyle=cl.base;g.fillRect(0,MT-10,w,7);g.fillRect(0,MT+ph+8,w,MB);g.fillRect(0,MT-10,MX-64,h);g.fillRect(w-MX+64,MT-10,MX,h);g.fillStyle=cl.line;g.fillRect(MX-64,MT-3,w-2*MX+128,1);g.fillRect(MX-64,MT+ph+7,w-2*MX+128,1);const q=seeded(3);for(let i=0;i<90;i++){const x=q()*w|0,y=MT+q()*(h-MT)|0;if(x<MX-70||x>w-MX+70||y>MT+ph+11)this.spark(g,x,y,i%4?1:2)}}
     if(N.track){g.fillStyle='#b5573f';g.fillRect(0,MT-9,w,6);g.fillRect(0,MT+ph+8,w,MB);g.fillStyle='#e8c9b8';g.fillRect(0,MT-6,w,1);for(let y=12;y<MB;y+=6)g.fillRect(0,MT+ph+y,w,1)}
     if(N.wx==='snow'){g.fillStyle='rgba(240,246,255,.3)';g.fillRect(0,MT-10,w,h);for(let i=0;i<900;i++){g.fillStyle='rgba(250,252,255,.5)';g.fillRect(r()*w|0,MT+r()*(h-MT)|0,3+r()*9|0,2)}}
     if(N.wx==='rain')for(let i=0;i<70;i++){const x=r()*w|0,y=MT+6+r()*(ph-12)|0,l=8+r()*22|0;g.fillStyle='rgba(150,200,230,.22)';g.fillRect(x,y,l,3);g.fillRect(x+3,y-1,l-6,5)}
@@ -21,10 +21,10 @@ const Draw={
       for(let a=-.92;a<.92;a+=.02)g.fillRect(X(f(11+Math.cos(a)*9.15)),Y(34+Math.sin(a)*9.15),1,1)}
     for(let a=0;a<6.29;a+=.01)g.fillRect(X(52.5+Math.cos(a)*9.15),Y(34+Math.sin(a)*9.15),1,1);g.fillRect(X(52.5)-1,Y(34)-1,4,3);
     // ป้ายข้างสนาม
-    const LK=N.cup?LOOKU:LOOKV[N.land]||LOOKV.TH,ads=()=>{for(let i=0;i<w/72;i++){const x=i*72,a=LK.ad[i%4];g.fillStyle=a;g.fillRect(x,MT-21,72,12);g.fillStyle=lumOf(a)>.55?'#1f1838':'#ffffff';g.font='bold 9px monospace';g.textAlign='center';g.fillText(LK.tx[i%4],x+36,MT-12);if(N.cup){this.spark(g,x+7,MT-15,2);this.spark(g,x+64,MT-15,2);g.fillStyle='#8fc0ff';g.fillRect(x,MT-21,72,1)}g.fillStyle='rgba(20,10,40,.35)';g.fillRect(x,MT-9,72,2)}};
+    const LK=N.cup?cl:LOOKV[N.land]||LOOKV.TH,ads=()=>{for(let i=0;i<w/72;i++){const x=i*72,a=LK.ad[i%4];g.fillStyle=a;g.fillRect(x,MT-21,72,12);g.fillStyle=lumOf(a)>.55?'#1f1838':'#ffffff';g.font='bold 9px monospace';g.textAlign='center';g.fillText(LK.tx[i%4],x+36,MT-12);if(N.cup){this.spark(g,x+7,MT-15,2);this.spark(g,x+64,MT-15,2);g.fillStyle=cl.line;g.fillRect(x,MT-21,72,1)}g.fillStyle='rgba(20,10,40,.35)';g.fillRect(x,MT-9,72,2)}};
     // ป้ายไฟของถ้วยยุโรปสว่างกว่าความมืดรอบสนาม
     if(!N.cup)ads();this.tint(g,N,0,0,w,h);if(N.cup)ads();this.bg=c;
-    this.crowd=[0,1].map(f=>{const[q,k]=this.mk(w,46);const R=seeded(11);this.stand(k,N,N.cup?{c1:'#2456d8'}:m.kits[0],w);const cols=[m.kits[0].c1,m.kits[0].c2,m.kits[1].c1,m.kits[1].c2,'#ffffff',N.cup?'#6fb0ff':'#ffd23c'];
+    this.crowd=[0,1].map(f=>{const[q,k]=this.mk(w,46);const R=seeded(11);this.stand(k,N,N.cup?{c1:cl.kit}:m.kits[0],w);const cols=[m.kits[0].c1,m.kits[0].c2,m.kits[1].c1,m.kits[1].c2,'#ffffff',N.cup?cl.hot:'#ffd23c'];
       for(let row=N.stand===2?2:N.stand===1?1:0;row<6;row++){if(N.stand!==3){k.fillStyle=LK.st[row%2];k.fillRect(0,row*8,w,8)}for(let x=2+row%2*3;x<w;x+=7){const a=R(),b=R(),d=R();if(a>N.fill||(N.stand===3&&x%112<9))continue;const y=row*8+(f&&d<.4?-1:0)+1,home=x<w/2?0:2;k.fillStyle=SKIN[Math.floor(b*8)];k.fillRect(x,y,3,3);k.fillStyle=a<(N.cup?.6:.72)?cols[home+(b<.6?0:1)]:cols[4+(b<.5?1:0)];k.fillRect(x-1,y+3,5,4);if(f&&d<.25){k.fillRect(x-2,y,1,3);k.fillRect(x+4,y,1,3)}}}this.standTop(k,N,w);this.tint(k,N,0,0,w,46);if(N.time==='night')this.lamps(k,w,N.cup);return q});
   },
   // ลายตัดหญ้า: แถบตั้ง ตาราง แถบนอน เฉียง วงกลม
@@ -41,13 +41,13 @@ const Draw={
     if(V.stand===1){k.fillStyle='#d5d2e6';k.fillRect(0,0,w,6);k.fillStyle='#8f88a6';k.fillRect(0,6,w,2);for(let x=30;x<w;x+=90){k.fillStyle='#b9b5d0';k.fillRect(x,6,3,40)}}
     if(V.stand===3)for(let x=0;x<w;x+=112){k.fillStyle='#d8d3c4';k.fillRect(x,0,8,46);k.fillStyle='#b5af9e';for(let y=3;y<46;y+=5)k.fillRect(x,y,8,1)}},
   // ผืนผ้าวงกลมกลางสนามก่อนเริ่มนัดถ้วยยุโรป สะบัดเป็นคลื่น
-  cloth(g,X,Y,t){const cx=X(52.5),cy=Y(34),rx=74,ry=33;for(let y=-ry;y<=ry;y+=2){const w=Math.round(rx*Math.sqrt(1-y*y/ry/ry)),o=Math.round(Math.sin(t*3+y*.16)*2);g.fillStyle=(y+ry)%12<6?'#16309c':'#1b3bb4';g.fillRect(cx-w+o,cy+y,w*2,2);g.fillStyle='#8fc0ff';g.fillRect(cx-w+o,cy+y,3,2);g.fillRect(cx+w+o-3,cy+y,3,2)}
-    for(let i=0;i<8;i++){const a=i/8*6.283+.39;this.spark(g,Math.round(cx+Math.cos(a)*54+Math.sin(t*3+i)),Math.round(cy+Math.sin(a)*23),3,'#ffffff')}cup(g,cx-9,cy-11,2)},
+  cloth(g,X,Y,t){const tk=(this.V||{}).cup,cl=lookOfCup(tk),cx=X(52.5),cy=Y(34),rx=74,ry=33;for(let y=-ry;y<=ry;y+=2){const w=Math.round(rx*Math.sqrt(1-y*y/ry/ry)),o=Math.round(Math.sin(t*3+y*.16)*2);g.fillStyle=(y+ry)%12<6?cl.ad[0]:cl.base;g.fillRect(cx-w+o,cy+y,w*2,2);g.fillStyle=cl.line;g.fillRect(cx-w+o,cy+y,3,2);g.fillRect(cx+w+o-3,cy+y,3,2)}
+    for(let i=0;i<8;i++){const a=i/8*6.283+.39;this.spark(g,Math.round(cx+Math.cos(a)*54+Math.sin(t*3+i)),Math.round(cy+Math.sin(a)*23),3,'#ffffff')}cup(g,cx-9,cy-11,2,tk)},
   // ไฟน้ำเงิน ลำแสง และเศษกระดาษของคัตซีนถ้วยยุโรป
-  cupFx(g,X,Y,W,H,m,sc){
+  cupFx(g,X,Y,W,H,m,sc){const tk=(m.venue||{}).cup,cl=lookOfCup(tk);
     if(sc.dim>0){g.fillStyle='rgba(4,8,34,'+sc.dim.toFixed(2)+')';g.fillRect(0,0,W,H)}
-    if(sc.lit>0){g.save();g.globalCompositeOperation='lighter';const L=g.createLinearGradient(0,0,0,H*.86);L.addColorStop(0,'rgba(70,130,255,.3)');L.addColorStop(1,'rgba(50,110,255,0)');for(let i=0;i<5;i++){if(i>=sc.lit)break;const k=[2,1,3,0,4][i],x=W*(k+.5)/5,s=Math.sin(m.t*.7+k*1.7)*W*.09,b=H*.86;g.fillStyle=L;g.beginPath();g.moveTo(x-4,0);g.lineTo(x+4,0);g.lineTo(x+s+44,b);g.lineTo(x+s-44,b);g.fill();g.fillStyle='rgba(150,195,255,.5)';g.fillRect(x-9,0,18,5)}g.restore()}
-    if(sc.kind==='cup'){const p=sc.star;if(p&&sc.step==='lift')cup(g,X(p.x)-13,Y(p.y)-66+Math.round(Math.sin(m.t*5)*2),3);for(let i=0;i<70;i++){const y=(i*37.7+m.t*(34+i%5*9))%(H+8)-4,x=(i*71.3+Math.sin(m.t*2+i)*10+W)%W;g.fillStyle=['#ffd23c','#4f8cff','#ffffff','#cfe3ff'][i%4];g.fillRect(x|0,y|0,i%3?2:3,i%2?3:2)}}},
+    if(sc.lit>0){g.save();g.globalCompositeOperation='lighter';const L=g.createLinearGradient(0,0,0,H*.86);L.addColorStop(0,'rgba('+cl.beam+',.3)');L.addColorStop(1,'rgba('+cl.beam+',0)');for(let i=0;i<5;i++){if(i>=sc.lit)break;const k=[2,1,3,0,4][i],x=W*(k+.5)/5,s=Math.sin(m.t*.7+k*1.7)*W*.09,b=H*.86;g.fillStyle=L;g.beginPath();g.moveTo(x-4,0);g.lineTo(x+4,0);g.lineTo(x+s+44,b);g.lineTo(x+s-44,b);g.fill();g.fillStyle='rgba(150,195,255,.5)';g.fillRect(x-9,0,18,5)}g.restore()}
+    if(sc.kind==='cup'){const p=sc.star;if(p&&sc.step==='lift')cup(g,X(p.x)-13,Y(p.y)-66+Math.round(Math.sin(m.t*5)*2),3,tk);for(let i=0;i<70;i++){const y=(i*37.7+m.t*(34+i%5*9))%(H+8)-4,x=(i*71.3+Math.sin(m.t*2+i)*10+W)%W;g.fillStyle=['#ffd23c',cl.line,'#ffffff',cl.hot][i%4];g.fillRect(x|0,y|0,i%3?2:3,i%2?3:2)}}},
   // ประกายสี่แฉก ลายประจำถ้วยยุโรป
   spark(g,x,y,k,c='#cfe3ff'){g.fillStyle=c;g.fillRect(x-k,y,k*2+1,1);g.fillRect(x,y-k,1,k*2+1)},
   lamps(k,w,cup){for(let x=70;x<w;x+=230){k.fillStyle=cup?'rgba(90,160,255,.35)':'rgba(255,250,214,.25)';k.fillRect(x-7,0,34,12);k.fillStyle=cup?'#e2efff':'#fffbe0';for(let i=0;i<4;i++)k.fillRect(x+i*5,2,4,4)}},
@@ -70,9 +70,32 @@ const Draw={
     return this.sprite(p,kit,v,pose)},
   sprite(p,kit,v,pose){const k=v+pose+(p.cap?'c':'');return p.img[k]||(p.img[k]=bodySprite(lookOf(p.ref),kit,v,pose,p.gk,p.cap))},
   kitOf(m,p){if(!p.gk)return m.kits[p.t];const c=p.t?'#ff9d2e':'#c6f03c';return{c1:c,c2:'#1c1428',pat:'sleeves',short:'#1c1428',sock:c}},
+  // ห้องแต่งตัว: ล็อกเกอร์กับเสื้อทีม ม้านั่ง กระดานแผน นักเตะ 11 คนและโค้ช
+  roomBg(m,t,W,H,q){
+    const K=m.kits[t],[c,g]=this.mk(W,H),wall=mix(K.c1,'#2b2145',.62),R=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))},fl=q.fl,top=fl-78;
+    R(0,0,W,fl,wall);R(0,0,W,top-8,mix(wall,'#1c1428',.35));R(0,top-9,W,2,K.c2);R(0,fl-5,W,5,'#1c1428');
+    R(0,fl,W,H-fl,'#8d93a6');for(let y=0;fl+y*12<H;y++)for(let x=0;x*20<W+20;x++)R(x*20-(y%2)*10,fl+y*12,19,11,(x+y)%2?'#a3a9ba':'#99a0b2');
+    for(let x=40;x<W;x+=110){R(x,8,46,4,'#fffbe0');R(x-4,12,54,3,'rgba(255,250,214,.28)')}
+    for(let i=0;i<q.n;i++){const x=q.x0+(i+.5)*q.per,w=Math.min(q.per-3,32);R(x-w/2-1,top-1,w+2,75,'#1c1428');R(x-w/2,top,w,73,mix(K.c1,'#4a3c66',.5));R(x-w/2+2,top+9,w-4,52,'#241b38');R(x-w/2+2,top+3,w-4,4,K.c2);R(x-w/2+2,top+57,w-4,2,mix(K.c1,'#4a3c66',.5));R(x-3,top+61,6,3,'#e8e4f2');
+      const s=Math.min(12,w-6);for(let j=0;j<13;j++)for(let k=-3;k<s+3;k++){const arm=k<0||k>=s;if(arm&&j>4)continue;R(x-s/2+k,top+15+j,1,1,shirtPix(K,clamp(k,0,s-1),j,s,13,arm))}R(x-2,top+15,4,1,'#241b38')}
+    R(q.x0,fl+22,q.per*q.n,5,'#b9783f');R(q.x0,fl+27,q.per*q.n,2,'#7a4a24');for(let i=0;i<=q.n;i+=2)R(clamp(q.x0+i*q.per-2,q.x0,q.x0+q.per*q.n-4),fl+29,4,8,'#5a3a20');
+    const bx=q.bx,by=fl-56;R(bx+6,by+44,3,42,'#5a3a20');R(bx+57,by+44,3,42,'#5a3a20');R(bx-2,by-2,70,50,'#1c1428');R(bx,by,66,46,'#2f8a48');R(bx+3,by+3,60,1,'#dff5e2');R(bx+3,by+42,60,1,'#dff5e2');R(bx+3,by+3,1,40,'#dff5e2');R(bx+62,by+3,1,40,'#dff5e2');R(bx+33,by+3,1,40,'#dff5e2');R(bx+29,by+19,9,1,'#dff5e2');R(bx+29,by+27,9,1,'#dff5e2');
+    return c},
+  room(g,m,sc,W,H){
+    const t=sc.o.side||0,L=m.pl.filter(p=>p.t===t).sort((a,b)=>a.i-b.i),rows=(W-120)/11<22?2:1,n=rows===2?6:11,per=Math.min(44,(W-116)/n),fl=Math.round(W>=H?H*.41:H*.3),all=per*n+104,x0=Math.round(Math.max(6,(W-all)/2)),q={fl,n,per,x0,bx:Math.round(Math.min(W-74,x0+per*n+34))},key=[W,H,m.kits[t].c1,m.kits[t].c2,m.teams[t].id].join();
+    if(this.rmK!==key){this.rmK=key;this.rm=this.roomBg(m,t,W,H,q)}g.imageSmoothingEnabled=false;g.drawImage(this.rm,0,0);
+    const T=this.calm||sc.o.still?0:m.t,d=sc.step==='half'?m.score[t]-m.score[1-t]:0,half=sc.step==='half',sh=(x,y)=>{g.fillStyle='rgba(28,20,40,.3)';g.fillRect(x-7,y-1,14,3)};
+    const S=FORMS[m.teams[t].form]||FORMS['4-3-3'];S.forEach((s,i)=>{const u=half?1:clamp(sc.at*2.4-i*.09,0,1),x=q.bx+6+s[1]*44*u+Math.round(Math.sin(T*1.6+i))*(i%3?0:1),y=fl-56+5+s[2]*34;g.fillStyle='#1c1428';g.fillRect(Math.round(x)-1,Math.round(y)-1,6,6);g.fillStyle=i?m.kits[t].c1:'#c6f03c';g.fillRect(Math.round(x),Math.round(y),4,4)});
+    L.forEach((p,i)=>{const back=i<n,x=Math.round(x0+((back?i:i-n+.5)+.5)*per),kit=this.kitOf(m,p),up=d>0&&i%3===0,hop=up?Math.round(Math.abs(Math.sin(T*6+i))*5):0;let y=back?fl+38:fl+66;
+      const s=this.sprite(p,kit,'f',up?'c_punch':d<0?'c_sad':'idle');sh(x,y);if(!back||up)g.drawImage(s,x-12,y-33-hop);else{const nod=!d&&Math.sin(T*2+i*1.7)>.8?1:0;g.drawImage(s,0,26,24,8,x-12,y-7,24,8);g.drawImage(s,0,0,24,24,x-12,y-29+nod,24,24)}});
+    const c=coachOf(m.teams[t]),ck='co'+c.id,K={c1:'#2f2a4a',c2:'#ffffff',pat:'sleeves',short:'#1c1428',sock:'#1c1428'};if(this.coK!==ck){this.coK=ck;this.coI={}}const pose=Math.sin(T*2.6)>-.2?'c_shake':'idle',im=this.coI[pose]||(this.coI[pose]=bodySprite({...lookOf({id:c.id}),sleeve:1},{...K,c2:'#2f2a4a'},'s',pose)),cx=q.bx-10,cy=fl+48;sh(cx,cy);g.drawImage(im,cx-12,cy-32);
+    this.names(m,0,0,true);if(m.fade>0){g.fillStyle='rgba(28,20,40,'+Math.min(1,m.fade*3)+')';g.fillRect(0,0,W,H)}},
+  // ผู้ตัดสินที่สี่ชูป้าย แดง = ออก เขียว = เข้า
+  fourth(g,X,Y,sc){const L=sc.o.list,s=L[Math.min(L.length-1,Math.floor(sc.at*L.length))],x=X(52.5-(L.length-1)*2.1-3.6),y=Y(1.3);this.off4=this.off4||bodySprite(randLook(seeded(12)),{c1:'#1c1428',c2:'#ffd23c',pat:'solid',short:'#1c1428',sock:'#1c1428'},'f','cheer');g.drawImage(this.off4,x-12,y-31);
+    g.fillStyle='#1c1428';g.fillRect(x-19,y-49,38,20);g.fillStyle='#4a4660';g.fillRect(x-18,y-48,36,18);g.fillStyle='#160f22';g.fillRect(x-17,y-47,16,16);g.fillRect(x+1,y-47,16,16);g.font='bold 12px monospace';g.textAlign='center';g.fillStyle='#ff5a4a';g.fillText(String(+s.o.ref.num||0),x-9,y-35);g.fillStyle='#5dff7a';g.fillText(String(+s.i.ref.num||0),x+9,y-35)},
   render(g,m,dt){
     const key=m.teams[0].name+m.teams[1].name+m.kits[0].c1+m.kits[1].c1+(m.venue?Object.values(m.venue).join():'');if(this.key!==key){this.key=key;this.build(m)}
-    const W=this.W,H=this.H,b=m.b,C=this.cam,sc=m.scene,see=sc?{x:sc.cx,y:sc.cy}:m.hero&&m.phase==='dead'?m.hero:null;let fx=b.x+clamp(b.vx*.35,-7,7);if(m.lock&&m.ctrl)fx=fx*.72+m.ctrl.x*.28;if(see)fx=see.x;
+    const W=this.W,H=this.H,b=m.b,C=this.cam,sc=m.scene;if(sc&&sc.room)return this.room(g,m,sc,W,H);const see=sc?{x:sc.cx,y:sc.cy}:m.hero&&m.phase==='dead'?m.hero:null;let fx=b.x+clamp(b.vx*.35,-7,7);if(m.lock&&m.ctrl)fx=fx*.72+m.ctrl.x*.28;if(see)fx=see.x;
     const tc=m.human>=0&&document.body.classList.contains('touch')&&W>H,tr=tc?0:this.trim,near=m.marks&&H>W&&b.x>70?Math.min(this.sx(b.x)-34,this.sx(PW)+30-W):0, // ฝึกซ้อมจอแนวตั้ง: เลื่อนให้เห็นประตูตอนจะยิง
       push=sc?0:tc?clamp((b.x-60)/26,0,1)*95-clamp((45-b.x)/26,0,1)*45:0,tx=clamp(Math.max(near,this.sx(fx)+push-W/2),tr,this.ww-W-tr),ty=H>=this.wh?-(H-this.wh)/2:clamp(this.sy(see?see.y:b.y)-H*(see&&!sc?.68:.6),0,this.wh-H),k=Math.min(1,dt*4);
     C.x+=(tx-C.x)*k;C.y+=(ty-C.y)*k;if(Math.abs(tx-C.x)>300){C.x=tx;C.y=ty}
@@ -82,8 +105,8 @@ const Draw={
     const X=x=>Math.round(this.sx(x)-ox),Y=y=>Math.round(this.sy(y)-oy);
     if(sc){const x=X(52.5),y=Y(0);g.fillStyle='#1c1428';g.fillRect(x-24,y-42,48,38);g.fillStyle='#3a2a5c';g.fillRect(x-24,y-42,48,4);g.fillStyle='#0d0914';g.fillRect(x-19,y-37,38,33)} // อุโมงค์
     this.goal(g,X,Y,0);
-    if(sc&&sc.cloth)this.cloth(g,X,Y,m.t);if(sc&&sc.plinth){const x=X(48.4),y=Y(9);g.fillStyle='rgba(12,20,40,.4)';g.fillRect(x-11,y-1,22,4);g.fillStyle='#0b1c66';g.fillRect(x-8,y-13,16,14);g.fillStyle='#4f8cff';g.fillRect(x-9,y-14,18,2);cup(g,x-9,y-34,2)}
-        const L=m.pl.map(p=>({y:p.y,p}));L.push({y:b.owner&&b.owner.fy<-.42?b.owner.y-.3:b.y+.05,b});const M=m.marks;if(M)this.markSort(L,M);L.sort((a,c)=>a.y-c.y);if(M)this.marksGround(g,X,Y,m,M);
+    if(sc&&sc.cloth)this.cloth(g,X,Y,m.t);if(sc&&sc.plinth){const x=X(48.4),y=Y(9);g.fillStyle='rgba(12,20,40,.4)';g.fillRect(x-11,y-1,22,4);const cl=lookOfCup(m.venue.cup);g.fillStyle=cl.ad[2];g.fillRect(x-8,y-13,16,14);g.fillStyle=cl.line;g.fillRect(x-9,y-14,18,2);cup(g,x-9,y-34,2,m.venue.cup)}
+        const L=(sc&&sc.extra?m.pl.concat(sc.extra):m.pl).map(p=>({y:p.y,p}));L.push({y:b.owner&&b.owner.fy<-.42?b.owner.y-.3:b.y+.05,b});const M=m.marks;if(M)this.markSort(L,M);L.sort((a,c)=>a.y-c.y);if(M)this.marksGround(g,X,Y,m,M);
     const aim=m.human>=0&&!sc?m.preview():null;if(aim)this.aimLine(g,X,Y,m,aim);
     for(const o of L){if(o.p){const p=o.p,x=X(p.x),y=Y(p.y);if(p.hide||x<-20||x>W+20)continue;
         g.fillStyle='rgba(12,40,24,.35)';g.fillRect(x-6,y-1,12,3);g.fillRect(x-4,y-2,8,5);
@@ -94,7 +117,7 @@ const Draw={
         const s=this.frame(p,this.kitOf(m,p)),flat=s.width>s.height,flip=p.fx<0;g.save();g.translate(x,y);if(flip)g.scale(-1,1);if(p.act==='dive')g.drawImage(s,-17,-27);else if(flat)g.drawImage(s,-17,-17);else g.drawImage(s,-12,-31);g.restore()}
       else if(o.k)this.markUp(g,X,Y,m,o,aim);else if(b.z<50)this.ball(g,X(b.x),Y(b.y),b)}
     if(!sc)for(const p of m.pl)if(p.inj){const x=X(p.x),y=Y(p.y)-(p.act==='down'?22:p===m.ctrl?54:38);if(x<-8||x>W+8)continue;g.fillStyle='#1c1428';g.fillRect(x-4,y-2,9,5);g.fillRect(x-2,y-4,5,9);g.fillStyle=p.inj>1?'#ff4b3e':'#ffd23c';g.fillRect(x-3,y-1,7,3);g.fillRect(x-1,y-3,3,7)}
-    this.goal(g,X,Y,1);if(aim&&aim.shot)this.aimGoal(g,X,Y,aim);
+    if(sc&&sc.kind==='swap')this.fourth(g,X,Y,sc);this.goal(g,X,Y,1);if(aim&&aim.shot)this.aimGoal(g,X,Y,aim);
     const c=sc?null:m.ctrl;if(c){const x=X(c.x),y=Y(c.y)-46+Math.round(Math.sin(m.t*6));if(x>4&&x<W-4){g.fillStyle='#1c1428';g.fillRect(x-4,y-1,9,4);g.fillRect(x-2,y+3,5,2);g.fillStyle='#ff4b3e';g.fillRect(x-3,y,7,2);g.fillRect(x-2,y+2,5,1);g.fillRect(x-1,y+3,3,1);
         if(aim)this.bar(g,x,Math.max(Y(c.y)-39,6),aim)}
       else{const e=x<=4?6:W-7,yy=clamp(Y(c.y)-14,40,H-20);g.fillStyle='#ff4b3e';for(let i=0;i<5;i++)g.fillRect(x<=4?e-4+i:e+4-i,yy-i,1,i*2+1)}

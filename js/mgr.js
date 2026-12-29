@@ -321,10 +321,10 @@ const Mgr={
     // เงินล้นเกินสองเท่าของรายได้ เจ้าของนำไปปรับปรุงสนาม
     const top=Mgr.R(C)*1.1;let inv=0;if(f.bank>top){inv=Math.round((f.bank-top)*.7);f.bank-=inv}
     const end=C.mg.until<=C.season,keep=b.tr>=38;C.jobs=b.tr>=66&&gap>=0&&Math.random()<.55?Mgr.jobList(C,teamOvr(t),1):[];if(end&&!keep){C.out={n:t.name,quit:0,end:1};C.jobs=Mgr.jobList(C,teamOvr(t),-1)}else if(end)C.mg.until=C.season+2;
-    const sc=Object.entries(C.scorers).sort((a,b)=>b[1].g-a[1].g)[0];
+    Tour.auto(C);const sc=Object.entries(C.scorers).sort((a,b)=>b[1].g-a[1].g)[0];
     return{rank,div,tgt:b.tgt,mv,tr,prize,inc,exp,inv,ret,out,kids,add:t.players.length-n0,champ:T1[0].t.name,up:up.map(x=>x.name),down:dn.map(x=>x.name),uq:Ucl.big(land)&&div===1&&rank<=4,must:end&&!keep,ren:end&&keep,top:sc?[sc[1].n,sc[1].t,sc[1].g]:null}},
   cut(C,id){const t=Mgr.team(C);t.players=t.players.filter(p=>p.id!==id);delete C.sq[id]},
-  nextSeason(C){if(C.sum&&C.sum.must)return false;C.season++;C.sum=null;C.jobs=[];Mgr.target(C);Mgr.budget(C);Mgr.intake(C);Mgr.newSeason(C);return true},
+  nextSeason(C){if(C.sum&&C.sum.must)return false;C.season++;C.sum=null;delete C.tour;C.jobs=[];Mgr.target(C);Mgr.budget(C);Mgr.intake(C);Mgr.newSeason(C);return true},
   // เซฟที่ขาดค่าใหม่
   upgrade(C){if(!C||!C.mgr||!Array.isArray(C.teams)||!C.sq)return null;for(const[k,v]of Object.entries({box:[],gone:[],free:[],off:[],jobs:[],rp:[],nq:[],res:[],world:{},plans:[null,null,null],as:{tac:0,tr:1,sc:0},sc:[],pool:[]}))if(C[k]===undefined)C[k]=v;return Stars.upgrade(C)}
 };

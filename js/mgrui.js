@@ -59,11 +59,8 @@ mv:{
   const top=`<div class="seg subs">${[['xi','ตัวจริง'],['sty','สไตล์'],['plan','แผนที่บันทึก']].map(([x,n])=>btn(n,'sub:mtac:'+x,'',pressed(x===k))).join('')}</div>`;
   if(k==='sty')return{plain:1,body:`${top}${styleGrid(styleOf(t),'mg:sty',C.mg.style)}<p class="mut">★ คือสไตล์ที่คุณถนัด ${fitText(t).replace('โค้ชได้ใช้','คุณได้ใช้').replace('โค้ชถนัด','คุณถนัด')} ลูกตั้งเตะเปลี่ยนตามสไตล์: ${SETP[styleOf(t)].n}</p>`};
   if(k==='plan')return{plain:1,body:`${top}<p class="mut">เก็บแผน สไตล์ ตัวจริง และกัปตันได้ 3 ชุด</p>${C.plans.map((p,i)=>`<div class="pl"><span class="g"><b>แผน ${i+1}</b><span class="mut">${p?p.form+', '+STYLES[p.style].n:'ว่าง'}</span></span>${mb('บันทึกทับ','psave:'+i,'sm')}${mb('ใช้แผนนี้','pload:'+i,'sm go',p?'':'disabled')}</div>`).join('')}<h2>ผู้ช่วย</h2>${mb('ให้ผู้ช่วยจัดตัวจริงทุกนัด: '+(C.as.tac?'เปิด':'ปิด'),'as:tac','',pressed(C.as.tac))}<p class="mut">ปิดไว้เกมจะไม่เปลี่ยนแผนของคุณ ยกเว้นแทนคนเจ็บหรือติดแบนเฉพาะนัดนั้น</p>`};
-  const dif=(p,i)=>{if(!sp||p===sp||(si<0&&i<0))return'';const v=si>=0?Mgr.at(p,F[si][0])-Mgr.at(sp,F[si][0])+(i>=0?Mgr.at(sp,F[i][0])-Mgr.at(p,F[i][0]):0):Mgr.at(sp,F[i][0])-Mgr.at(p,F[i][0]);return`<em class="dif ${v>0?'up':v<0?'dn':''}">${v>0?'+':v<0?'−':''}${Math.abs(v)}</em>`};
-  const row=(p,i)=>{const s=C.sq[p.id];return btn(`<img src="${portraitURL(p,t.kit)}" alt=""><i>${i>=0?F[i][0]:p.pos}</i>${ovrTag(i>=0?Mgr.at(p,F[i][0]):ovr(p))}<span class="g"><b>${esc(p.name)}${starTag(p)}${MUI.tags(C,p)}</b><span class="mut">${POS[p.pos]}, แรง ${Math.round(s.en)}</span></span>${dif(p,i)}`,'mg:swap:'+p.id,'pl sm2 '+(a.sel===p.id?'on':''))};
-  return{side:a.sel,body:`<div class="sq"><div><div class="tacb">${top}<div class="seg">${Object.keys(FORMS).map(f=>mb(f,'form:'+f,'',pressed(t.form===f))).join('')}</div></div>
-   <div class="pitch">${F.map((s,i)=>{const p=xi[i],o=Mgr.at(p,s[0]);return`<button class="${a.sel===p.id?'on':''}" style="left:${7+s[1]*92}%;top:${8+s[2]*84}%" data-do="mg:swap:${p.id}"><img src="${portraitURL(p,t.kit)}" alt=""><em${Mgr.mal(p,s[0])>2?' class="bad"':''}>${s[0]} ${o}${p.id===cap?' C':''}</em><span>${esc(p.name.split(' ')[0])}</span></button>`}).join('')}</div></div>
-   <div class="list" data-keep="msq"><h3>ตัวจริง OVR ${Mgr.power(t)}</h3>${xi.map((p,i)=>row(p,i)).join('')}<h3>ตัวสำรอง ${rest.length} คน</h3>${rest.map(p=>row(p,-1)).join('')}</div></div>`,
+  const inf=p=>({p,en:C.sq[p.id].en,hurt:Mgr.out(C,p.id),x:C.sq[p.id].lr?', ฟอร์ม '+C.sq[p.id].lr:''});
+  return{side:a.sel,body:boardHTML({on:xi.map((p,i)=>({...inf(p),s:F[i]})),off:rest.map(inf),kit:t.kit,sel:a.sel,cap,at:Mgr.at,cmd:'mg:swap:',keep:'msq',h1:'ตัวจริง OVR '+Mgr.power(t),h2:'ตัวสำรอง '+rest.length+' คน',tags:e=>MUI.tags(C,e.p),drop:(x,y)=>{UI.a.sel=x;MDO.swap(y)},head:`${top}<div class="seg">${Object.keys(FORMS).map(f=>mb(f,'form:'+f,'',pressed(t.form===f))).join('')}</div>`}),
    foot:sp?`<b>${esc(sp.name)}</b> ${mb(C.cap===sp.id?'ปลดกัปตัน':'กัปตัน','cap:'+sp.id,'sm')}${mb('ยกเลิก','swap:'+sp.id,'sm')}`:mb('จัดให้','auto','sm')}},
  train(C,t,a){
   const p=a.sel&&byId(t,a.sel);if(p)return{side:p.id,body:`<div class="row">${mb('ทุกคน','sel:','sm')}${MUI.face(p,t.kit)}${ovrTag(ovr(p))}<h2 class="f">${esc(p.name)}</h2></div>${SCR.mtrain(C,p,C.sq[p.id])}`};
@@ -108,11 +105,12 @@ mneg(C,t){const n=C.neg,own=byId(t,n.id),f=own?{p:own}:Mgr.find(C,n.id,n.land),p
 // ---------- ตกงาน และจบฤดูกาล ----------
 mjobs(C){const I=[['job','ข้อเสนองาน'],['hist','ประวัติ']],cur=secOf(I),o=C.out||{};return shell({title:'หางานใหม่',back:'go:mslots',items:I,cur,body:cur==='hist'?SCR.mv.hist(C).body:`<p class="note">${o.quit?'คุณลาออกจาก':'คุณถูกปลดจาก'} ${esc(o.n)}</p><h2>เลือกสโมสรใหม่</h2>${MUI.jobs(C)}`})},
 mseason(C){
-  const s=C.sum,t=Mgr.team(C),I=[['sum','สรุปผลงาน'],['money','การเงิน'],['team','นักเตะ'],['lg','ลีก'],['job','งานอื่น',!!C.jobs.length]],cur=secOf(I,s.must?'job':'sum'),L=(h,l)=>`<h2>${h}</h2>${l.length?`<p>${l.map(esc).join(', ')}</p>`:'<p class="mut">ไม่มี</p>'}`;
+  const s=C.sum,t=Mgr.team(C),I=[['sum','สรุปผลงาน'],['money','การเงิน'],['team','นักเตะ'],['lg','ลีก'],...(C.tour?[['tour',TOURS[C.tour.k].n]]:[]),['job','งานอื่น',!!C.jobs.length]],cur=secOf(I,s.must?'job':'sum'),L=(h,l)=>`<h2>${h}</h2>${l.length?`<p>${l.map(esc).join(', ')}</p>`:'<p class="mut">ไม่มี</p>'}`;
   const V={sum:()=>`<h2>จบอันดับ ${+s.rank} ดิวิชัน ${+s.div}${s.mv<0?' เลื่อนชั้น!':s.mv>0?' ตกชั้น':''}</h2><p>เป้าของบอร์ดคืออันดับ ${+s.tgt} ${s.rank<=s.tgt?'ทำได้ตามเป้า':'ไม่ถึงเป้า'}</p>${s.tr.length?`<p class="note">${s.tr.map(esc).join('<br>')}</p>`:''}${kv([[Math.round(C.bd.tr),'ความเชื่อมั่น'],[Math.round(C.mg.rep),'ชื่อเสียง'],[teamOvr(t),'OVR ทีม']])}${s.uq?`<p>ได้สิทธิ์ไป${UCLN}ฤดูกาลหน้า</p>`:''}${s.ren?'<p>บอร์ดต่อสัญญาให้คุณอีก 2 ฤดูกาล</p>':''}${s.must?'<p class="note">สัญญาของคุณหมดและบอร์ดไม่ต่อให้ ต้องเลือกงานใหม่</p>':''}`,
    money:()=>`${kv([[cash(C,s.inc),'รายรับ'],[cash(C,s.exp),'รายจ่าย'],[cash(C,s.prize),'เงินอันดับ']])}${s.inv?`<p>เจ้าของนำเงินส่วนเกิน ${cash(C,s.inv)} ไปปรับปรุงสนาม</p>`:''}${SCR.mmoney(C)}`,
    team:()=>L('แขวนสตั๊ด',s.ret)+L('หมดสัญญาและออกจากทีม',s.out)+L('ออกจากอะคาเดมี',s.kids)+(s.add?`<p class="note">ทีมมีคนไม่ถึง ${M_MIN} จึงดึงดาวรุ่งมาเพิ่ม ${s.add} คน</p>`:''),
    lg:()=>`<div class="log"><p><b>แชมป์</b><br>${esc(s.champ)}</p><p><b>เลื่อนชั้น</b><br>${s.up.map(esc).join(', ')}</p><p><b>ตกชั้น</b><br>${s.down.map(esc).join(', ')}</p>${s.top?`<p><b>ดาวซัลโว</b><br>${esc(s.top[0])} (${esc(s.top[1])}) ${+s.top[2]} ประตู</p>`:''}</div>`,
+   tour:()=>TUI.brief(C),
    job:()=>`<h2>${s.must?'เลือกงานใหม่':'สโมสรที่ติดต่อมา'}</h2>${MUI.jobs(C,'ทำผลงานได้ตามเป้าและบอร์ดเชื่อมั่นสูง ทีมที่ใหญ่กว่าจะติดต่อมา')}`};
   return shell({title:'จบฤดูกาล '+Cal.sName(C.season),back:'go:mslots',items:I,cur,body:V[cur](),foot:`<span class="g">${s.must?'ต้องเลือกงานใหม่ก่อน':''}</span>${mb('เริ่มฤดูกาลใหม่','next','go',s.must?'disabled':'')}`})}
 });
@@ -127,14 +125,13 @@ const MDay={
   // แถบคำสั่งข้างสนาม
   key:'',bar(f){const e=$('tl');if(!G||G.kind!=='mgr'){if(!e.hidden){e.hidden=true;this.key=''}return}const m=G.m,k=m.ment[G.side]+G.spd+m.subs[G.side];if(k===this.key&&!f)return;this.key=k;e.hidden=false;
     e.innerHTML=`<div>${Object.entries(MENT_N).map(([k,n])=>mb(n,'ment:'+k,'',pressed(m.ment[G.side]===k))).join('')}</div><div>${mb('เปลี่ยนตัว '+(5-m.subs[G.side]),'bench')}${mb('เร็ว '+G.spd+'x','spd','','aria-label="ความเร็วการแข่ง"')}</div>`},
-  pause(){paused=true;UI.mf=()=>MDay.pause();const m=G.m,s=G.side,T=m.teams[s],I=[['game','เกม'],['subs','เปลี่ยนตัว'],['style','สไตล์',!!G.adv],['opt','เสียง']],cur=I.some(i=>i[0]===UI.m)?UI.m:'game',o=UI.sub,L=m.pl.filter(p=>p.t===s),sel=L.find(p=>p.ref.id===o)||null,sb=m.bench[s].find(p=>p.id===o),st=m.stat;
-    const row=(p,pos,x,on)=>btn(`<img src="${portraitURL(p,m.kits[s])}" alt=""><i>${pos}</i>${ovrTag(Math.round(ovrAt(p,pos)))}<span class="g"><b>${esc(p.name)}</b><span class="mut">${POS[p.pos]}</span></span>${x}`,'mg:onf:'+p.id,'pl sm2 '+(on?'on':''));
+  // ข้างสนาม และหน้าพักครึ่ง (G.hf) ที่พูดกับทีมได้ในหน้าเดียวกัน
+  pause(){paused=true;UI.mf=()=>MDay.pause();const m=G.m,s=G.side,T=m.teams[s],h=!!G.hf,I=[...(h?[['subs','จัดทีม']]:[['game','เกม'],['subs','จัดทีม']]),['style','สไตล์',!!G.adv],...(h?[['game','ครึ่งแรก']]:[]),['opt','เสียง']],cur=I.some(i=>i[0]===UI.m)?UI.m:h?'subs':'game',st=m.stat,dt=G.dr&&Lineup.dirty(G.dr);
     const V={game:()=>`<div class="mid"><b class="big">${m.score[0]}-${m.score[1]}</b><p>${esc(m.teams[0].name)} พบ ${esc(m.teams[1].name)} นาทีที่ ${Math.floor(m.clock)}</p></div>${kv([[st[s].sh,'ยิง'],[st[s].on,'เข้ากรอบ'],[st[1-s].sh,'คู่แข่งยิง'],[Math.round(m.poss[s]/(m.poss[0]+m.poss[1])*100)+'%','ครองบอล']])}`,
-     subs:()=>`<p>${sel||sb?'แตะอีกคน: คนในสนามกับสำรองคือเปลี่ยนตัว คนในสนามสองคนคือสลับตำแหน่ง':'แตะสองคนเพื่อเปลี่ยนตัวหรือสลับตำแหน่ง'} <b>เหลือ ${5-m.subs[s]} ครั้ง</b></p><h3>ในสนาม</h3>${L.map(p=>row(p.ref,p.slot[0],`${injTag(p)}<span class="mut">แรง ${Math.round(p.sta*100)}% ฟอร์ม ${p.s.rate.toFixed(1)}</span>`,p===sel)).join('')}<h3>ตัวสำรอง</h3>${m.bench[s].map(p=>row(p,p.pos,'',p===sb)).join('')||'<p>ไม่มีตัวสำรองเหลือ</p>'}`,
+     subs:()=>matchBoard(),
      style:()=>`${G.adv?`<p class="note">ผู้ช่วยแนะนำ: ${STYLES[G.adv].n}</p>`:''}${styleGrid(m.style[s],'mst',coachOf(T).style)}`,opt:()=>`<div class="row">${tog('เสียง','sound')}${fsBtn()}</div>${namesSeg()}`};
-    modal(dlg({title:'ข้างสนาม',items:I,cur,body:V[cur](),foot:`<span class="g">${btn('จำลองจนจบนัด','fastend')}</span>${btn('ดูต่อ','resume','go')}`}),'dl')},
-  // พูดกับทีมช่วงพักครึ่ง
-  talk(){paused=true;const m=G.m;modal(`<h2>พูดกับทีมช่วงพักครึ่ง</h2><p>${esc(m.teams[0].short)} ${m.score[0]}-${m.score[1]} ${esc(m.teams[1].short)}</p><div class="acts">${M_TALK.map(([k,n,d])=>mb(`${n}<small>${d}</small>`,'ht:'+k)).join('')}</div>`,true)},
+    const tk=m.talked?`<b class="g tkr" role="status">${esc(G.tk||'')}</b>`:`<div class="g htk"><b>พูดกับทีม</b>${M_TALK.map(([k,n,d])=>mb(n,'ht:'+k,'sm',`title="${d}"`)).join('')}</div>`;
+    modal(dlg({title:h?`พักครึ่ง ${esc(m.teams[0].short)} ${m.score[0]}-${m.score[1]} ${esc(m.teams[1].short)}`:'ข้างสนาม',items:I,cur,cls:cur==='subs'?'ov':'',body:V[cur](),foot:h?`${tk}${btn('เริ่มครึ่งหลัง','resume','go')}`:`<span class="g">${btn('จำลองจนจบนัด','fastend')}</span>${btn(dt?'ยืนยันและดูต่อ':'ดูต่อ','resume','go')}`}),'dl')},
   end(g){const C=M_(),r=Mgr.fromMatch(C,g.m,g.side);document.body.classList.remove('tline');g.q.u?Mgr.finishUcl(C,r):Mgr.finish(C,r);UI.a.msg='';saveM();return{champ:!!(r.u&&r.u.champ),html:MUI.result(C,r)}}
 };
 // ---------- คำสั่ง ----------
@@ -162,8 +159,7 @@ const MDO={
  ask:k=>mSay(Mgr.askBoard(M_(),k)),quit:()=>ask('ลาออกจากสโมสรนี้?','ลาออก',()=>{const C=M_();Mgr.sack(C,1);saveM();go('mgr')}),job:i=>{const C=M_(),j=C.jobs[+i];if(j)ask('รับงานคุม '+esc(j.n)+'?','รับงาน',()=>{Mgr.takeJob(C,+i);saveM();go('mgr')})},next:()=>{if(Mgr.nextSeason(M_())){saveM();go('mgr')}},
  sim:()=>MDay.sim(),play:()=>{const C=M_(),L=Mgr.lineup(C);if(L.rep.length)return ask(`มีคนลงไม่ได้<br><small>${L.rep.map(r=>esc(r.o)+' แทนด้วย '+esc(r.i)).join('<br>')}</small>`,'ไปแข่ง',()=>MDay.play());MDay.play()},
  // ข้างสนาม
- ment:k=>{if(G&&G.kind==='mgr'&&G.m.setMent(G.side,k))say('สั่ง: '+MENT_N[k],1.2);MDay.bar()},spd:()=>{if(G)G.spd=G.spd>=4?1:G.spd*2;MDay.bar()},bench:()=>{UI.m='subs';UI.sub=null;pauseMenu()},
- onf:id=>{const m=G.m,s=G.side,o=UI.sub,F=i=>m.pl.find(p=>p.t===s&&p.ref.id===i),B=i=>m.bench[s].find(p=>p.id===i);if(!o||o===id){UI.sub=o===id?null:id;return MDay.pause()}const a=F(o),b=F(id),x=B(o),y=B(id);if(a&&b)m.swapPos(a,b);else if(a&&y||b&&x){if(!m.sub(s,a||b,y||x)){UI.sub=null;return toast('เปลี่ยนตัวครบ 5 คนแล้ว')}}else{UI.sub=id;return MDay.pause()}UI.sub=null;MDay.bar(1);MDay.pause()},
- ht:k=>{const x=G.m.teamTalk(G.side,k);modal(`<h2>ปฏิกิริยาของทีม</h2><p>${x}</p><div class="row">${mb('จัดทีม','bench')}${btn('เริ่มครึ่งหลัง','resume','go')}</div>`)}
+ ment:k=>{if(G&&G.kind==='mgr'&&G.m.setMent(G.side,k))say('สั่ง: '+MENT_N[k],1.2);MDay.bar()},spd:()=>{if(G)G.spd=G.spd>=4?1:G.spd*2;MDay.bar()},bench:()=>{UI.m='subs';pauseMenu()},
+ ht:k=>{G.tk=G.m.teamTalk(G.side,k);MDay.pause()}
 };
 DO.mg=(f,...a)=>MDO[f](...a);

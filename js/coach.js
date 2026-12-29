@@ -15,7 +15,7 @@ const MENT_N={atk:'บุก',bal:'สมดุล',def:'ตั้งรับ',
 Object.assign(Match.prototype,{
   setMent(t,k){if(!(k in MENT)||this.ment[t]===k)return false;this.ment[t]=k;this.useStyle();return true},
   // สลับตำแหน่งสองคนในสนาม
-  swapPos(a,b){if(a===b||a.t!==b.t||!this.pl.includes(a)||!this.pl.includes(b))return false;for(const k of['slot','i','gk'])[a[k],b[k]]=[b[k],a[k]];this.predT=0;return true},
+  swapPos(a,b){if(a===b||a.t!==b.t||!this.pl.includes(a)||!this.pl.includes(b))return false;for(const k of['slot','i','gk'])[a[k],b[k]]=[b[k],a[k]];if(a.gk||b.gk){a.img={};b.img={}}this.predT=0;return true},
   // พูดกับทีมช่วงพักครึ่ง ใช้ได้ครั้งเดียว ผลขึ้นกับสกอร์ คืนข้อความ (talkR = ผลต่อความสัมพันธ์หลังนัด)
   teamTalk(t,k){
     if(this.talked)return'';this.talked=k;const d=this.score[t]-this.score[1-t],L=this.pl.filter(p=>p.t===t),up=(v,s)=>{for(const p of L){p.sta=clamp(p.sta+s,.05,1);this.rate(p,v)}};

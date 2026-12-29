@@ -26,6 +26,10 @@ const LOOKV={
  TR:{p:[0,2],g:10,ad:['#d92b2b','#ffffff','#1c1428','#f2a01e'],tx:['GOL','PIXEL','KICK','HAYDI'],st:['#6e1a2a','#842436']}};
 // ถ้วยยุโรป: หญ้าเขียวตามสนามเหย้า รอบสนามเป็นน้ำเงินทั้งหมด
 const LOOKU={ad:['#0f2a8c','#1d4fd6','#0b1c66','#2f7bf0'],tx:['EURO','CUP','EURO','NIGHT'],st:['#142a78','#1b368f']};
+// บรรยากาศของทัวร์นาเมนต์ทีมชาติ
+const TOUR_LOOK={wc:{ad:['#0d5b49','#c98a12','#0a4437','#17806a'],tx:['WORLD','NATIONS','GOAL','WORLD'],st:['#0f4a3c','#146152'],base:'#0f5a46',line:'#ffd23c',kit:'#17806a',hot:'#ffd23c',beam:'255,215,120'},eu:{ad:['#3b2a8f','#c2407a','#2a1d6b','#5a3fc0'],tx:['EURO','NATIONS','EURO','GOAL'],st:['#2a1d6b','#3b2a8f'],base:'#3b2a8f',line:'#ffb3d9',kit:'#5a3fc0',hot:'#ff9acb',beam:'220,150,255'}};
+Object.assign(LOOKU,{base:'#17389f',line:'#4f8cff',kit:'#2456d8',hot:'#6fb0ff',beam:'70,130,255'});
+const lookOfCup=c=>TOUR_LOOK[c]||LOOKU;
 const Venue={
   // สนามของทีม: ลายหญ้าและสีมาจากประเทศ ชนิดอัฒจันทร์และลู่วิ่งเป็นของแต่ละทีม
   team(t,div=t.div,land=World.landOf(t.id)||'TH'){const r=seeded(hash('venue'+t.id)),n=k=>Math.floor(r()*k),L=LOOKV[land]||LOOKV.TH;return{land,pat:L.p[n(2)],tone:L.g,stand:n(4),track:r()<.25,fill:div===1?.93:div===2?.68:.82}},
@@ -38,6 +42,7 @@ const Venue={
   // นัดถ้วยยุโรป: กลางคืนเสมอ นัดชิงใช้สนามกลาง
   cup(t,land,month,key){const v=this.make(t,land,month,'u'+key,1);if(v.wx==='hot')v.wx='clear';return{...v,cup:1,time:'night',track:false,fill:.97,stand:v.stand===2?0:v.stand}},
   ucl(C){const M=Ucl.mine(C),d=Ucl.date(C,M.k,M.leg),l=UCLK[C.season%5],h=M.fin?{id:'final'+C.season,div:1}:M.home?Car.team(C):M.o;return this.cup(h,M.fin?l:C.ucl.T[h.id].land,Cal.at(d).m,h.id+d)},
+  tour(T){const k=Tour.cur(T),L=Object.keys(LOOKV),l=L[(T.y>>1)%L.length];return{...this.cup({id:'tour'+T.k+T.y+k+(Tour.mine(T)||{}).o,div:1},l,Cal.at(Tour.date(T)).m,k),cup:T.k}},
   quick(t){return this.make(t,World.landOf(t.id)||'TH',randi(1,12),Math.random())},
   plain:t=>({...Venue.team(t),time:'day',wx:'clear'}),
   text:v=>TIMES[v.time][1]+' '+TIMES[v.time][0]+' '+WXN[v.wx]

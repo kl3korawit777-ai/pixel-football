@@ -1,12 +1,14 @@
 // คัตซีน: เดินตัวละครบนสนามจริงโดยไม่แตะเวลา สกอร์ หรือผลการแข่ง ไม่ยุ่งกับหน้าจอ
 // ucl = เปิดตัวนัดถ้วยยุโรป (ไฟดับ โลโก้ เดินคู่ เรียงแถว รายชื่อ), cup = ชูถ้วย
+// room = ห้องแต่งตัวก่อนแข่ง (พักครึ่งใช้ห้องเดียวกันในช่วง half), swap = เปลี่ยนตัว คืนสภาพสนามเดิมทุกอย่างเมื่อจบ
 // ชนิด: bye = อำลาสนาม, in = เปิดสนาม, sub = ลงเป็นตัวสำรอง, move = เปิดตัวกับทีมใหม่, half = พักครึ่ง, end = จบนัด
 const SCENES={
- in:[['out',4.4],['team0',2.4,1],['team1',2.4,1],['ready',1.5]],
- ucl:[['dark',2.2],['logo',2.4,1],['walkin',4.2],['line',3.2,1],['team0',1.9,1],['team1',1.9,1],['ready',1.5]],
+ in:[['room',3.5,1],['out',4.4],['team0',2.4,1],['team1',2.4,1],['ready',1.5]],
+ ucl:[['room',3.5,1],['dark',2.2],['logo',2.4,1],['walkin',4.2],['line',3.2,1],['team0',1.9,1],['team1',1.9,1],['ready',1.5]],
  cup:[['gather',2.6],['lift',4.6,1]],
  sub:[['enter',3]],
- half:[['leave',2.4],['half',3.6,1],['back',1.6]],
+ swap:[['swap',3.4,1]],
+ half:[['leave',2.4],['half',4.6,1],['back',1.6]],
  end:[['fest',4.6],['best',3.8,1]],
 
  bye:[['thanks',3.2],['farew',4,1],['walk',4.6]],
@@ -16,13 +18,16 @@ class Scene{
   constructor(m,kind,o={}){
     this.m=m;this.kind=kind;this.o=o;this.i=-1;this.left=0;this.done=false;this.cx=52.5;this.cy=17;m.scene=this;
     this.steps=SCENES[kind].filter(s=>!o.still||s[2]);
+    if(kind==='swap'){this.hold();return void this.next()}
     const b=m.b;b.owner=null;b.vx=b.vy=b.vz=b.z=0;b.x=52.5;b.y=34;m.sec=null;m.aim=null;m.hero=null;
     for(const p of m.pl){p.act='';p.actT=0;p.vx=p.vy=0;p.sad=p.hide=false;p.fest=null;p.wait=0;p.go=null}
     this.next()}
   get step(){return this.steps[this.i]?this.steps[this.i][0]:''}
   get card(){const s=this.steps[this.i];return s&&s[2]?s[0]:''}
   next(){if(++this.i>=this.steps.length)return this.end();this.left=this.steps[this.i][1];const f=this['e_'+this.step];if(f)f.call(this)}
-  end(){if(this.done)return;this.done=true;const m=this.m;m.scene=null;m.fade=0;m.b.z=0;for(const p of m.pl){p.act='';p.actT=0;p.vx=p.vy=0;p.hide=p.sad=false;p.go=null;p.wait=0}}
+  // อยู่ในห้องแต่งตัว วาดห้องแทนสนาม
+  get room(){return this.step==='room'||this.step==='half'}
+  end(){if(this.done)return;this.done=true;const m=this.m;m.scene=null;if(this.kept)return this.free();m.fade=0;m.b.z=0;for(const p of m.pl){p.act='';p.actT=0;p.vx=p.vy=0;p.hide=p.sad=false;p.go=null;p.wait=0}}
   team(t){return this.m.pl.filter(p=>p.t===t).sort((a,b)=>(b.cap?1:0)-(a.cap?1:0)||a.i-b.i)}
   to(p,x,y,v,wait=0,then=null){p.go={x,y,v,then};p.wait=wait}
   fade(){this.m.fade=.35}
@@ -30,13 +35,23 @@ class Scene{
   get at(){const s=this.steps[this.i];return s?1-Math.max(0,this.left)/s[1]:1}
   tick(dt){
     if(this.done)return true;const m=this.m;m.t+=dt;if(this.kind==='ucl')this.lights();if(m.fade>0)m.fade-=dt;if(m.shake>0)m.shake-=dt;
-    for(const p of m.pl){
+    for(const p of this.extra?m.pl.concat(this.extra):m.pl){
       if(p.wait>0){p.wait-=dt;p.vx=p.vy=0;continue}
-      const g=p.go;if(!g){p.vx=p.vy=0;continue}p.hide=false;
+      const g=p.go;if(!g){p.vx=p.vy=0;continue}p.hide=false;if(p.act==='shake')p.act='';
       const dx=g.x-p.x,dy=g.y-p.y,L=Math.hypot(dx,dy);
       if(L<=g.v*dt+.05){p.x=g.x;p.y=g.y;p.vx=p.vy=0;p.fx=0;p.fy=1;p.go=null;if(g.then)g.then(p)}
       else{p.vx=dx/L*g.v;p.vy=dy/L*g.v;p.fx=dx/L;p.fy=dy/L;p.x+=p.vx*dt;p.y+=p.vy*dt;p.anim+=g.v*dt*1.5}}
     if((this.left-=dt)<=0)this.next();return this.done}
+  e_room(){for(const p of this.m.pl)p.go=null}
+  // ---------- เปลี่ยนตัว o.list = [{t ทีม, o คนออก, i คนเข้า}] ----------
+  hold(){const m=this.m,cp=(o,K)=>K.map(k=>[k,o[k]]),P=['x','y','z','vx','vy','vz','fx','fy','anim','act','actT','sad','hide','fest','wait','go','cel','celT'];this.extra=this.o.list.map(s=>s.o);this.kept=[...m.pl,...this.extra,m.b].map(p=>[p,cp(p,P)]).concat([[m,cp(m,['t','fade','shake','sec','aim','hero'])]])}
+  free(){for(const[o,L]of this.kept)for(const[k,v]of L)if(v===undefined)delete o[k];else o[k]=v}
+  e_swap(){
+    this.fade();const m=this.m,L=this.o.list,n=L.length,w=4.2;this.cx=52.5;this.cy=5;m.sec=m.aim=m.hero=null;
+    for(const p of m.pl){p.vx=p.vy=0;p.go=null;p.wait=0;p.act='';p.fest=null;p.sad=false;if(p.y<13&&Math.abs(p.x-52.5)<n*w/2+6)p.hide=true}
+    L.forEach(({o,i},k)=>{const x=52.5+(k-(n-1)/2)*w+1,d=k*.12;for(const p of[o,i]){p.hide=false;p.act='';p.fest=null;p.wait=0;p.go=null;p.fy=1;p.fx=0}
+      o.sad=o.inj>1;o.x=x+.7;o.y=9.5;i.x=x-.7;i.y=.6;if(this.o.still){o.y=.6;o.fx=-1;i.fx=1;o.fy=i.fy=0;o.act=i.act='shake';return}
+      this.to(o,x+.7,.6,6.4,.15+d,()=>{o.fx=-1;i.fx=1;o.fy=i.fy=0;o.act=i.act='shake';this.to(o,x+.7,-3,5,.55,q=>q.hide=true);this.to(i,x-.7,11,7.5,.6)})})}
   // ---------- เปิดสนาม ----------
   e_out(){this.fade();for(const t of[0,1])this.team(t).forEach((p,k)=>{const s=t?1:-1;p.x=52.5+s*1.2;p.y=-1.8;p.hide=true;this.to(p,52.5+s*(1.6+k*1.35),21,8.5,.2+k*.13)})}
   e_team0(){if(this.kind==='ucl')this.stand();this.cx=47;this.cy=38}

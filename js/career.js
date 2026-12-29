@@ -36,7 +36,7 @@ const Car={
   me:C=>byId(Car.team(C),C.meId),
   mates:(C,d)=>C.teams.filter(t=>t.div===d),
   // ค่าตัวของคนในลีก ของเราคิดตามปีที่เหลือจริง
-  val:(C,p=Car.me(C))=>valueOf(p,Car.land(C),p.id===C.meId?C.m.until-C.season+(C.stage==='season'?0:1):yrsOf(p,C.season)),
+  val:(C,p=Car.me(C))=>valueOf(p,Car.land(C),p.id===C.meId?C.m.until-C.season+(Car.ended(C)?0:1):yrsOf(p,C.season)),
   footLock:C=>!!C&&C.tot.ap>=1, // ลงเล่นแล้ว 1 นัด เปลี่ยนเท้าถนัดไม่ได้
   // src: ผู้เล่นใหม่ หรือ null เมื่อเลือกนักเตะที่มีอยู่ (pid)
   // land: ประเทศที่เริ่ม C.teams เก็บเฉพาะลีกปัจจุบัน ลีกอื่นอยู่ใน C.world[ประเทศ]={s: ผ่านมาแล้วกี่ฤดูกาล, k: เก็บถาวร, teams}
@@ -65,7 +65,8 @@ const Car={
   say(C,x){C.news.unshift({s:C.season,w:C.week,d:C.day,x});C.news.length=Math.min(C.news.length,30)},
   // ---------- ลีกต่างประเทศ ----------
   land:C=>C.land||'TH', // เซฟเก่าไม่มีค่านี้ = ไทย
-  aged:C=>C.season-(C.stage==='season'?0:1),
+  ended:C=>C.stage==='season'||C.stage==='tour', // จบฤดูกาลแล้ว ยังไม่เปิดฤดูกาลใหม่
+  aged:C=>C.season-(Car.ended(C)?0:1),
   // ทีมของลีกใดก็ได้ ลีกที่เก็บไว้จะผ่านฤดูกาลที่ขาดไปก่อน
   league(C,land){
     if(land===Car.land(C))return C.teams;C.world=C.world||{};const now=Car.aged(C),w=C.world[land]||(C.world[land]=Car.newWorld(C,land,now));
